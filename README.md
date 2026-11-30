@@ -323,7 +323,7 @@ DNSid is pre-1.0. APIs may change between minor releases. Review the current lim
 
 **Official sources.** Source: `github.com/dnsid-ai/dnsid-ts`. Package: `@dnsid-ai/*` on GitHub Packages (`npm.pkg.github.com`). Releases: GitHub Releases on
 this repository, each with a CycloneDX SBOM attached. Forks, mirrors, and similarly named packages
-are not maintained by us. Report vulnerabilities per [SECURITY.md](SECURITY.md); never in a public issue.
+are not maintained by us. Report vulnerabilities per [SECURITY.md](https://github.com/dnsid-ai/dnsid-ts/security/policy); never in a public issue.
 
 **Software is not identity.** This SDK ships no private keys or credentials; the opt-in DNSid-managed log factory bundles public trust roots. A DNSid identity is proven
 by control of a DNS zone, an agent private key, and the registry's published status. Possessing, forking,
