@@ -143,6 +143,11 @@ describe('public bootstrap facade identity contract [fake-only]', () => {
     try { await createOrReuseAwsKmsKeyProvider(h.client, CONFIG); }
     catch (error) { rejected = true; caught = error; }
     expect(rejected).toBe(true);
+    // Internal guard characterization only: do not accept an unrelated exception
+    // after delivery, or promote this wording/type to a public API guarantee.
+    expect(caught).toBeInstanceOf(Error);
+    expect(caught).toHaveProperty('message',
+      'AWS KMS candidate public key identity does not match the created key');
     for (const error of h.fixtureErrors) expect(caught).not.toBe(error);
     expect(h.candidateDelivered).toBe(1);
     expect(h.candidateRequests).toEqual([UUID]);

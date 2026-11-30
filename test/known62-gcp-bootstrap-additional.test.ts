@@ -118,6 +118,23 @@ const invalid: Array<[string, (f: Fixture) => void, ResponseMethod, (f: Fixture)
   }, 'getPublicKey', f => { expect(f.pub.pemCrc32c?.value).toBe((crc32c(Buffer.from(f.pub.pem!)) ^ 1) >>> 0); }],
   ['public response missing integrity', f => { delete f.pub.pemCrc32c; }, 'getPublicKey', f => { expect(f.pub.pemCrc32c).toBe(undefined); }],
 ];
+// Internal guard characterization, not a promise of public error wording/types.
+// Keep these stage-specific diagnostics separate from the fail-closed contract:
+// an unrelated exception after delivery must not satisfy the validation oracle.
+const validationMessages: Record<ResponseMethod, string | Record<string, string>> = {
+  getCryptoKey: 'Google Cloud KMS bootstrap returned an incompatible named key',
+  getCryptoKeyVersion: 'Google Cloud KMS bootstrap requires an enabled software Ed25519 initial version',
+  getPublicKey: {
+    'public response missing name': 'Google Cloud KMS public key version mismatch',
+    'public response wrong binding': 'Google Cloud KMS public key version mismatch',
+    'public response wrong algorithm': 'Google Cloud KMS public key algorithm mismatch',
+    'public response nonsoftware': 'Google Cloud KMS public key must use SOFTWARE protection',
+    'public response missing PEM': 'Google Cloud KMS public PEM checksum mismatch',
+    'public response malformed PEM with correct checksum': 'Google Cloud KMS returned invalid Ed25519 public SPKI',
+    'public response mismatched integrity': 'Google Cloud KMS public PEM checksum mismatch',
+    'public response missing integrity': 'Google Cloud KMS public PEM checksum mismatch',
+  },
+};
 describe('GCP bootstrap response validation', () => {
   it.each(invalid)('%s', async (_label, invalidate, target, verifyDefect) => {
     const baseline = fixture();
@@ -126,6 +143,9 @@ describe('GCP bootstrap response validation', () => {
     const f = fixture();
     invalidate(f);
     verifyDefect(f); // Preparation and crypto/checksum validation cannot satisfy rejection.
+    const stageMessages = validationMessages[target];
+    const expectedMessage = typeof stageMessages === 'string' ? stageMessages : stageMessages[_label];
+    expect(expectedMessage).toBeTypeOf('string'); // Every row needs an explicit guard oracle.
     const delivered: unknown[] = [];
     const fixtureErrors: unknown[] = [];
     // Wrap every seam so neither a fixture assertion nor a finite guard is an oracle.
@@ -148,7 +168,9 @@ describe('GCP bootstrap response validation', () => {
     let caught: unknown;
     try { await createOrReuseGcpCloudKmsKeyProvider(f.client, config); }
     catch (error) { rejected = true; caught = error; }
-    expect(rejected).toBe(true); // Generic fail-closed contract, not a guard-specific class.
+    expect(rejected).toBe(true);
+    expect(caught).toBeInstanceOf(Error);
+    expect(caught).toHaveProperty('message', expectedMessage);
     for (const error of fixtureErrors) expect(caught).not.toBe(error);
     expect(fixtureErrors).toEqual([]);
     expect(delivered).toEqual([{ name: target === 'getCryptoKey' ? resource(config) : f.ref }]);
