@@ -24,7 +24,7 @@ import { Agent, fetch as undiciFetch } from 'undici';
 import type { Dispatcher } from 'undici';
 
 import type { DNSResolver, TLSCertificate, TransportConfig, TXTRecord } from '@dnsid-ai/protocol';
-import { ArgumentError, DNSSECState, VerificationCode, VerificationError, normalizePrivateAddressHost } from '@dnsid-ai/protocol';
+import { ArgumentError, DNSSECState, VerificationCode, VerificationError, normalizeFQDN, normalizePrivateAddressHost } from '@dnsid-ai/protocol';
 import { resolveTxtWithTtl } from './txt-wire.ts';
 
 /** Minimal WHATWG-fetch-compatible function signature returned by the fetch factories. */
@@ -518,7 +518,9 @@ async function resolveAddresses(
 /**
  * True if an IP address must not be contacted by SSRF-safe transports:
  * private, loopback, link-local, CGN, documentation, multicast, reserved,
- * 6to4/Teredo, and IPv4-mapped/compatible IPv6 forms of any of these.
+ * 6to4/Teredo, and IPv4-mapped/compatible or well-known NAT64 (64:ff9b::/96)
+ * IPv6 forms of any of these. The rest of 64:ff9b::/32, including the RFC 8215
+ * local-use prefix 64:ff9b:1::/48, is always unsafe.
  * Malformed IP-shaped input is treated as unsafe; non-IP strings return false.
  */
 export function isUnsafeIp(address: string): boolean {
@@ -581,6 +583,15 @@ function isUnsafeIpv6(address: string): boolean {
   if (mapped) return isUnsafeIpv4(mapped);
   const compatible = ipv4FromCompatibleIpv6(bytes);
   if (compatible) return isUnsafeIpv4(compatible);
+  // RFC 6052 well-known NAT64 prefix: a NAT64 gateway connects to the embedded
+  // IPv4 address, so that address gets the IPv4 policy. RFC 6052 section 3.1
+  // forbids the prefix for non-global IPv4, but an attacker can still publish
+  // such AAAA records. Other 64:ff9b::/32 space maps network-specific or
+  // unassigned addresses and is rejected.
+  if (bytes[0] === 0x00 && bytes[1] === 0x64 && bytes[2] === 0xff && bytes[3] === 0x9b) {
+    const nat64 = bytes.slice(4, 12).every(byte => byte === 0);
+    return nat64 ? isUnsafeIpv4(bytes.slice(12, 16).join('.')) : true;
+  }
 
   const first = bytes[0]!;
   const second = bytes[1]!;
@@ -700,9 +711,37 @@ async function fetchTxtViaSystem(
   }
 }
 
-/** True if host equals allowedHost, or is a subdomain of it when domainBoundary is set. */
+/**
+ * True if a fetch, or a redirect hop, to `host` stays on `allowedHost`: equal to it or, when
+ * `domainBoundary` is set, at or under it on a DNS-label boundary.
+ *
+ * Both names are compared in the canonical form produced by `normalizeFQDN` (UTS 46 mapping,
+ * A-label encoding, ASCII lowercase), the name that is resolved and presented as TLS SNI, so
+ * the boundary is enforced on exactly the name that will be dialed regardless of how a caller
+ * spelled `allowedHost`. A trailing dot is not canonicalized away: both sides must agree on it.
+ * An IP literal host matches only an `allowedHost` spelled exactly as the URL parser serializes
+ * it (dotted-quad IPv4, bracketed compressed lowercase IPv6), and never on a domain boundary:
+ * an address has no parent domain, so "4.3.2.1" is not "under" "3.2.1". A host that is
+ * neither a valid DNS name nor an IP literal is never allowed.
+ */
 function hostAllowed(host: string, allowedHost: string, domainBoundary = false): boolean {
-  return host === allowedHost || (domainBoundary && host.endsWith(`.${allowedHost}`));
+  if (isIpLiteral(host)) return host === allowedHost;
+  if (host.endsWith('.') !== allowedHost.endsWith('.')) return false;
+  let canonicalHost: string;
+  let canonicalAllowed: string;
+  try {
+    canonicalHost = normalizeFQDN(host);
+    canonicalAllowed = normalizeFQDN(allowedHost);
+  } catch {
+    return false;
+  }
+  return canonicalHost === canonicalAllowed || (domainBoundary && canonicalHost.endsWith(`.${canonicalAllowed}`));
+}
+
+/** True for an IPv4 literal or a bracketed IPv6 literal, as WHATWG `URL.hostname` yields them. */
+function isIpLiteral(host: string): boolean {
+  if (host.startsWith('[') && host.endsWith(']')) return net.isIPv6(host.slice(1, -1));
+  return net.isIPv4(host);
 }
 
 /**
