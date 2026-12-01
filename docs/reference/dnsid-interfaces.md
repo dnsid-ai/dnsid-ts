@@ -1546,7 +1546,7 @@ Must be idempotent because a crash can replay it before `activated` is persisted
 optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:20
+Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
 
 Independently trusted reader bound to the original stream. Required for v2.
 
@@ -1698,7 +1698,7 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 optional registration?: ManagedRegistrationContext;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:18
+Defined in: [packages/sdk/src/managed-registry.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L18)
 
 Original registration, required for v2; never replace it with a same-name registration.
 
@@ -1724,7 +1724,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:73](https://github.com/dnsid-a
 optional signal?: AbortSignal;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:16
+Defined in: [packages/sdk/src/managed-registry.ts:16](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L16)
 
 Cancellation or overall deadline for proof observation, including injected readers.
 
@@ -2742,7 +2742,7 @@ Required target information, including on injected registry wrappers.
 readonly api: RegistryApi;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:7
+Defined in: [packages/sdk/src/managed-registry.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L7)
 
 ###### Inherited from
 
@@ -2756,7 +2756,7 @@ Defined in: packages/sdk/src/managed-registry.ts:7
 readonly baseUrl: string;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:8
+Defined in: [packages/sdk/src/managed-registry.ts:8](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L8)
 
 ###### Inherited from
 
@@ -2774,7 +2774,7 @@ optional getRegistration(domain, options?): Promise<
 | undefined>;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:9
+Defined in: [packages/sdk/src/managed-registry.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L9)
 
 ###### Parameters
 
@@ -2886,7 +2886,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:44](https://github.com/dnsid-a
 readonly confirmationMode: "keyed_replay" | "proof_observation";
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:26
+Defined in: [packages/sdk/src/managed-registry.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L26)
 
 ###### Inherited from
 
@@ -3006,7 +3006,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:32](https://github.com/dnsid-a
 readonly optional registration?: ManagedRegistrationContext;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:27
+Defined in: [packages/sdk/src/managed-registry.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L27)
 
 ###### Inherited from
 
@@ -3020,7 +3020,7 @@ Defined in: packages/sdk/src/managed-registry.ts:27
 readonly registryApi: RegistryApi;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:25
+Defined in: [packages/sdk/src/managed-registry.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L25)
 
 ###### Inherited from
 
@@ -3034,7 +3034,7 @@ Defined in: packages/sdk/src/managed-registry.ts:25
 readonly registryUrl: string;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:24
+Defined in: [packages/sdk/src/managed-registry.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L24)
 
 ###### Inherited from
 
@@ -3195,7 +3195,7 @@ Required target information, including on injected registry wrappers.
 readonly api: RegistryApi;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:7
+Defined in: [packages/sdk/src/managed-registry.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L7)
 
 ###### Inherited from
 
@@ -3209,7 +3209,7 @@ Defined in: packages/sdk/src/managed-registry.ts:7
 readonly baseUrl: string;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:8
+Defined in: [packages/sdk/src/managed-registry.ts:8](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L8)
 
 ###### Inherited from
 
@@ -3227,7 +3227,7 @@ optional getRegistration(domain, options?): Promise<
 | undefined>;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:9
+Defined in: [packages/sdk/src/managed-registry.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L9)
 
 ###### Parameters
 
@@ -3357,7 +3357,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:88](https://github.com/dns
 readonly confirmationMode: "keyed_replay" | "proof_observation";
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:26
+Defined in: [packages/sdk/src/managed-registry.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L26)
 
 ###### Inherited from
 
@@ -3494,7 +3494,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:77](https://github.com/dns
 readonly optional registration?: ManagedRegistrationContext;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:27
+Defined in: [packages/sdk/src/managed-registry.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L27)
 
 ###### Inherited from
 
@@ -3508,7 +3508,7 @@ Defined in: packages/sdk/src/managed-registry.ts:27
 readonly registryApi: RegistryApi;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:25
+Defined in: [packages/sdk/src/managed-registry.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L25)
 
 ###### Inherited from
 
@@ -3522,7 +3522,7 @@ Defined in: packages/sdk/src/managed-registry.ts:25
 readonly registryUrl: string;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:24
+Defined in: [packages/sdk/src/managed-registry.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L24)
 
 ###### Inherited from
 
@@ -3544,7 +3544,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:86](https://github.com/dns
 
 ### ManagedRegistryBinding
 
-Defined in: packages/sdk/src/managed-registry.ts:23
+Defined in: [packages/sdk/src/managed-registry.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L23)
 
 #### Extended by
 
@@ -3561,7 +3561,7 @@ Defined in: packages/sdk/src/managed-registry.ts:23
 readonly confirmationMode: "keyed_replay" | "proof_observation";
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:26
+Defined in: [packages/sdk/src/managed-registry.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L26)
 
 <a id="registration-3"></a>
 
@@ -3571,7 +3571,7 @@ Defined in: packages/sdk/src/managed-registry.ts:26
 readonly optional registration?: ManagedRegistrationContext;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:27
+Defined in: [packages/sdk/src/managed-registry.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L27)
 
 <a id="registryapi-2"></a>
 
@@ -3581,7 +3581,7 @@ Defined in: packages/sdk/src/managed-registry.ts:27
 readonly registryApi: RegistryApi;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:25
+Defined in: [packages/sdk/src/managed-registry.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L25)
 
 <a id="registryurl-2"></a>
 
@@ -3591,7 +3591,7 @@ Defined in: packages/sdk/src/managed-registry.ts:25
 readonly registryUrl: string;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:24
+Defined in: [packages/sdk/src/managed-registry.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L24)
 
 ***
 
@@ -3599,7 +3599,7 @@ Defined in: packages/sdk/src/managed-registry.ts:24
 
 ### ManagedRegistryOptions
 
-Defined in: packages/sdk/src/managed-registry.ts:14
+Defined in: [packages/sdk/src/managed-registry.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L14)
 
 #### Extended by
 
@@ -3618,7 +3618,7 @@ Defined in: packages/sdk/src/managed-registry.ts:14
 optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:20
+Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
 
 Independently trusted reader bound to the original stream. Required for v2.
 
@@ -3630,7 +3630,7 @@ Independently trusted reader bound to the original stream. Required for v2.
 optional registration?: ManagedRegistrationContext;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:18
+Defined in: [packages/sdk/src/managed-registry.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L18)
 
 Original registration, required for v2; never replace it with a same-name registration.
 
@@ -3642,7 +3642,7 @@ Original registration, required for v2; never replace it with a same-name regist
 optional signal?: AbortSignal;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:16
+Defined in: [packages/sdk/src/managed-registry.ts:16](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L16)
 
 Cancellation or overall deadline for proof observation, including injected readers.
 
@@ -3652,7 +3652,7 @@ Cancellation or overall deadline for proof observation, including injected reade
 
 ### ManagedRegistryTarget
 
-Defined in: packages/sdk/src/managed-registry.ts:6
+Defined in: [packages/sdk/src/managed-registry.ts:6](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L6)
 
 Required target information, including on injected registry wrappers.
 
@@ -3671,7 +3671,7 @@ Required target information, including on injected registry wrappers.
 readonly api: RegistryApi;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:7
+Defined in: [packages/sdk/src/managed-registry.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L7)
 
 <a id="baseurl-2"></a>
 
@@ -3681,7 +3681,7 @@ Defined in: packages/sdk/src/managed-registry.ts:7
 readonly baseUrl: string;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:8
+Defined in: [packages/sdk/src/managed-registry.ts:8](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L8)
 
 #### Methods
 
@@ -3695,7 +3695,7 @@ optional getRegistration(domain, options?): Promise<
 | undefined>;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:9
+Defined in: [packages/sdk/src/managed-registry.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L9)
 
 ###### Parameters
 
@@ -4074,7 +4074,7 @@ Must be idempotent because a crash can replay it before `activated` is persisted
 optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:20
+Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
 
 Independently trusted reader bound to the original stream. Required for v2.
 
@@ -4182,7 +4182,7 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 optional registration?: ManagedRegistrationContext;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:18
+Defined in: [packages/sdk/src/managed-registry.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L18)
 
 Original registration, required for v2; never replace it with a same-name registration.
 
@@ -4208,7 +4208,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:82](https://github.com/dnsid-a
 optional signal?: AbortSignal;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:16
+Defined in: [packages/sdk/src/managed-registry.ts:16](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L16)
 
 Cancellation or overall deadline for proof observation, including injected readers.
 
@@ -4238,7 +4238,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:91](https://github.com/dns
 optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:20
+Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
 
 Independently trusted reader bound to the original stream. Required for v2.
 
@@ -4297,7 +4297,7 @@ Durably persists exact bytes and every subsequent reconciliation state.
 optional registration?: ManagedRegistrationContext;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:18
+Defined in: [packages/sdk/src/managed-registry.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L18)
 
 Original registration, required for v2; never replace it with a same-name registration.
 
@@ -4412,7 +4412,7 @@ resumes signing only after durable activation.
 optional signal?: AbortSignal;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:16
+Defined in: [packages/sdk/src/managed-registry.ts:16](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L16)
 
 Cancellation or overall deadline for proof observation, including injected readers.
 
@@ -4806,7 +4806,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:54](https://github.com/dns
 optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:20
+Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
 
 Independently trusted reader bound to the original stream. Required for v2.
 
@@ -4927,7 +4927,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:59](https://github.com/dns
 optional registration?: ManagedRegistrationContext;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:18
+Defined in: [packages/sdk/src/managed-registry.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L18)
 
 Original registration, required for v2; never replace it with a same-name registration.
 
@@ -5010,7 +5010,7 @@ resumes signing only after durable activation.
 optional signal?: AbortSignal;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:16
+Defined in: [packages/sdk/src/managed-registry.ts:16](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L16)
 
 Cancellation or overall deadline for proof observation, including injected readers.
 

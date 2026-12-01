@@ -700,7 +700,7 @@ type ManagedRegistrationContext = Pick<AgentRegistration,
 | "publicationConfig">;
 ```
 
-Defined in: packages/sdk/src/managed-registry.ts:12
+Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
 
 ***
 
