@@ -21,7 +21,9 @@ import {
   signPreparedC2spTlogEvent,
 } from '@dnsid-ai/log-c2sp-tlog/writer';
 
-export interface ManagedKeyRotationRegistry {
+import { managementBinding, validateManagementBinding, observeSubmission, type ManagedRegistryTarget, type ManagedRegistryOptions, type ManagedRegistryBinding } from './managed-registry.ts';
+
+export interface ManagedKeyRotationRegistry extends ManagedRegistryTarget {
   prepareKeyRotation(
     domain: string,
     request: KeyRotationPreparationRequest,
@@ -49,7 +51,7 @@ export interface ManagedKeyRotationCoordination {
   identityManager: IdentityManager;
 }
 
-export interface RotateManagedOperationalKeyOptions extends ManagedKeyRotationCoordination {
+export interface RotateManagedOperationalKeyOptions extends ManagedKeyRotationCoordination, ManagedRegistryOptions {
   domain: string;
   /** Exact unindexed c2sp-tlog reference configured for this identity. */
   logReference: string;
@@ -64,7 +66,7 @@ export interface RotateManagedOperationalKeyOptions extends ManagedKeyRotationCo
   idempotencyKey: string;
 }
 
-export interface ManagedKeyRotationResult {
+export interface ManagedKeyRotationResult extends ManagedRegistryBinding {
   readonly domain: string;
   readonly logReference: string;
   readonly previousKid: string;
@@ -86,10 +88,10 @@ export interface ManagedKeyRotationResult {
   readonly applicationSigningPaused: boolean;
 }
 
-export interface ResumeManagedOperationalKeyRotationOptions extends ManagedKeyRotationCoordination {
+export interface ResumeManagedOperationalKeyRotationOptions extends ManagedKeyRotationCoordination, ManagedRegistryOptions {
   /** Resolves durable references, never the current deployment's selected provider. */
   resolveKeyProvider: (reference: string) => Promise<KeyProvider>;
-  registryClient: Pick<ManagedKeyRotationRegistry, 'submitPreparedEvent'>;
+  registryClient: Pick<ManagedKeyRotationRegistry, 'api' | 'baseUrl' | 'getRegistration' | 'submitPreparedEvent'>;
   rotation: ManagedKeyRotationResult;
 }
 
@@ -127,6 +129,8 @@ export async function rotateManagedOperationalKey(
 ): Promise<ManagedKeyRotationResult> {
   assertCoordination(options);
   const domain = normalizeFQDN(options.domain, true);
+  const binding = managementBinding(options.registryClient, options, domain);
+  if (binding.registration && binding.registration.publicationConfig?.logRef !== options.logReference) throw permanentRotationError('registration stream mismatch');
   assertOperationReferences(options.previousProviderReference, options.newProviderReference, options.idempotencyKey);
   const target = options.targetKeyProvider ?? options.keyProvider;
   if ((target === options.keyProvider) !== (options.previousProviderReference === options.newProviderReference)) {
@@ -182,6 +186,7 @@ export async function rotateManagedOperationalKey(
   prepared = await signPreparedC2spTlogEvent(prepared, 'NewOperational', target, context);
   const entryBytes = await c2spTlogEntryBytes(prepared, context);
   const rotation: ManagedKeyRotationResult = {
+    ...binding,
     domain,
     logReference: options.logReference,
     previousKid: previousKey.kid,
@@ -221,6 +226,7 @@ export async function resumeManagedOperationalKeyRotation(
   if (typeof options.resolveKeyProvider !== 'function') throw new ArgumentError('managed rotation recovery requires resolveKeyProvider');
   let rotation = options.rotation;
   try {
+    validateManagementBinding(rotation, options.registryClient, options, rotation.domain, rotation.logReference);
     assertOperationReferences(rotation.previousProviderReference, rotation.newProviderReference, rotation.idempotencyKey);
     const previous = await options.resolveKeyProvider(rotation.previousProviderReference);
     const target = rotation.newProviderReference === rotation.previousProviderReference
@@ -249,16 +255,37 @@ export async function resumeManagedOperationalKeyRotation(
 }
 
 async function submitManagedRotation(
-  options: ManagedKeyRotationCoordination & { registryClient: Pick<ManagedKeyRotationRegistry, 'submitPreparedEvent'> },
+  options: ManagedKeyRotationCoordination & ManagedRegistryOptions & { registryClient: Pick<ManagedKeyRotationRegistry, 'api' | 'baseUrl' | 'getRegistration' | 'submitPreparedEvent'> },
   previous: KeyProvider,
   target: KeyProvider,
   rotation: ManagedKeyRotationResult,
 ): Promise<ManagedKeyRotationResult> {
   let submission: SubmissionResult;
+  if (rotation.confirmationMode === 'proof_observation') {
+    validateManagementBinding(rotation, options.registryClient, options, rotation.domain, rotation.logReference);
+    if (rotation.submission) {
+      const observed = await observeSubmission(options.registryClient, options, rotation);
+      if (observed.submission) {
+        const accepted = { ...rotation, submission: observed.submission };
+        await assertSubmissionMatchesRotation(rotation, observed.submission);
+        await options.persistRotation(accepted);
+        return activateRotation(options, previous, target, accepted);
+      }
+      if (rotation.submission.state === 'submitting' || !observed.canSubmit) return rotation;
+    }
+    rotation = { ...rotation, submission: { state: 'pending', entryHash: rotation.entryHash } };
+    await options.persistRotation(rotation);
+  }
   try {
     submission = await options.registryClient.submitPreparedEvent(rotation.domain, rotation.entryBytes, rotation.idempotencyKey);
   } catch (cause) {
-    const retryWithSameBytes = structuredRetryWithSameBytes(cause);
+    const code = cause && typeof cause === 'object' && 'code' in cause ? String(cause.code) : undefined;
+    const retryWithSameBytes = structuredRetryWithSameBytes(cause) || rotation.registryApi === 'v2'
+      && ['wrong_state', 'tlog_invalid_response'].includes(code?.toLowerCase() ?? '');
+    if (rotation.registryApi === 'v2') {
+      rotation = { ...rotation, submission: { state: retryWithSameBytes ? 'pending' : 'rejected', entryHash: rotation.entryHash, errorCode: code } };
+      await options.persistRotation(rotation);
+    }
     throw new ManagedKeyRotationSubmissionError(
       retryWithSameBytes
         ? 'managed key rotation submission is unresolved; retry the same bytes and idempotency key'
@@ -269,6 +296,7 @@ async function submitManagedRotation(
     );
   }
 
+  if (rotation.confirmationMode === 'proof_observation' && submission.state === 'accepted') submission = { ...submission, state: 'submitting' };
   const next = { ...rotation, submission };
   try {
     await assertSubmissionMatchesRotation(rotation, submission);

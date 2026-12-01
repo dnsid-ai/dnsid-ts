@@ -131,6 +131,7 @@ export class C2spTlogReader implements LogReader {
   private readonly resourceFetcher?: C2spBoundedResourceFetcher;
   private trustedEntityKey?: DnsIdJWK;
   private cachedHistory?: CachedHistory;
+  private confirmationHistory?: { domain: string; entityKey: DnsIdJWK; history: VerifiedHistory };
 
   constructor(readonly lr: string, private readonly options: C2spTlogReaderOptions) {
     this.parsed = parseC2spTlogLr(lr);
@@ -294,6 +295,48 @@ export class C2spTlogReader implements LogReader {
     }
     await verifyLifecycle([...history.slice(0, position), { ...entry, event, leafHash: leafHash(entry.bytes) }], { ...this.verifierOptions(this.parsed, entityKey, witnessTime), signal, verifyMigration: migration ? async () => migration : undefined });
     return event;
+  }
+
+  /**
+   * Confirms an exact submitted occurrence in this original stream, including authorized
+   * history. Absence is unresolved, not rejection. Trust and resource budgets are this reader's.
+   */
+  async confirmSubmission(domain: string, entryBytes: Uint8Array, options: { signal?: AbortSignal; index?: number } = {}): Promise<{ index: number; logRef: string } | undefined> {
+    const bytes = entryBytes.slice();
+    const signal = options.signal && this.options.signal ? AbortSignal.any([options.signal, this.options.signal]) : options.signal ?? this.options.signal;
+    return withVerificationBudget(async child => {
+      const entity = this.options.entityKey ?? this.trustedEntityKey;
+      if (!entity) throw new C2spTlogVerificationError('submission confirmation requires a trusted entity key');
+      await parseC2spEventEntry(bytes, this.context());
+      const history = await this.loadConfirmationHistory(domain, entity, child);
+      const matches = (entry: IndexedEntry) => Buffer.from(entry.bytes).equals(Buffer.from(bytes));
+      const hinted = options.index === undefined ? undefined : history.authenticatedEntries.find(entry => entry.index === options.index && matches(entry));
+      const entry = hinted ?? history.authenticatedEntries.find(matches);
+      if (!entry) return undefined;
+      const event = await parseC2spEventEntry(entry.bytes, this.context());
+      if (event.domain !== domain) throw new C2spTlogVerificationError('submission domain mismatch');
+      await this.verifyOccurrence(entry, event, history.indexedEvents, entity, history.checkpointWitnessTime, child, history.migration);
+      return { index: entry.index, logRef: `${this.parsed.lr}@${entry.index}` };
+    }, { signal });
+  }
+
+  private async loadConfirmationHistory(domain: string, entityKey: DnsIdJWK, signal: AbortSignal): Promise<VerifiedHistory> {
+    const cached = this.confirmationHistory;
+    if (cached?.domain === domain && cached.entityKey === entityKey && this.source.loadCheckpoint && !this.options.streamBundle) {
+      const checkpoint = await waitForVerification(() => this.source.loadCheckpoint!(this.parsed.logPrefix, { signal, revalidate: true }), signal);
+      const policy = enforceCheckpointPolicy(checkpoint, this.parsed.origin, this.options.policy, this.parsed.scope, Date.now(), this.allowedClockSkew());
+      if (!policy.checkpointWitnessTime) throw new C2spTlogVerificationError('submission confirmation requires a timestamped witness quorum');
+      const previous = parseCheckpoint(new TextDecoder().decode(cached.history.checkpoint));
+      if (checkpoint.treeSize <= previous.treeSize) {
+        await advanceTrustedC2spCheckpoint(this.checkpointStore, this.parsed, checkpoint, policy.checkpointWitnessTime, { signal });
+      }
+      if (previous.signedText === checkpoint.signedText && policy.checkpointWitnessTime.getTime() >= cached.history.checkpointWitnessTime.getTime()) {
+        return { ...cached.history, checkpoint: checkpointEvidenceBytes(checkpoint), checkpointWitnessTime: policy.checkpointWitnessTime };
+      }
+    }
+    const history = await this.loadAndVerifyHistory(domain, entityKey, signal);
+    this.confirmationHistory = { domain, entityKey, history: structuredClone(history) };
+    return history;
   }
 
   async rebuildHistory(domain: string): Promise<LogEvent[]> { return (await this.loadCompleteHistory(domain)).events; }

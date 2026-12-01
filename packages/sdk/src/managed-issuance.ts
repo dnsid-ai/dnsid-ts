@@ -15,12 +15,14 @@ import {
   signPreparedC2spTlogEvent,
 } from '@dnsid-ai/log-c2sp-tlog/writer';
 
-export interface ManagedIssuanceRegistry {
+import { managementBinding, validateManagementBinding, observeSubmission, type ManagedRegistryTarget, type ManagedRegistryOptions, type ManagedRegistryBinding } from './managed-registry.ts';
+
+export interface ManagedIssuanceRegistry extends ManagedRegistryTarget {
   prepareIssuance(domain: string, idempotencyKey: string): Promise<PreparedRegistryEvent>;
   submitPreparedEvent(domain: string, entryBytes: Uint8Array, idempotencyKey: string): Promise<SubmissionResult>;
 }
 
-export interface ManagedIssuanceState {
+export interface ManagedIssuanceState extends ManagedRegistryBinding {
   readonly domain: string;
   readonly governanceId: string;
   readonly idempotencyKey: string;
@@ -62,7 +64,7 @@ export interface ManagedIssuanceCoordination {
   activateAcceptedIssuance: (issuance: ManagedIssuanceState) => Promise<void>;
 }
 
-export interface IssueManagedIdentityOptions extends ManagedIssuanceCoordination {
+export interface IssueManagedIdentityOptions extends ManagedIssuanceCoordination, ManagedRegistryOptions {
   domain: string;
   governanceId: string;
   /** Trusted accountable-entity public key whose existing `sigs.ae` is required. */
@@ -74,7 +76,7 @@ export interface IssueManagedIdentityOptions extends ManagedIssuanceCoordination
   logReference?: string;
 }
 
-export interface ResumeManagedIssuanceOptions extends ManagedIssuanceCoordination {
+export interface ResumeManagedIssuanceOptions extends ManagedIssuanceCoordination, ManagedRegistryOptions {
   entityKey: DnsIdJWK;
   operationalKeyProvider: KeyProvider;
   registryClient: ManagedIssuanceRegistry;
@@ -115,6 +117,8 @@ export async function issueManagedIdentity(options: IssueManagedIdentityOptions)
     || options.idempotencyKey.length > 200) {
     throw permanentLogError('managed ISSUANCE idempotencyKey must contain 1 to 200 characters without surrounding whitespace');
   }
+  const binding = managementBinding(options.registryClient, options, domain);
+  if (options.logReference && binding.registration && binding.registration.publicationConfig?.logRef !== options.logReference) throw permanentLogError('registration stream mismatch');
   const existing = await options.loadIssuance();
   const { entityKey, operationalKey } = await trustedKeys(options.entityKey, options.operationalKeyProvider);
   if (existing) {
@@ -123,6 +127,8 @@ export async function issueManagedIdentity(options: IssueManagedIdentityOptions)
   }
 
   const intent: ManagedIssuanceState = {
+    ...binding,
+    logReference: options.logReference ?? binding.registration?.publicationConfig?.logRef,
     domain,
     governanceId,
     idempotencyKey: options.idempotencyKey,
@@ -154,6 +160,7 @@ async function resumeManagedIssuanceState(
   entityKey: DnsIdJWK,
   operationalKey: DnsIdJWK,
 ): Promise<ManagedIssuanceState> {
+  validateManagementBinding(issuance, options.registryClient, options, issuance.domain, issuance.logReference);
   await assertPersistedKeys(issuance, entityKey, operationalKey);
   if (issuance.activated) return issuance;
   if (issuance.terminalFailure || issuance.submission?.state === 'rejected') {
@@ -199,7 +206,7 @@ async function prepareAndSubmit(
   let prepared;
   try {
     prepared = await parsePreparedC2spTlogIssuance(raw.entryBytes, context);
-    if (options.logReference && prepared.reference.lr !== options.logReference) {
+    if ((intent.logReference ?? options.logReference) && prepared.reference.lr !== (intent.logReference ?? options.logReference)) {
       throw permanentLogError(`registry preparation returned unexpected log reference ${prepared.reference.lr}`);
     }
     const existingSignatures = prepared.envelope.sigs as { ae?: unknown } | undefined;
@@ -229,14 +236,30 @@ async function submit(options: ResumeManagedIssuanceOptions, issuance: ManagedIs
   const { entityKey, operationalKey } = await trustedKeys(options.entityKey, options.operationalKeyProvider);
   await verifyPersistedCompletedIssuance(issuance, entityKey, operationalKey);
   let submission: SubmissionResult;
+  if (issuance.confirmationMode === 'proof_observation') {
+    validateManagementBinding(issuance, options.registryClient, options, issuance.domain, issuance.logReference);
+    if (issuance.submission) {
+      const observed = await observeSubmission(options.registryClient, options, issuance);
+      if (observed.submission) {
+        const accepted = { ...issuance, submission: observed.submission };
+        await assertAcceptedBinding(issuance, observed.submission);
+        await options.persistIssuance(accepted);
+        return activate(options, accepted);
+      }
+      if (issuance.submission.state === 'submitting' || !observed.canSubmit) return issuance;
+    }
+    issuance = { ...issuance, submission: { state: 'indeterminate', entryHash: issuance.entryHash! } };
+    await options.persistIssuance(issuance);
+  }
   try {
     submission = await options.registryClient.submitPreparedEvent(
       issuance.domain,
-      issuance.entryBytes.slice(),
+      issuance.entryBytes!.slice(),
       issuance.idempotencyKey,
     );
   } catch (cause) {
-    const sameBytes = retryWithSameBytes(cause);
+    const sameBytes = retryWithSameBytes(cause) || issuance.registryApi === 'v2'
+      && ['wrong_state', 'tlog_invalid_response'].includes(structuredErrorCode(cause)?.toLowerCase() ?? '');
     let recoverable = issuance;
     if (sameBytes) {
       recoverable = {
@@ -270,6 +293,7 @@ async function submit(options: ResumeManagedIssuanceOptions, issuance: ManagedIs
       cause,
     );
   }
+  if (issuance.confirmationMode === 'proof_observation' && submission.state === 'accepted') submission = { ...submission, state: 'submitting' };
   await assertAcceptedBinding(issuance, submission);
   const reconciled = { ...issuance, submission };
   await options.persistIssuance(reconciled);
@@ -351,6 +375,7 @@ async function assertAcceptedBinding(issuance: ManagedIssuanceState, submission:
   if (issuance.submission?.entryHash && submission.entryHash !== issuance.submission.entryHash) {
     throw permanentLogError('registry reconciled a different entry hash for this managed ISSUANCE');
   }
+  if (issuance.registryApi === 'v2' && submission.entryHash !== issuance.entryHash) throw permanentLogError('journal hash does not match exact ISSUANCE bytes');
   if (submission.state !== 'accepted') return;
   const expectedHash = await sha256Hex(issuance.entryBytes!);
   if (submission.entryHash !== expectedHash) throw permanentLogError('accepted entry hash does not match the exact managed ISSUANCE bytes');

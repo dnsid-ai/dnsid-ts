@@ -51,17 +51,48 @@ JOSE, HTTP Message Signature, and OIDC profiles may use this verifier as their
 `identityResolver` while omitting `keyProvider`. Their signing or minting methods
 then fail with `ArgumentError`.
 
+### Registry management contracts and recovery
+
+Registry clients expose required `api` and `baseUrl` fields. Injected wrappers
+must preserve both; a missing API does not default to `v1` in managed workflows.
+The environment loader accepts `DNSID_REGISTRY_API=v1|v2`; deployment files use
+`registry.api`. Omission stays absent until the registry constructor defaults
+to `v1`. Changing only the URL does not reset an inherited API.
+
+For `v2`, pass the original `registration` and a `confirmationReader` to managed
+issuance and rotation. The reader implements `C2spTlogReader.confirmSubmission`,
+binds the original log reference, and uses independently approved log/witness
+policy and a durable trusted-checkpoint store. Supply these before preparation
+or key generation. Each resume makes at most one bounded observation; callers
+control polling frequency, cancellation, and the overall deadline.
+
+Recovery state saves the resolved URL/API, registration snapshot, and
+`confirmationMode`. Resume rejects a different target, API, or stream before
+requests. A journal acknowledgment is not log acceptance. After acknowledgment,
+resume observes exact-byte inclusion without reposting; a lost response first
+requires observation before any identical-byte retry. Later heads and same-name
+replacement do not change the saved stream.
+
+Historical inclusion does not establish current publication. Issuance's
+`activateAcceptedIssuance` callback must verify current publication and the
+original registration before completing activation. Rotation verifies current
+publication before key activation and signing resume.
+
+Existing recovery records without URL/API and confirmation mode fail closed.
+Do not fill missing bindings from current deployment settings or regenerate
+possibly submitted bytes. Foundry recovery now also requires `registryApi: 'v1'`.
+
 ### Registry-managed C2SP key rotation
 
 `rotateManagedOperationalKey()` composes the registry client, C2SP prepared-event
 binding, and operational `KeyProvider`. It validates and signs the registry's
 prepared bytes, then activates the pending key only after the registry accepts
-those exact bytes. This does not change the generic/self-managed
+those exact bytes (with independent proof for `v2`). This does not change the generic/self-managed
 `IdentityManager.rotateOperationalKey()` workflow.
 
 If the result is pending, or `ManagedKeyRotationSubmissionError` reports
 `retryWithSameBytes`, persist its rotation state, pause new application signing,
-and call `resumeManagedOperationalKeyRotation()` with that exact state. Do not
+and call `resumeManagedOperationalKeyRotation()` with that exact state. For `v2`, acknowledged entries are observed without resubmission. Do not
 generate a replacement event or idempotency key.
 
 If `ManagedKeyRotationActivationError` is raised, registry acceptance succeeded

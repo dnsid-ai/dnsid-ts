@@ -42,6 +42,8 @@ export interface StreamEvidence { checkpoint: Checkpoint; entries: IndexedEntry[
 /** Supplies checkpoint-plus-entries evidence for a log prefix. */
 export interface StreamSource {
   load(prefix: string, options?: { signal?: AbortSignal; revalidate?: boolean }): Promise<StreamEvidence>;
+  /** Optional bounded checkpoint read for reusing already authenticated history. */
+  loadCheckpoint?(prefix: string, options?: { signal?: AbortSignal; revalidate?: boolean }): Promise<Checkpoint>;
   /**
    * Optionally reads one raw entry without a complete scan. The entry is not authenticated;
    * readers use it only to select the evidence that authenticates it.
@@ -151,6 +153,7 @@ export class ScanStreamSource implements StreamSource {
   private readonly maxEntryBundleBytes: number;
   private readonly maxTotalEntryBytes: number;
   private readonly requestTimeoutMs: number;
+  private cachedScan?: { prefix: string; signedText: string; entries: IndexedEntry[] };
 
   constructor(
     private readonly options: ScanStreamSourceOptions,
@@ -168,6 +171,16 @@ export class ScanStreamSource implements StreamSource {
   async load(prefix: string, options: { signal?: AbortSignal; revalidate?: boolean } = {}): Promise<StreamEvidence> {
     const signal = options.signal && this.options.signal ? AbortSignal.any([options.signal, this.options.signal]) : options.signal ?? this.options.signal;
     return withVerificationBudget(child => this.loadWithinBudget(prefix, child, options.revalidate ?? this.options.revalidate), { signal });
+  }
+
+  async loadCheckpoint(prefix: string, options: { signal?: AbortSignal; revalidate?: boolean } = {}): Promise<Checkpoint> {
+    const signal = options.signal && this.options.signal ? AbortSignal.any([options.signal, this.options.signal]) : options.signal ?? this.options.signal;
+    return withVerificationBudget(async child => {
+      const checkpoint = parseCheckpoint(new TextDecoder().decode(await this.bytes(checkpointPath(prefix), this.maxCheckpointBytes, child, options.revalidate ?? this.options.revalidate)));
+      await this.options.authenticateCheckpoint(checkpoint);
+      if (checkpoint.treeSize > this.maxTreeSize) throw new C2spTlogVerificationError(`checkpoint tree size exceeds configured maximum ${this.maxTreeSize}`);
+      return checkpoint;
+    }, { signal });
   }
 
   /** Reads the entry at `index` from its one entry bundle under an authenticated checkpoint; the entry itself is not authenticated. */
@@ -201,6 +214,10 @@ export class ScanStreamSource implements StreamSource {
     await this.options.authenticateCheckpoint(checkpoint);
     if (checkpoint.treeSize > this.maxTreeSize) throw new C2spTlogVerificationError(`checkpoint tree size exceeds configured maximum ${this.maxTreeSize}`);
 
+    const cached = this.cachedScan;
+    if (cached?.prefix === prefix && cached.signedText === checkpoint.signedText) {
+      return { checkpoint, entries: cached.entries.map(entry => ({ index: entry.index, bytes: entry.bytes.slice() })), complete: true };
+    }
     const entries: IndexedEntry[] = [];
     let totalEntryBytes = 0;
     for (let bundleIndex = 0; bundleIndex * C2SP_ENTRIES_PER_BUNDLE < checkpoint.treeSize; bundleIndex++) {
@@ -215,6 +232,7 @@ export class ScanStreamSource implements StreamSource {
         entries.push({ index: bundleIndex * C2SP_ENTRIES_PER_BUNDLE + i, bytes: bundle[i]! });
       }
     }
+    this.cachedScan = { prefix, signedText: checkpoint.signedText, entries: entries.map(entry => ({ index: entry.index, bytes: entry.bytes.slice() })) };
     return { checkpoint, entries, complete: true };
   }
 

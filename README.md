@@ -235,14 +235,15 @@ export DNSID_API_KEY=...   # console-issued owner key
 | `DNSID_LOG_POLICY_URL` | `logTrust.policyUrl` | Trusted C2SP `tlog-policy` URL; `dnsid local env` exports one. |
 | `DNSID_LOG_POLICY_FILE` | `logTrust.policyDocument` | Path; the loader reads the bytes. |
 | `DNSID_LOG_TRUST_PROFILE_FILE` | `logTrust.profile` | Path to a `dnsid-c2sp-tlog-trust-profile@v1` document. |
-| `DNSID_REGISTRY_URL` | `registry.registryUrl` | `RegistryClient` defaults to `http://127.0.0.1:7755` when absent. |
+| `DNSID_REGISTRY_URL` | `registry.registryUrl` | Base URL without management prefix. Defaults to `http://127.0.0.1:7755` for `v1`; required for `v2`. |
+| `DNSID_REGISTRY_API` | `registry.api` | `v1` (constructor default, `/api/v1`) or `v2` (open DNSid Server, `/v2`). No probing or fallback. |
 | `DNSID_API_KEY` | `createRegistryClientFromEnvironment()` only | Owner API key for registry workflows; not loaded configuration. |
 | `DNSID_CONFIG_DIR` | `keySource.cliDirectory` | DNSid CLI identity directory; supplies the operational key provider. |
 | `DNSID_KEY_STORE` | `keySource.keyStorePath` | `LocalKeyProvider` store; used only when `DNSID_CONFIG_DIR` is absent. |
 
 Exactly one `logTrust` variant may be set. `DNSID_PUBLIC_URL`, `DNSID_AGENT_PORT`, `DNSID_AGENT_NAME`, and `DNSID_SERVER` are deployment-tooling variables, not SDK configuration; read them in your application.
 
-A deployment file (`loadFile`) is the JSON form of the same shape minus secrets and key sources: `{ "dnsid": {...}, "logTrust": { "managed": true } | { "policyUrl": "..." } | { "profile": {...} }, "registry": { "registryUrl": "..." } }`. Unknown members are rejected.
+A deployment file (`loadFile`) is the JSON form of the same shape minus secrets and key sources: `{ "dnsid": {...}, "logTrust": { "managed": true } | { "policyUrl": "..." } | { "profile": {...} }, "registry": { "registryUrl": "...", "api": "v1" } }`. Unknown members are rejected.
 
 Minimal hosted-registry configuration (the local registry needs none of this — `dnsid local run` exports it):
 

@@ -1503,11 +1503,11 @@ RFC 7638 JWK thumbprint of `jwk`.
 
 ### IssueManagedIdentityOptions
 
-Defined in: [packages/sdk/src/managed-issuance.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L65)
+Defined in: [packages/sdk/src/managed-issuance.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L67)
 
 #### Extends
 
-- [`ManagedIssuanceCoordination`](#managedissuancecoordination)
+- [`ManagedIssuanceCoordination`](#managedissuancecoordination).[`ManagedRegistryOptions`](#managedregistryoptions)
 
 #### Properties
 
@@ -1519,7 +1519,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:65](https://github.com/dnsid-a
 activateAcceptedIssuance: (issuance) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L62)
+Defined in: [packages/sdk/src/managed-issuance.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L64)
 
 Publishes/converges status only after exact-byte log acceptance is durably bound.
 Must be idempotent because a crash can replay it before `activated` is persisted.
@@ -1538,6 +1538,22 @@ Must be idempotent because a crash can replay it before `activated` is persisted
 
 [`ManagedIssuanceCoordination`](#managedissuancecoordination).[`activateAcceptedIssuance`](#activateacceptedissuance-1)
 
+<a id="confirmationreader"></a>
+
+##### confirmationReader?
+
+```ts
+optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:20
+
+Independently trusted reader bound to the original stream. Required for v2.
+
+###### Inherited from
+
+[`ManagedRegistryOptions`](#managedregistryoptions).[`confirmationReader`](#confirmationreader-1)
+
 <a id="createissuance"></a>
 
 ##### createIssuance
@@ -1546,7 +1562,7 @@ Must be idempotent because a crash can replay it before `activated` is persisted
 createIssuance: (intent) => Promise<ManagedIssuanceState | undefined>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L55)
+Defined in: [packages/sdk/src/managed-issuance.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L57)
 
 Atomically creates the intent; returns the existing operation if the create lost a race.
 
@@ -1572,7 +1588,7 @@ Atomically creates the intent; returns the existing operation if the create lost
 domain: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L66)
+Defined in: [packages/sdk/src/managed-issuance.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L68)
 
 <a id="entitykey-2"></a>
 
@@ -1582,7 +1598,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:66](https://github.com/dnsid-a
 entityKey: DnsIdJWK;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L69)
+Defined in: [packages/sdk/src/managed-issuance.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L71)
 
 Trusted accountable-entity public key whose existing `sigs.ae` is required.
 
@@ -1594,7 +1610,7 @@ Trusted accountable-entity public key whose existing `sigs.ae` is required.
 governanceId: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L67)
+Defined in: [packages/sdk/src/managed-issuance.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L69)
 
 <a id="idempotencykey"></a>
 
@@ -1604,7 +1620,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:67](https://github.com/dnsid-a
 idempotencyKey: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L72)
+Defined in: [packages/sdk/src/managed-issuance.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L74)
 
 <a id="loadissuance"></a>
 
@@ -1614,7 +1630,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:72](https://github.com/dnsid-a
 loadIssuance: () => Promise<ManagedIssuanceState | undefined>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L53)
+Defined in: [packages/sdk/src/managed-issuance.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L55)
 
 Loads the one durable setup operation, if it exists.
 
@@ -1634,7 +1650,7 @@ Loads the one durable setup operation, if it exists.
 optional logReference?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L74)
+Defined in: [packages/sdk/src/managed-issuance.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L76)
 
 Optional configured reference; a registry response must match it exactly.
 
@@ -1646,7 +1662,7 @@ Optional configured reference; a registry response must match it exactly.
 operationalKeyProvider: KeyProvider;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L70)
+Defined in: [packages/sdk/src/managed-issuance.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L72)
 
 <a id="persistissuance"></a>
 
@@ -1656,7 +1672,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:70](https://github.com/dnsid-a
 persistIssuance: (issuance) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L57)
+Defined in: [packages/sdk/src/managed-issuance.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L59)
 
 Atomically persists the intent, exact bytes, and every reconciliation transition.
 
@@ -1674,6 +1690,22 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 
 [`ManagedIssuanceCoordination`](#managedissuancecoordination).[`persistIssuance`](#persistissuance-1)
 
+<a id="registration"></a>
+
+##### registration?
+
+```ts
+optional registration?: ManagedRegistrationContext;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:18
+
+Original registration, required for v2; never replace it with a same-name registration.
+
+###### Inherited from
+
+[`ManagedRegistryOptions`](#managedregistryoptions).[`registration`](#registration-4)
+
 <a id="registryclient"></a>
 
 ##### registryClient
@@ -1682,7 +1714,23 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 registryClient: ManagedIssuanceRegistry;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L71)
+Defined in: [packages/sdk/src/managed-issuance.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L73)
+
+<a id="signal"></a>
+
+##### signal?
+
+```ts
+optional signal?: AbortSignal;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:16
+
+Cancellation or overall deadline for proof observation, including injected readers.
+
+###### Inherited from
+
+[`ManagedRegistryOptions`](#managedregistryoptions).[`signal`](#signal-2)
 
 ***
 
@@ -1736,7 +1784,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:80](https://github.com/dn
 
 Bypass local caches and revalidate upstream evidence.
 
-<a id="signal"></a>
+<a id="signal-1"></a>
 
 ##### signal?
 
@@ -2578,7 +2626,7 @@ Verifies KEY_ROTATION continuity from ISSUANCE to the current operational key.
 
 ### ManagedIssuanceCoordination
 
-Defined in: [packages/sdk/src/managed-issuance.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L51)
+Defined in: [packages/sdk/src/managed-issuance.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L53)
 
 #### Extended by
 
@@ -2595,7 +2643,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:51](https://github.com/dnsid-a
 activateAcceptedIssuance: (issuance) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L62)
+Defined in: [packages/sdk/src/managed-issuance.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L64)
 
 Publishes/converges status only after exact-byte log acceptance is durably bound.
 Must be idempotent because a crash can replay it before `activated` is persisted.
@@ -2618,7 +2666,7 @@ Must be idempotent because a crash can replay it before `activated` is persisted
 createIssuance: (intent) => Promise<ManagedIssuanceState | undefined>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L55)
+Defined in: [packages/sdk/src/managed-issuance.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L57)
 
 Atomically creates the intent; returns the existing operation if the create lost a race.
 
@@ -2640,7 +2688,7 @@ Atomically creates the intent; returns the existing operation if the create lost
 loadIssuance: () => Promise<ManagedIssuanceState | undefined>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L53)
+Defined in: [packages/sdk/src/managed-issuance.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L55)
 
 Loads the one durable setup operation, if it exists.
 
@@ -2656,7 +2704,7 @@ Loads the one durable setup operation, if it exists.
 persistIssuance: (issuance) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L57)
+Defined in: [packages/sdk/src/managed-issuance.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L59)
 
 Atomically persists the intent, exact bytes, and every reconciliation transition.
 
@@ -2676,9 +2724,79 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 
 ### ManagedIssuanceRegistry
 
-Defined in: [packages/sdk/src/managed-issuance.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L18)
+Defined in: [packages/sdk/src/managed-issuance.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L20)
+
+Required target information, including on injected registry wrappers.
+
+#### Extends
+
+- [`ManagedRegistryTarget`](#managedregistrytarget)
+
+#### Properties
+
+<a id="api"></a>
+
+##### api
+
+```ts
+readonly api: RegistryApi;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:7
+
+###### Inherited from
+
+[`ManagedRegistryTarget`](#managedregistrytarget).[`api`](#api-2)
+
+<a id="baseurl"></a>
+
+##### baseUrl
+
+```ts
+readonly baseUrl: string;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:8
+
+###### Inherited from
+
+[`ManagedRegistryTarget`](#managedregistrytarget).[`baseUrl`](#baseurl-2)
 
 #### Methods
+
+<a id="getregistration"></a>
+
+##### getRegistration()?
+
+```ts
+optional getRegistration(domain, options?): Promise<
+  | AgentRegistration
+| undefined>;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:9
+
+###### Parameters
+
+###### domain
+
+`string`
+
+###### options?
+
+###### signal?
+
+`AbortSignal`
+
+###### Returns
+
+`Promise`\<
+  \| [`AgentRegistration`](https://docs.dnsid.ai/reference/ts/dnsid-registry/#agentregistration)
+  \| `undefined`\>
+
+###### Inherited from
+
+[`ManagedRegistryTarget`](#managedregistrytarget).[`getRegistration`](#getregistration-2)
 
 <a id="prepareissuance"></a>
 
@@ -2688,7 +2806,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:18](https://github.com/dnsid-a
 prepareIssuance(domain, idempotencyKey): Promise<PreparedRegistryEvent>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:19](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L19)
+Defined in: [packages/sdk/src/managed-issuance.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L21)
 
 ###### Parameters
 
@@ -2716,7 +2834,7 @@ submitPreparedEvent(
 ): Promise<SubmissionResult>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L20)
+Defined in: [packages/sdk/src/managed-issuance.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L22)
 
 ###### Parameters
 
@@ -2742,7 +2860,11 @@ Defined in: [packages/sdk/src/managed-issuance.ts:20](https://github.com/dnsid-a
 
 ### ManagedIssuanceState
 
-Defined in: [packages/sdk/src/managed-issuance.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L23)
+Defined in: [packages/sdk/src/managed-issuance.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L25)
+
+#### Extends
+
+- [`ManagedRegistryBinding`](#managedregistrybinding)
 
 #### Properties
 
@@ -2754,7 +2876,21 @@ Defined in: [packages/sdk/src/managed-issuance.ts:23](https://github.com/dnsid-a
 readonly activated: boolean;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L42)
+Defined in: [packages/sdk/src/managed-issuance.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L44)
+
+<a id="confirmationmode"></a>
+
+##### confirmationMode
+
+```ts
+readonly confirmationMode: "keyed_replay" | "proof_observation";
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:26
+
+###### Inherited from
+
+[`ManagedRegistryBinding`](#managedregistrybinding).[`confirmationMode`](#confirmationmode-2)
 
 <a id="domain-9"></a>
 
@@ -2764,7 +2900,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:42](https://github.com/dnsid-a
 readonly domain: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L24)
+Defined in: [packages/sdk/src/managed-issuance.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L26)
 
 <a id="entitykid"></a>
 
@@ -2774,7 +2910,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:24](https://github.com/dnsid-a
 readonly entityKid: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L27)
+Defined in: [packages/sdk/src/managed-issuance.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L29)
 
 <a id="entitythumbprint"></a>
 
@@ -2784,7 +2920,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:27](https://github.com/dnsid-a
 readonly entityThumbprint: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L28)
+Defined in: [packages/sdk/src/managed-issuance.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L30)
 
 <a id="entrybytes"></a>
 
@@ -2794,7 +2930,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:28](https://github.com/dnsid-a
 readonly optional entryBytes?: Uint8Array<ArrayBufferLike>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L34)
+Defined in: [packages/sdk/src/managed-issuance.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L36)
 
 Exact completed canonical bytes. Undefined only for an intent.
 
@@ -2806,7 +2942,7 @@ Exact completed canonical bytes. Undefined only for an intent.
 readonly optional entryHash?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L36)
+Defined in: [packages/sdk/src/managed-issuance.ts:38](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L38)
 
 SHA-256 of entryBytes, persisted before the first submission.
 
@@ -2818,7 +2954,7 @@ SHA-256 of entryBytes, persisted before the first submission.
 readonly governanceId: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L25)
+Defined in: [packages/sdk/src/managed-issuance.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L27)
 
 <a id="idempotencykey-1"></a>
 
@@ -2828,7 +2964,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:25](https://github.com/dnsid-a
 readonly idempotencyKey: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L26)
+Defined in: [packages/sdk/src/managed-issuance.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L28)
 
 <a id="logreference-2"></a>
 
@@ -2838,7 +2974,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:26](https://github.com/dnsid-a
 readonly optional logReference?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L32)
+Defined in: [packages/sdk/src/managed-issuance.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L34)
 
 Undefined only while the durable intent precedes remote preparation.
 
@@ -2850,7 +2986,7 @@ Undefined only while the durable intent precedes remote preparation.
 readonly operationalKid: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L29)
+Defined in: [packages/sdk/src/managed-issuance.ts:31](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L31)
 
 <a id="operationalthumbprint"></a>
 
@@ -2860,7 +2996,49 @@ Defined in: [packages/sdk/src/managed-issuance.ts:29](https://github.com/dnsid-a
 readonly operationalThumbprint: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L30)
+Defined in: [packages/sdk/src/managed-issuance.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L32)
+
+<a id="registration-1"></a>
+
+##### registration?
+
+```ts
+readonly optional registration?: ManagedRegistrationContext;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:27
+
+###### Inherited from
+
+[`ManagedRegistryBinding`](#managedregistrybinding).[`registration`](#registration-3)
+
+<a id="registryapi"></a>
+
+##### registryApi
+
+```ts
+readonly registryApi: RegistryApi;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:25
+
+###### Inherited from
+
+[`ManagedRegistryBinding`](#managedregistrybinding).[`registryApi`](#registryapi-2)
+
+<a id="registryurl"></a>
+
+##### registryUrl
+
+```ts
+readonly registryUrl: string;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:24
+
+###### Inherited from
+
+[`ManagedRegistryBinding`](#managedregistrybinding).[`registryUrl`](#registryurl-2)
 
 <a id="submission"></a>
 
@@ -2870,7 +3048,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:30](https://github.com/dnsid-a
 readonly optional submission?: ManagedIssuanceSubmission;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:37](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L37)
+Defined in: [packages/sdk/src/managed-issuance.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L39)
 
 <a id="terminalfailure"></a>
 
@@ -2880,7 +3058,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:37](https://github.com/dnsid-a
 readonly optional terminalFailure?: object;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:38](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L38)
+Defined in: [packages/sdk/src/managed-issuance.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L40)
 
 ###### errorCode?
 
@@ -2891,7 +3069,7 @@ readonly optional errorCode?: string;
 ###### stage
 
 ```ts
-readonly stage: "preparation" | "submission";
+readonly stage: "submission" | "preparation";
 ```
 
 ***
@@ -2900,7 +3078,7 @@ readonly stage: "preparation" | "submission";
 
 ### ManagedKeyRotationCoordination
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:37](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L37)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L39)
 
 #### Extended by
 
@@ -2917,7 +3095,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:37](https://github.com/dns
 identityManager: IdentityManager;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L49)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L51)
 
 The local identity's manager. Before activation the SDK verifies fresh evidence for the
 manager's own publication, without counterparty acceptance.
@@ -2930,7 +3108,7 @@ manager's own publication, without counterparty acceptance.
 persistRotation: (rotation) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L39)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L41)
 
 Durably persists exact bytes and every subsequent reconciliation state.
 
@@ -2952,7 +3130,7 @@ Durably persists exact bytes and every subsequent reconciliation state.
 setApplicationSigner: (provider, kid) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L44)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L46)
 
 Restores the application signer before signing is resumed.
 
@@ -2978,7 +3156,7 @@ Restores the application signer before signing is resumed.
 setApplicationSigningPaused: (paused) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L42)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L44)
 
 Blocks new application signing and drains in-flight request/directory signing before resolving;
 resumes signing only after durable activation.
@@ -2999,9 +3177,79 @@ resumes signing only after durable activation.
 
 ### ManagedKeyRotationRegistry
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L24)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L26)
+
+Required target information, including on injected registry wrappers.
+
+#### Extends
+
+- [`ManagedRegistryTarget`](#managedregistrytarget)
+
+#### Properties
+
+<a id="api-1"></a>
+
+##### api
+
+```ts
+readonly api: RegistryApi;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:7
+
+###### Inherited from
+
+[`ManagedRegistryTarget`](#managedregistrytarget).[`api`](#api-2)
+
+<a id="baseurl-1"></a>
+
+##### baseUrl
+
+```ts
+readonly baseUrl: string;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:8
+
+###### Inherited from
+
+[`ManagedRegistryTarget`](#managedregistrytarget).[`baseUrl`](#baseurl-2)
 
 #### Methods
+
+<a id="getregistration-1"></a>
+
+##### getRegistration()?
+
+```ts
+optional getRegistration(domain, options?): Promise<
+  | AgentRegistration
+| undefined>;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:9
+
+###### Parameters
+
+###### domain
+
+`string`
+
+###### options?
+
+###### signal?
+
+`AbortSignal`
+
+###### Returns
+
+`Promise`\<
+  \| [`AgentRegistration`](https://docs.dnsid.ai/reference/ts/dnsid-registry/#agentregistration)
+  \| `undefined`\>
+
+###### Inherited from
+
+[`ManagedRegistryTarget`](#managedregistrytarget).[`getRegistration`](#getregistration-2)
 
 <a id="preparekeyrotation"></a>
 
@@ -3015,7 +3263,7 @@ prepareKeyRotation(
 ): Promise<PreparedRegistryEvent>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L25)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L27)
 
 ###### Parameters
 
@@ -3047,7 +3295,7 @@ submitPreparedEvent(
 ): Promise<SubmissionResult>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L30)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L32)
 
 ###### Parameters
 
@@ -3073,7 +3321,11 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:30](https://github.com/dns
 
 ### ManagedKeyRotationResult
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L67)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L69)
+
+#### Extends
+
+- [`ManagedRegistryBinding`](#managedregistrybinding)
 
 #### Properties
 
@@ -3085,7 +3337,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:67](https://github.com/dns
 readonly activated: boolean;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L85)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L87)
 
 <a id="applicationsigningpaused"></a>
 
@@ -3095,7 +3347,21 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:85](https://github.com/dns
 readonly applicationSigningPaused: boolean;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L86)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L88)
+
+<a id="confirmationmode-1"></a>
+
+##### confirmationMode
+
+```ts
+readonly confirmationMode: "keyed_replay" | "proof_observation";
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:26
+
+###### Inherited from
+
+[`ManagedRegistryBinding`](#managedregistrybinding).[`confirmationMode`](#confirmationmode-2)
 
 <a id="domain-10"></a>
 
@@ -3105,7 +3371,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:86](https://github.com/dns
 readonly domain: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L68)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L70)
 
 <a id="entrybytes-1"></a>
 
@@ -3115,7 +3381,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:68](https://github.com/dns
 readonly entryBytes: Uint8Array;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L82)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L84)
 
 Persist these exact bytes with idempotencyKey while activated is false.
 Callers must pause new application signing until this rotation is accepted.
@@ -3128,7 +3394,7 @@ Callers must pause new application signing until this rotation is accepted.
 readonly entryHash: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L77)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L79)
 
 <a id="idempotencykey-2"></a>
 
@@ -3138,7 +3404,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:77](https://github.com/dns
 readonly idempotencyKey: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L83)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L85)
 
 <a id="logreference-3"></a>
 
@@ -3148,7 +3414,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:83](https://github.com/dns
 readonly logReference: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L69)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L71)
 
 <a id="newkid"></a>
 
@@ -3158,7 +3424,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:69](https://github.com/dns
 readonly newKid: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L71)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L73)
 
 <a id="newproviderreference"></a>
 
@@ -3168,7 +3434,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:71](https://github.com/dns
 readonly newProviderReference: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L73)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L75)
 
 <a id="newthumbprint"></a>
 
@@ -3178,7 +3444,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:73](https://github.com/dns
 readonly newThumbprint: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L76)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L78)
 
 <a id="previouskey"></a>
 
@@ -3188,7 +3454,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:76](https://github.com/dns
 readonly previousKey: DnsIdJWK;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L74)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L76)
 
 <a id="previouskid"></a>
 
@@ -3198,7 +3464,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:74](https://github.com/dns
 readonly previousKid: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L70)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L72)
 
 <a id="previousproviderreference"></a>
 
@@ -3208,7 +3474,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:70](https://github.com/dns
 readonly previousProviderReference: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L72)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L74)
 
 <a id="previousthumbprint"></a>
 
@@ -3218,7 +3484,49 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:72](https://github.com/dns
 readonly previousThumbprint: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L75)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L77)
+
+<a id="registration-2"></a>
+
+##### registration?
+
+```ts
+readonly optional registration?: ManagedRegistrationContext;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:27
+
+###### Inherited from
+
+[`ManagedRegistryBinding`](#managedregistrybinding).[`registration`](#registration-3)
+
+<a id="registryapi-1"></a>
+
+##### registryApi
+
+```ts
+readonly registryApi: RegistryApi;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:25
+
+###### Inherited from
+
+[`ManagedRegistryBinding`](#managedregistrybinding).[`registryApi`](#registryapi-2)
+
+<a id="registryurl-1"></a>
+
+##### registryUrl
+
+```ts
+readonly registryUrl: string;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:24
+
+###### Inherited from
+
+[`ManagedRegistryBinding`](#managedregistrybinding).[`registryUrl`](#registryurl-2)
 
 <a id="submission-1"></a>
 
@@ -3228,7 +3536,184 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:75](https://github.com/dns
 readonly optional submission?: SubmissionResult;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L84)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L86)
+
+***
+
+<a id="managedregistrybinding"></a>
+
+### ManagedRegistryBinding
+
+Defined in: packages/sdk/src/managed-registry.ts:23
+
+#### Extended by
+
+- [`ManagedKeyRotationResult`](#managedkeyrotationresult)
+- [`ManagedIssuanceState`](#managedissuancestate)
+
+#### Properties
+
+<a id="confirmationmode-2"></a>
+
+##### confirmationMode
+
+```ts
+readonly confirmationMode: "keyed_replay" | "proof_observation";
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:26
+
+<a id="registration-3"></a>
+
+##### registration?
+
+```ts
+readonly optional registration?: ManagedRegistrationContext;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:27
+
+<a id="registryapi-2"></a>
+
+##### registryApi
+
+```ts
+readonly registryApi: RegistryApi;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:25
+
+<a id="registryurl-2"></a>
+
+##### registryUrl
+
+```ts
+readonly registryUrl: string;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:24
+
+***
+
+<a id="managedregistryoptions"></a>
+
+### ManagedRegistryOptions
+
+Defined in: packages/sdk/src/managed-registry.ts:14
+
+#### Extended by
+
+- [`ResumeManagedOperationalKeyRotationOptions`](#resumemanagedoperationalkeyrotationoptions)
+- [`RotateManagedOperationalKeyOptions`](#rotatemanagedoperationalkeyoptions)
+- [`IssueManagedIdentityOptions`](#issuemanagedidentityoptions)
+- [`ResumeManagedIssuanceOptions`](#resumemanagedissuanceoptions)
+
+#### Properties
+
+<a id="confirmationreader-1"></a>
+
+##### confirmationReader?
+
+```ts
+optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:20
+
+Independently trusted reader bound to the original stream. Required for v2.
+
+<a id="registration-4"></a>
+
+##### registration?
+
+```ts
+optional registration?: ManagedRegistrationContext;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:18
+
+Original registration, required for v2; never replace it with a same-name registration.
+
+<a id="signal-2"></a>
+
+##### signal?
+
+```ts
+optional signal?: AbortSignal;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:16
+
+Cancellation or overall deadline for proof observation, including injected readers.
+
+***
+
+<a id="managedregistrytarget"></a>
+
+### ManagedRegistryTarget
+
+Defined in: packages/sdk/src/managed-registry.ts:6
+
+Required target information, including on injected registry wrappers.
+
+#### Extended by
+
+- [`ManagedKeyRotationRegistry`](#managedkeyrotationregistry)
+- [`ManagedIssuanceRegistry`](#managedissuanceregistry)
+
+#### Properties
+
+<a id="api-2"></a>
+
+##### api
+
+```ts
+readonly api: RegistryApi;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:7
+
+<a id="baseurl-2"></a>
+
+##### baseUrl
+
+```ts
+readonly baseUrl: string;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:8
+
+#### Methods
+
+<a id="getregistration-2"></a>
+
+##### getRegistration()?
+
+```ts
+optional getRegistration(domain, options?): Promise<
+  | AgentRegistration
+| undefined>;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:9
+
+###### Parameters
+
+###### domain
+
+`string`
+
+###### options?
+
+###### signal?
+
+`AbortSignal`
+
+###### Returns
+
+`Promise`\<
+  \| [`AgentRegistration`](https://docs.dnsid.ai/reference/ts/dnsid-registry/#agentregistration)
+  \| `undefined`\>
 
 ***
 
@@ -3546,11 +4031,11 @@ Defined in: [packages/protocol/src/identity-manager.ts:98](https://github.com/dn
 
 ### ResumeManagedIssuanceOptions
 
-Defined in: [packages/sdk/src/managed-issuance.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L77)
+Defined in: [packages/sdk/src/managed-issuance.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L79)
 
 #### Extends
 
-- [`ManagedIssuanceCoordination`](#managedissuancecoordination)
+- [`ManagedIssuanceCoordination`](#managedissuancecoordination).[`ManagedRegistryOptions`](#managedregistryoptions)
 
 #### Properties
 
@@ -3562,7 +4047,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:77](https://github.com/dnsid-a
 activateAcceptedIssuance: (issuance) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L62)
+Defined in: [packages/sdk/src/managed-issuance.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L64)
 
 Publishes/converges status only after exact-byte log acceptance is durably bound.
 Must be idempotent because a crash can replay it before `activated` is persisted.
@@ -3581,6 +4066,22 @@ Must be idempotent because a crash can replay it before `activated` is persisted
 
 [`ManagedIssuanceCoordination`](#managedissuancecoordination).[`activateAcceptedIssuance`](#activateacceptedissuance-1)
 
+<a id="confirmationreader-2"></a>
+
+##### confirmationReader?
+
+```ts
+optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:20
+
+Independently trusted reader bound to the original stream. Required for v2.
+
+###### Inherited from
+
+[`ManagedRegistryOptions`](#managedregistryoptions).[`confirmationReader`](#confirmationreader-1)
+
 <a id="createissuance-2"></a>
 
 ##### createIssuance
@@ -3589,7 +4090,7 @@ Must be idempotent because a crash can replay it before `activated` is persisted
 createIssuance: (intent) => Promise<ManagedIssuanceState | undefined>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L55)
+Defined in: [packages/sdk/src/managed-issuance.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L57)
 
 Atomically creates the intent; returns the existing operation if the create lost a race.
 
@@ -3615,7 +4116,7 @@ Atomically creates the intent; returns the existing operation if the create lost
 entityKey: DnsIdJWK;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L78)
+Defined in: [packages/sdk/src/managed-issuance.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L80)
 
 <a id="loadissuance-2"></a>
 
@@ -3625,7 +4126,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:78](https://github.com/dnsid-a
 loadIssuance: () => Promise<ManagedIssuanceState | undefined>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L53)
+Defined in: [packages/sdk/src/managed-issuance.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L55)
 
 Loads the one durable setup operation, if it exists.
 
@@ -3645,7 +4146,7 @@ Loads the one durable setup operation, if it exists.
 operationalKeyProvider: KeyProvider;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L79)
+Defined in: [packages/sdk/src/managed-issuance.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L81)
 
 <a id="persistissuance-2"></a>
 
@@ -3655,7 +4156,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:79](https://github.com/dnsid-a
 persistIssuance: (issuance) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L57)
+Defined in: [packages/sdk/src/managed-issuance.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L59)
 
 Atomically persists the intent, exact bytes, and every reconciliation transition.
 
@@ -3673,6 +4174,22 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 
 [`ManagedIssuanceCoordination`](#managedissuancecoordination).[`persistIssuance`](#persistissuance-1)
 
+<a id="registration-5"></a>
+
+##### registration?
+
+```ts
+optional registration?: ManagedRegistrationContext;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:18
+
+Original registration, required for v2; never replace it with a same-name registration.
+
+###### Inherited from
+
+[`ManagedRegistryOptions`](#managedregistryoptions).[`registration`](#registration-4)
+
 <a id="registryclient-1"></a>
 
 ##### registryClient
@@ -3681,7 +4198,23 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 registryClient: ManagedIssuanceRegistry;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L80)
+Defined in: [packages/sdk/src/managed-issuance.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L82)
+
+<a id="signal-3"></a>
+
+##### signal?
+
+```ts
+optional signal?: AbortSignal;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:16
+
+Cancellation or overall deadline for proof observation, including injected readers.
+
+###### Inherited from
+
+[`ManagedRegistryOptions`](#managedregistryoptions).[`signal`](#signal-2)
 
 ***
 
@@ -3689,13 +4222,29 @@ Defined in: [packages/sdk/src/managed-issuance.ts:80](https://github.com/dnsid-a
 
 ### ResumeManagedOperationalKeyRotationOptions
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L89)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L91)
 
 #### Extends
 
-- [`ManagedKeyRotationCoordination`](#managedkeyrotationcoordination)
+- [`ManagedKeyRotationCoordination`](#managedkeyrotationcoordination).[`ManagedRegistryOptions`](#managedregistryoptions)
 
 #### Properties
+
+<a id="confirmationreader-3"></a>
+
+##### confirmationReader?
+
+```ts
+optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:20
+
+Independently trusted reader bound to the original stream. Required for v2.
+
+###### Inherited from
+
+[`ManagedRegistryOptions`](#managedregistryoptions).[`confirmationReader`](#confirmationreader-1)
 
 <a id="identitymanager-2"></a>
 
@@ -3705,7 +4254,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:89](https://github.com/dns
 identityManager: IdentityManager;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L49)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L51)
 
 The local identity's manager. Before activation the SDK verifies fresh evidence for the
 manager's own publication, without counterparty acceptance.
@@ -3722,7 +4271,7 @@ manager's own publication, without counterparty acceptance.
 persistRotation: (rotation) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L39)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L41)
 
 Durably persists exact bytes and every subsequent reconciliation state.
 
@@ -3740,15 +4289,31 @@ Durably persists exact bytes and every subsequent reconciliation state.
 
 [`ManagedKeyRotationCoordination`](#managedkeyrotationcoordination).[`persistRotation`](#persistrotation)
 
+<a id="registration-6"></a>
+
+##### registration?
+
+```ts
+optional registration?: ManagedRegistrationContext;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:18
+
+Original registration, required for v2; never replace it with a same-name registration.
+
+###### Inherited from
+
+[`ManagedRegistryOptions`](#managedregistryoptions).[`registration`](#registration-4)
+
 <a id="registryclient-2"></a>
 
 ##### registryClient
 
 ```ts
-registryClient: Pick<ManagedKeyRotationRegistry, "submitPreparedEvent">;
+registryClient: Pick<ManagedKeyRotationRegistry, "api" | "baseUrl" | "getRegistration" | "submitPreparedEvent">;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L92)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L94)
 
 <a id="resolvekeyprovider"></a>
 
@@ -3758,7 +4323,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:92](https://github.com/dns
 resolveKeyProvider: (reference) => Promise<KeyProvider>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L91)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L93)
 
 Resolves durable references, never the current deployment's selected provider.
 
@@ -3780,7 +4345,7 @@ Resolves durable references, never the current deployment's selected provider.
 rotation: ManagedKeyRotationResult;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L93)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L95)
 
 <a id="setapplicationsigner-1"></a>
 
@@ -3790,7 +4355,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:93](https://github.com/dns
 setApplicationSigner: (provider, kid) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L44)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L46)
 
 Restores the application signer before signing is resumed.
 
@@ -3820,7 +4385,7 @@ Restores the application signer before signing is resumed.
 setApplicationSigningPaused: (paused) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L42)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L44)
 
 Blocks new application signing and drains in-flight request/directory signing before resolving;
 resumes signing only after durable activation.
@@ -3838,6 +4403,22 @@ resumes signing only after durable activation.
 ###### Inherited from
 
 [`ManagedKeyRotationCoordination`](#managedkeyrotationcoordination).[`setApplicationSigningPaused`](#setapplicationsigningpaused)
+
+<a id="signal-4"></a>
+
+##### signal?
+
+```ts
+optional signal?: AbortSignal;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:16
+
+Cancellation or overall deadline for proof observation, including injected readers.
+
+###### Inherited from
+
+[`ManagedRegistryOptions`](#managedregistryoptions).[`signal`](#signal-2)
 
 ***
 
@@ -4209,13 +4790,29 @@ Defined in: [packages/protocol/src/log-events.ts:88](https://github.com/dnsid-ai
 
 ### RotateManagedOperationalKeyOptions
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L52)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L54)
 
 #### Extends
 
-- [`ManagedKeyRotationCoordination`](#managedkeyrotationcoordination)
+- [`ManagedKeyRotationCoordination`](#managedkeyrotationcoordination).[`ManagedRegistryOptions`](#managedregistryoptions)
 
 #### Properties
+
+<a id="confirmationreader-4"></a>
+
+##### confirmationReader?
+
+```ts
+optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:20
+
+Independently trusted reader bound to the original stream. Required for v2.
+
+###### Inherited from
+
+[`ManagedRegistryOptions`](#managedregistryoptions).[`confirmationReader`](#confirmationreader-1)
 
 <a id="domain-14"></a>
 
@@ -4225,7 +4822,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:52](https://github.com/dns
 domain: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L53)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L55)
 
 <a id="idempotencykey-3"></a>
 
@@ -4235,7 +4832,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:53](https://github.com/dns
 idempotencyKey: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L64)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L66)
 
 <a id="identitymanager-3"></a>
 
@@ -4245,7 +4842,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:64](https://github.com/dns
 identityManager: IdentityManager;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L49)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L51)
 
 The local identity's manager. Before activation the SDK verifies fresh evidence for the
 manager's own publication, without counterparty acceptance.
@@ -4262,7 +4859,7 @@ manager's own publication, without counterparty acceptance.
 keyProvider: KeyProvider;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L56)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L58)
 
 <a id="logreference-4"></a>
 
@@ -4272,7 +4869,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:56](https://github.com/dns
 logReference: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L55)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L57)
 
 Exact unindexed c2sp-tlog reference configured for this identity.
 
@@ -4284,7 +4881,7 @@ Exact unindexed c2sp-tlog reference configured for this identity.
 newProviderReference: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L62)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L64)
 
 <a id="persistrotation-2"></a>
 
@@ -4294,7 +4891,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:62](https://github.com/dns
 persistRotation: (rotation) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L39)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L41)
 
 Durably persists exact bytes and every subsequent reconciliation state.
 
@@ -4320,7 +4917,23 @@ Durably persists exact bytes and every subsequent reconciliation state.
 previousProviderReference: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L57)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L59)
+
+<a id="registration-7"></a>
+
+##### registration?
+
+```ts
+optional registration?: ManagedRegistrationContext;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:18
+
+Original registration, required for v2; never replace it with a same-name registration.
+
+###### Inherited from
+
+[`ManagedRegistryOptions`](#managedregistryoptions).[`registration`](#registration-4)
 
 <a id="registryclient-3"></a>
 
@@ -4330,7 +4943,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:57](https://github.com/dns
 registryClient: ManagedKeyRotationRegistry;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L63)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L65)
 
 <a id="setapplicationsigner-2"></a>
 
@@ -4340,7 +4953,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:63](https://github.com/dns
 setApplicationSigner: (provider, kid) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L44)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L46)
 
 Restores the application signer before signing is resumed.
 
@@ -4370,7 +4983,7 @@ Restores the application signer before signing is resumed.
 setApplicationSigningPaused: (paused) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L42)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L44)
 
 Blocks new application signing and drains in-flight request/directory signing before resolving;
 resumes signing only after durable activation.
@@ -4389,6 +5002,22 @@ resumes signing only after durable activation.
 
 [`ManagedKeyRotationCoordination`](#managedkeyrotationcoordination).[`setApplicationSigningPaused`](#setapplicationsigningpaused)
 
+<a id="signal-5"></a>
+
+##### signal?
+
+```ts
+optional signal?: AbortSignal;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:16
+
+Cancellation or overall deadline for proof observation, including injected readers.
+
+###### Inherited from
+
+[`ManagedRegistryOptions`](#managedregistryoptions).[`signal`](#signal-2)
+
 <a id="targetalgorithm"></a>
 
 ##### targetAlgorithm?
@@ -4397,7 +5026,7 @@ resumes signing only after durable activation.
 optional targetAlgorithm?: "EdDSA" | "ES256";
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L61)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L63)
 
 Defaults to the previous key's algorithm. Required when changing algorithms.
 
@@ -4409,7 +5038,7 @@ Defaults to the previous key's algorithm. Required when changing algorithms.
 optional targetKeyProvider?: KeyProvider;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L59)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L61)
 
 Omit to rotate within the previous provider.
 
@@ -4789,7 +5418,7 @@ Defined in: [packages/protocol/src/verification-budget.ts:3](https://github.com/
 
 #### Properties
 
-<a id="signal-1"></a>
+<a id="signal-6"></a>
 
 ##### signal?
 

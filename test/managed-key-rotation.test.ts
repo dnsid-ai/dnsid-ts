@@ -122,6 +122,8 @@ class RotationKeyProvider implements KeyProvider {
 }
 
 class RotationRegistry implements ManagedKeyRotationRegistry {
+  readonly api = 'v1' as const;
+  readonly baseUrl = 'https://registry.example';
   readonly submissions: Array<{ bytes: Uint8Array; idempotencyKey: string }> = [];
   request?: KeyRotationPreparationRequest;
   state: SubmissionResult['state'] = 'accepted';
@@ -173,6 +175,43 @@ class RotationRegistry implements ManagedKeyRotationRegistry {
 }
 
 describe('managed registry operational-key rotation', () => {
+  it('keeps v2 signing paused until exact-byte proof and current publication converge', async () => {
+    const provider = new RotationKeyProvider(await key('op-1'), await key('op-2'));
+    const transport = new RotationRegistry('op-1');
+    transport.state = 'submitting';
+    const registration = { id: DOMAIN, domain: DOMAIN, registryUrl: transport.baseUrl, registryApi: 'v2' as const,
+      publicationAuthority: 'registry' as const, registryStatus: 'READY',
+      publicationConfig: { publishProfile: 'dnsid-draft-01', governanceId: 'example.com', logRef: LR,
+        kuUrl: 'https://agent.example.com/jwks', ekUrl: 'https://example.com/jwks', statusUrl: 'https://agent.example.com/status' } };
+    const registry = { api: 'v2' as const, baseUrl: transport.baseUrl,
+      prepareKeyRotation: transport.prepareKeyRotation.bind(transport), submitPreparedEvent: transport.submitPreparedEvent.bind(transport),
+      getRegistration: vi.fn().mockResolvedValue(registration) };
+    const confirmSubmission = vi.fn().mockResolvedValue(undefined);
+    const coordination = coordinator();
+    const options = { domain: DOMAIN, logReference: LR, keyProvider: provider, registryClient: registry, idempotencyKey: 'rotation',
+      registration, confirmationReader: { lr: LR, confirmSubmission }, ...coordination };
+    const generate = vi.spyOn(provider, 'generateKey');
+    await expect(rotateManagedOperationalKey({ ...options, confirmationReader: undefined })).rejects.toThrow('confirmation');
+    expect(generate).not.toHaveBeenCalled();
+    const pending = await rotateManagedOperationalKey(options);
+    const resume = { ...options, rotation: pending, resolveKeyProvider: async () => provider };
+    await expect(resumeManagedOperationalKeyRotation({ ...resume, registryClient: { ...registry, api: 'v1' } }))
+      .rejects.toMatchObject({ cause: { message: expect.stringContaining('target') } });
+    expect(registry.getRegistration).not.toHaveBeenCalled();
+    expect(await resumeManagedOperationalKeyRotation(resume)).toMatchObject({ activated: false, applicationSigningPaused: true });
+    expect(transport.submissions).toHaveLength(1);
+    expect(provider.activateCalls).toBe(0);
+    // Management now describes a replacement; historical proof still binds only the saved stream.
+    registry.getRegistration.mockResolvedValue({ ...registration, publicationConfig: { ...registration.publicationConfig, logRef: 'replacement' } });
+    confirmSubmission.mockResolvedValue({ index: 1, logRef: `${LR}@1` });
+    expect(await resumeManagedOperationalKeyRotation(resume)).toMatchObject({ activated: true, applicationSigningPaused: false,
+      submission: { state: 'accepted', keyId: 'op-2', index: 1 } });
+    expect(confirmSubmission.mock.calls[0]![1]).toEqual(pending.entryBytes);
+    expect(transport.submissions).toHaveLength(1);
+    expect(coordination.verifyPublicationEvidence).toHaveBeenCalledOnce();
+    expect(provider.activateCalls).toBe(1);
+  });
+
   it('rejects a signed lr that differs from the verified reference without a response header', async () => {
     const provider = new RotationKeyProvider(await key('op-1'), await key('op-2'));
     const registry = new RotationRegistry('op-1');

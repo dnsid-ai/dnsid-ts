@@ -2347,7 +2347,7 @@ Defined in: [packages/log-c2sp-tlog/src/writer.ts:57](https://github.com/dnsid-a
 
 ### ScanStreamSourceOptions
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L53)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L55)
 
 Configuration for [ScanStreamSource](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-classes/#scanstreamsource); the byte/size limits bound untrusted responses.
 
@@ -2361,7 +2361,7 @@ Configuration for [ScanStreamSource](https://docs.dnsid.ai/reference/ts/dnsid-lo
 authenticateCheckpoint: (checkpoint) => void | Promise<void>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L56)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L58)
 
 Called with the parsed checkpoint before any entries are fetched; throw to reject it.
 
@@ -2383,7 +2383,7 @@ Called with the parsed checkpoint before any entries are fetched; throw to rejec
 optional maxCheckpointBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L58)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L60)
 
 <a id="maxentrybundlebytes-2"></a>
 
@@ -2393,7 +2393,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:58](https://github.com/
 optional maxEntryBundleBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L59)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L61)
 
 <a id="maxtotalentrybytes-2"></a>
 
@@ -2403,7 +2403,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:59](https://github.com/
 optional maxTotalEntryBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L60)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L62)
 
 <a id="maxtreesize-2"></a>
 
@@ -2413,7 +2413,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:60](https://github.com/
 optional maxTreeSize?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L57)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L59)
 
 <a id="requesttimeoutms-2"></a>
 
@@ -2423,7 +2423,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:57](https://github.com/
 optional requestTimeoutMs?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L62)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L64)
 
 Finite deadline for each resource read (default 10 seconds).
 
@@ -2435,7 +2435,7 @@ Finite deadline for each resource read (default 10 seconds).
 optional revalidate?: boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L54)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L56)
 
 <a id="signal-4"></a>
 
@@ -2445,7 +2445,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:54](https://github.com/
 optional signal?: AbortSignal;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L64)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L66)
 
 Cancels current and subsequent resource reads.
 
@@ -2683,7 +2683,7 @@ optional discoverEntry(
 ): Promise<IndexedEntry>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L49)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L51)
 
 Optionally reads one raw entry without a complete scan. The entry is not authenticated;
 readers use it only to select the evidence that authenticates it.
@@ -2741,6 +2741,38 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:44](https://github.com/
 ###### Returns
 
 `Promise`\<[`StreamEvidence`](#streamevidence)\>
+
+<a id="loadcheckpoint-1"></a>
+
+##### loadCheckpoint()?
+
+```ts
+optional loadCheckpoint(prefix, options?): Promise<Checkpoint>;
+```
+
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L46)
+
+Optional bounded checkpoint read for reusing already authenticated history.
+
+###### Parameters
+
+###### prefix
+
+`string`
+
+###### options?
+
+###### revalidate?
+
+`boolean`
+
+###### signal?
+
+`AbortSignal`
+
+###### Returns
+
+`Promise`\<[`Checkpoint`](#checkpoint-1)\>
 
 ***
 
@@ -2866,7 +2898,7 @@ Defined in: [packages/protocol/src/verification-budget.ts:6](https://github.com/
 
 ###### Inherited from
 
-[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`signal`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#signal-1)
+[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`signal`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#signal-6)
 
 <a id="signerkey"></a>
 
@@ -3450,7 +3482,7 @@ Defined in: [packages/protocol/src/verification-budget.ts:6](https://github.com/
 
 ###### Inherited from
 
-[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`signal`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#signal-1)
+[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`signal`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#signal-6)
 
 <a id="timeoutms-2"></a>
 

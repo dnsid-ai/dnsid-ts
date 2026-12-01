@@ -56,17 +56,48 @@ JOSE, HTTP Message Signature, and OIDC profiles may use this verifier as their
 `identityResolver` while omitting `keyProvider`. Their signing or minting methods
 then fail with `ArgumentError`.
 
+### Registry management contracts and recovery
+
+Registry clients expose required `api` and `baseUrl` fields. Injected wrappers
+must preserve both; a missing API does not default to `v1` in managed workflows.
+The environment loader accepts `DNSID_REGISTRY_API=v1|v2`; deployment files use
+`registry.api`. Omission stays absent until the registry constructor defaults
+to `v1`. Changing only the URL does not reset an inherited API.
+
+For `v2`, pass the original `registration` and a `confirmationReader` to managed
+issuance and rotation. The reader implements `C2spTlogReader.confirmSubmission`,
+binds the original log reference, and uses independently approved log/witness
+policy and a durable trusted-checkpoint store. Supply these before preparation
+or key generation. Each resume makes at most one bounded observation; callers
+control polling frequency, cancellation, and the overall deadline.
+
+Recovery state saves the resolved URL/API, registration snapshot, and
+`confirmationMode`. Resume rejects a different target, API, or stream before
+requests. A journal acknowledgment is not log acceptance. After acknowledgment,
+resume observes exact-byte inclusion without reposting; a lost response first
+requires observation before any identical-byte retry. Later heads and same-name
+replacement do not change the saved stream.
+
+Historical inclusion does not establish current publication. Issuance's
+`activateAcceptedIssuance` callback must verify current publication and the
+original registration before completing activation. Rotation verifies current
+publication before key activation and signing resume.
+
+Existing recovery records without URL/API and confirmation mode fail closed.
+Do not fill missing bindings from current deployment settings or regenerate
+possibly submitted bytes. Foundry recovery now also requires `registryApi: 'v1'`.
+
 ### Registry-managed C2SP key rotation
 
 `rotateManagedOperationalKey()` composes the registry client, C2SP prepared-event
 binding, and operational `KeyProvider`. It validates and signs the registry's
 prepared bytes, then activates the pending key only after the registry accepts
-those exact bytes. This does not change the generic/self-managed
+those exact bytes (with independent proof for `v2`). This does not change the generic/self-managed
 `IdentityManager.rotateOperationalKey()` workflow.
 
 If the result is pending, or `ManagedKeyRotationSubmissionError` reports
 `retryWithSameBytes`, persist its rotation state, pause new application signing,
-and call `resumeManagedOperationalKeyRotation()` with that exact state. Do not
+and call `resumeManagedOperationalKeyRotation()` with that exact state. For `v2`, acknowledged entries are observed without resubmission. Do not
 generate a replacement event or idempotency key.
 
 If `ManagedKeyRotationActivationError` is raised, registry acceptance succeeded
@@ -514,7 +545,7 @@ Defined in: [packages/protocol/src/types.ts:14](https://github.com/dnsid-ai/dnsi
 type CreateIdentityManagerDependencies = IdentityManagerDependencies & Required<Pick<IdentityManagerDependencies, "dnsResolver" | "fetchJson">>;
 ```
 
-Defined in: [packages/sdk/src/index.ts:103](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/index.ts#L103)
+Defined in: [packages/sdk/src/index.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/index.ts#L106)
 
 Runtime-neutral dependencies: DNS and JSON fetching must be injected.
 
@@ -651,7 +682,25 @@ type ManagedIssuanceSubmission =
 };
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L45)
+Defined in: [packages/sdk/src/managed-issuance.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L47)
+
+***
+
+<a id="managedregistrationcontext"></a>
+
+### ManagedRegistrationContext
+
+```ts
+type ManagedRegistrationContext = Pick<AgentRegistration,
+  | "id"
+  | "domain"
+  | "registryUrl"
+  | "registryApi"
+  | "publicationAuthority"
+| "publicationConfig">;
+```
+
+Defined in: packages/sdk/src/managed-registry.ts:12
 
 ***
 
@@ -901,7 +950,7 @@ Replace with the spec's canonicalization/test vectors once they land.
 function createIdentityManager(config, deps): IdentityManager;
 ```
 
-Defined in: [packages/sdk/src/index.ts:127](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/index.ts#L127)
+Defined in: [packages/sdk/src/index.ts:130](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/index.ts#L130)
 
 Creates a DNSid IdentityManager from explicitly injected runtime dependencies.
 
@@ -948,7 +997,7 @@ const verified = await idm.verifyDomain('agent.example');
 function createIdentityVerifier(config, deps): IdentityManager;
 ```
 
-Defined in: [packages/sdk/src/index.ts:137](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/index.ts#L137)
+Defined in: [packages/sdk/src/index.ts:140](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/index.ts#L140)
 
 Creates a verification-only IdentityManager: same constructor, `config.identity` omitted.
 
@@ -1028,7 +1077,7 @@ Returns true if the value looks like a domain name (as opposed to a URI or other
 function issueManagedIdentity(options): Promise<ManagedIssuanceState>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L110)
+Defined in: [packages/sdk/src/managed-issuance.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L112)
 
 Starts one durable managed setup operation, or resumes the already persisted one.
 
@@ -1441,7 +1490,7 @@ Returns `config.identity.domain` or throws `ArgumentError` for verification-only
 function resumeManagedIssuance(options): Promise<ManagedIssuanceState>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:144](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L144)
+Defined in: [packages/sdk/src/managed-issuance.ts:150](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L150)
 
 Resumes only the durable operation, reusing its preparation key or exact completed bytes.
 
@@ -1465,7 +1514,7 @@ Resumes only the durable operation, reusing its preparation key or exact complet
 function resumeManagedOperationalKeyRotation(options): Promise<ManagedKeyRotationResult>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:217](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L217)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:222](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L222)
 
 Continues a persisted rotation from its saved state:
 - not accepted: pause signing and resubmit the exact saved bytes with the same idempotency key;
@@ -1530,7 +1579,7 @@ retried unless callers explicitly override shouldRetry.
 function rotateManagedOperationalKey(options): Promise<ManagedKeyRotationResult>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:125](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L125)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:127](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L127)
 
 Runs C2SP registry-managed rotation. The registry owns managed ku publication
 and append reconciliation; local activation happens only after an accepted
@@ -1895,6 +1944,14 @@ Re-exports [publishToRegistry](https://docs.dnsid.ai/reference/ts/dnsid-registry
 
 ***
 
+<a id="registryapi-3"></a>
+
+### RegistryApi
+
+Re-exports [RegistryApi](https://docs.dnsid.ai/reference/ts/dnsid-registry/#registryapi-2)
+
+***
+
 <a id="registryclient-4"></a>
 
 ### RegistryClient
@@ -1908,6 +1965,14 @@ Re-exports [RegistryClient](https://docs.dnsid.ai/reference/ts/dnsid-registry/#r
 ### RegistryWorkflowError
 
 Re-exports [RegistryWorkflowError](https://docs.dnsid.ai/reference/ts/dnsid-registry/#registryworkflowerror)
+
+***
+
+<a id="unsupportedregistry"></a>
+
+### UnsupportedRegistry
+
+Re-exports [UnsupportedRegistry](https://docs.dnsid.ai/reference/ts/dnsid-registry/#unsupportedregistry)
 
 ***
 
@@ -1969,6 +2034,9 @@ Documented on [Core SDK: interfaces](https://docs.dnsid.ai/reference/ts/dnsid-in
 - [ManagedKeyRotationCoordination](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#managedkeyrotationcoordination)
 - [ManagedKeyRotationRegistry](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#managedkeyrotationregistry)
 - [ManagedKeyRotationResult](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#managedkeyrotationresult)
+- [ManagedRegistryBinding](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#managedregistrybinding)
+- [ManagedRegistryOptions](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#managedregistryoptions)
+- [ManagedRegistryTarget](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#managedregistrytarget)
 - [MigrationEvent](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#migrationevent)
 - [OperationalKeyRotationOptions](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#operationalkeyrotationoptions)
 - [OperationalKeyRotationResult](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#operationalkeyrotationresult)

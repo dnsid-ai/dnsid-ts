@@ -765,7 +765,7 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 ### C2spTlogBinding
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:671](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L671)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:714](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L714)
 
 Read/write binding for a c2sp-tlog stream: extends [C2spTlogReader](#c2sptlogreader)
 with the prepared-event workflow (prepare, sign per role, finalize, append).
@@ -794,7 +794,7 @@ The generic `writeEvent` is intentionally unimplemented; appends go through
 new C2spTlogBinding(lr, options): C2spTlogBinding;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:135](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L135)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:136](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L136)
 
 ###### Parameters
 
@@ -824,7 +824,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:135](https://github.com/dnsid-
 readonly lr: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:135](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L135)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:136](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L136)
 
 ###### Inherited from
 
@@ -854,7 +854,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:127](https://github.com/dnsid-
 additionalSignerRoles(event): LogSignerRole[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:161](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L161)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:162](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L162)
 
 ###### Parameters
 
@@ -878,7 +878,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:161](https://github.com/dnsid-
 canonical(event): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:156](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L156)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:157](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L157)
 
 Returns the canonical byte representation of the event for this log method.
 Used to verify the signatures required by the log method on events read from the log.
@@ -902,6 +902,61 @@ MUST produce identical output to Log.canonical for the same supported event.
 
 [`C2spTlogReader`](#c2sptlogreader).[`canonical`](#canonical-2)
 
+<a id="confirmsubmission"></a>
+
+##### confirmSubmission()
+
+```ts
+confirmSubmission(
+   domain,
+   entryBytes,
+   options?
+): Promise<
+  | {
+  index: number;
+  logRef: string;
+}
+| undefined>;
+```
+
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:304](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L304)
+
+Confirms an exact submitted occurrence in this original stream, including authorized
+history. Absence is unresolved, not rejection. Trust and resource budgets are this reader's.
+
+###### Parameters
+
+###### domain
+
+`string`
+
+###### entryBytes
+
+`Uint8Array`
+
+###### options?
+
+###### index?
+
+`number`
+
+###### signal?
+
+`AbortSignal`
+
+###### Returns
+
+`Promise`\<
+  \| \{
+  `index`: `number`;
+  `logRef`: `string`;
+\}
+  \| `undefined`\>
+
+###### Inherited from
+
+[`C2spTlogReader`](#c2sptlogreader).[`confirmSubmission`](#confirmsubmission-2)
+
 <a id="entrybytes"></a>
 
 ##### entryBytes()
@@ -910,7 +965,7 @@ MUST produce identical output to Log.canonical for the same supported event.
 entryBytes(prepared, context?): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:684](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L684)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:727](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L727)
 
 ###### Parameters
 
@@ -934,7 +989,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:684](https://github.com/dnsid-
 keyTimestamp(domain, keyThumbprint): Promise<Date>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:165](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L165)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:166](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L166)
 
 Returns the timestamp at which the given key thumbprint was bound to the domain
 (ISSUANCE or KEY_ROTATION event). Used for ka validation.
@@ -965,7 +1020,7 @@ Returns the timestamp at which the given key thumbprint was bound to the domain
 parsePreparedEvent(bytes, context?): Promise<PreparedC2spTlogEvent>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:676](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L676)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:719](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L719)
 
 ###### Parameters
 
@@ -989,7 +1044,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:676](https://github.com/dnsid-
 prepareEvent(event, chain?): PreparedC2spTlogEvent;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:672](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L672)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:715](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L715)
 
 ###### Parameters
 
@@ -1013,7 +1068,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:672](https://github.com/dnsid-
 readEvent(ref): Promise<LogEvent>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:236](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L236)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:237](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L237)
 
 Reads a single event by its log reference.
 MUST verify inclusion proof and timestamp proof before returning.
@@ -1040,7 +1095,7 @@ MUST verify inclusion proof and timestamp proof before returning.
 rebuildHistory(domain): Promise<LogEvent[]>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:299](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L299)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:342](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L342)
 
 Rebuilds the full event history for the domain in authoritative log order.
 MUST verify inclusion proofs, timestamp proofs, append-only consistency, and
@@ -1071,7 +1126,7 @@ returned.
 rebuildHistoryThrough(domain, finalRef): Promise<MigrationVerificationResult>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:307](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L307)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:350](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L350)
 
 Verifies every logical event and conflict through an exact signed cutoff and exports
 ACTIVE keys, stitched history, and aligned references. Later source events are excluded.
@@ -1109,7 +1164,7 @@ signPreparedEvent(
 ): Promise<PreparedC2spTlogEvent>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:680](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L680)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:723](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L723)
 
 ###### Parameters
 
@@ -1149,7 +1204,7 @@ verifyBilateralBinding(
 }>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:173](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L173)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:174](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L174)
 
 Verifies draft-01 bilateral ISSUANCE binding for the current TXT record.
 
@@ -1187,7 +1242,7 @@ Verifies draft-01 bilateral ISSUANCE binding for the current TXT record.
 verifyNonRevocation(domain, at): Promise<LoggedStateEvidence>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:210](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L210)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:211](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L211)
 
 Verifies that the domain is neither REVOKED nor RETIRED at the given timestamp.
 Raises on a terminal state or if complete, fresh evidence cannot be established.
@@ -1223,7 +1278,7 @@ verifyOperationalContinuity(
 ): Promise<void>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:199](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L199)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:200](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L200)
 
 Verifies KEY_ROTATION continuity from ISSUANCE to the current operational key.
 
@@ -1257,7 +1312,7 @@ Verifies KEY_ROTATION continuity from ISSUANCE to the current operational key.
 writeEvent(_event): Promise<string>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:692](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L692)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:735](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L735)
 
 Appends a signed event to the log.
 The event MUST already carry the signatures required by its log method before writeEvent is called.
@@ -1285,7 +1340,7 @@ Returns a LogRef identifying the recorded entry.
 writePreparedEvent(prepared, options): Promise<string>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:688](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L688)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:731](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L731)
 
 ###### Parameters
 
@@ -1307,7 +1362,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:688](https://github.com/dnsid-
 
 ### ~~C2spTlogClient~~
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:698](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L698)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:741](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L741)
 
 #### Deprecated
 
@@ -1327,7 +1382,7 @@ Use C2spTlogBinding.
 new C2spTlogClient(lr, options): C2spTlogClient;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:135](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L135)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:136](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L136)
 
 ###### Parameters
 
@@ -1357,7 +1412,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:135](https://github.com/dnsid-
 readonly lr: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:135](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L135)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:136](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L136)
 
 ###### Inherited from
 
@@ -1387,7 +1442,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:127](https://github.com/dnsid-
 additionalSignerRoles(event): LogSignerRole[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:161](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L161)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:162](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L162)
 
 ###### Parameters
 
@@ -1411,7 +1466,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:161](https://github.com/dnsid-
 canonical(event): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:156](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L156)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:157](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L157)
 
 Returns the canonical byte representation of the event for this log method.
 Used to verify the signatures required by the log method on events read from the log.
@@ -1431,6 +1486,61 @@ MUST produce identical output to Log.canonical for the same supported event.
 
 [`C2spTlogBinding`](#c2sptlogbinding).[`canonical`](#canonical)
 
+<a id="confirmsubmission-1"></a>
+
+##### ~~confirmSubmission()~~
+
+```ts
+confirmSubmission(
+   domain,
+   entryBytes,
+   options?
+): Promise<
+  | {
+  index: number;
+  logRef: string;
+}
+| undefined>;
+```
+
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:304](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L304)
+
+Confirms an exact submitted occurrence in this original stream, including authorized
+history. Absence is unresolved, not rejection. Trust and resource budgets are this reader's.
+
+###### Parameters
+
+###### domain
+
+`string`
+
+###### entryBytes
+
+`Uint8Array`
+
+###### options?
+
+###### index?
+
+`number`
+
+###### signal?
+
+`AbortSignal`
+
+###### Returns
+
+`Promise`\<
+  \| \{
+  `index`: `number`;
+  `logRef`: `string`;
+\}
+  \| `undefined`\>
+
+###### Inherited from
+
+[`C2spTlogBinding`](#c2sptlogbinding).[`confirmSubmission`](#confirmsubmission)
+
 <a id="entrybytes-1"></a>
 
 ##### ~~entryBytes()~~
@@ -1439,7 +1549,7 @@ MUST produce identical output to Log.canonical for the same supported event.
 entryBytes(prepared, context?): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:684](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L684)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:727](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L727)
 
 ###### Parameters
 
@@ -1467,7 +1577,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:684](https://github.com/dnsid-
 keyTimestamp(domain, keyThumbprint): Promise<Date>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:165](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L165)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:166](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L166)
 
 Returns the timestamp at which the given key thumbprint was bound to the domain
 (ISSUANCE or KEY_ROTATION event). Used for ka validation.
@@ -1498,7 +1608,7 @@ Returns the timestamp at which the given key thumbprint was bound to the domain
 parsePreparedEvent(bytes, context?): Promise<PreparedC2spTlogEvent>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:676](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L676)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:719](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L719)
 
 ###### Parameters
 
@@ -1526,7 +1636,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:676](https://github.com/dnsid-
 prepareEvent(event, chain?): PreparedC2spTlogEvent;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:672](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L672)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:715](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L715)
 
 ###### Parameters
 
@@ -1554,7 +1664,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:672](https://github.com/dnsid-
 readEvent(ref): Promise<LogEvent>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:236](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L236)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:237](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L237)
 
 Reads a single event by its log reference.
 MUST verify inclusion proof and timestamp proof before returning.
@@ -1581,7 +1691,7 @@ MUST verify inclusion proof and timestamp proof before returning.
 rebuildHistory(domain): Promise<LogEvent[]>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:299](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L299)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:342](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L342)
 
 Rebuilds the full event history for the domain in authoritative log order.
 MUST verify inclusion proofs, timestamp proofs, append-only consistency, and
@@ -1612,7 +1722,7 @@ returned.
 rebuildHistoryThrough(domain, finalRef): Promise<MigrationVerificationResult>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:307](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L307)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:350](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L350)
 
 Verifies every logical event and conflict through an exact signed cutoff and exports
 ACTIVE keys, stitched history, and aligned references. Later source events are excluded.
@@ -1650,7 +1760,7 @@ signPreparedEvent(
 ): Promise<PreparedC2spTlogEvent>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:680](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L680)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:723](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L723)
 
 ###### Parameters
 
@@ -1694,7 +1804,7 @@ verifyBilateralBinding(
 }>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:173](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L173)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:174](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L174)
 
 Verifies draft-01 bilateral ISSUANCE binding for the current TXT record.
 
@@ -1732,7 +1842,7 @@ Verifies draft-01 bilateral ISSUANCE binding for the current TXT record.
 verifyNonRevocation(domain, at): Promise<LoggedStateEvidence>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:210](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L210)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:211](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L211)
 
 Verifies that the domain is neither REVOKED nor RETIRED at the given timestamp.
 Raises on a terminal state or if complete, fresh evidence cannot be established.
@@ -1768,7 +1878,7 @@ verifyOperationalContinuity(
 ): Promise<void>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:199](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L199)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:200](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L200)
 
 Verifies KEY_ROTATION continuity from ISSUANCE to the current operational key.
 
@@ -1802,7 +1912,7 @@ Verifies KEY_ROTATION continuity from ISSUANCE to the current operational key.
 writeEvent(_event): Promise<string>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:692](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L692)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:735](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L735)
 
 Appends a signed event to the log.
 The event MUST already carry the signatures required by its log method before writeEvent is called.
@@ -1830,7 +1940,7 @@ Returns a LogRef identifying the recorded entry.
 writePreparedEvent(prepared, options): Promise<string>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:688](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L688)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:731](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L731)
 
 ###### Parameters
 
@@ -2586,7 +2696,7 @@ VerificationError (LogError) from every LogReader boundary.
 new C2spTlogReader(lr, options): C2spTlogReader;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:135](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L135)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:136](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L136)
 
 ###### Parameters
 
@@ -2612,7 +2722,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:135](https://github.com/dnsid-
 readonly lr: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:135](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L135)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:136](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L136)
 
 <a id="parsed-2"></a>
 
@@ -2634,7 +2744,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:127](https://github.com/dnsid-
 additionalSignerRoles(event): LogSignerRole[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:161](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L161)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:162](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L162)
 
 ###### Parameters
 
@@ -2654,7 +2764,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:161](https://github.com/dnsid-
 canonical(event): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:156](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L156)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:157](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L157)
 
 Returns the canonical byte representation of the event for this log method.
 Used to verify the signatures required by the log method on events read from the log.
@@ -2674,6 +2784,57 @@ MUST produce identical output to Log.canonical for the same supported event.
 
 [`LogReader`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#logreader-1).[`canonical`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#canonical-3)
 
+<a id="confirmsubmission-2"></a>
+
+##### confirmSubmission()
+
+```ts
+confirmSubmission(
+   domain,
+   entryBytes,
+   options?
+): Promise<
+  | {
+  index: number;
+  logRef: string;
+}
+| undefined>;
+```
+
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:304](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L304)
+
+Confirms an exact submitted occurrence in this original stream, including authorized
+history. Absence is unresolved, not rejection. Trust and resource budgets are this reader's.
+
+###### Parameters
+
+###### domain
+
+`string`
+
+###### entryBytes
+
+`Uint8Array`
+
+###### options?
+
+###### index?
+
+`number`
+
+###### signal?
+
+`AbortSignal`
+
+###### Returns
+
+`Promise`\<
+  \| \{
+  `index`: `number`;
+  `logRef`: `string`;
+\}
+  \| `undefined`\>
+
 <a id="keytimestamp-2"></a>
 
 ##### keyTimestamp()
@@ -2682,7 +2843,7 @@ MUST produce identical output to Log.canonical for the same supported event.
 keyTimestamp(domain, keyThumbprint): Promise<Date>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:165](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L165)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:166](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L166)
 
 Returns the timestamp at which the given key thumbprint was bound to the domain
 (ISSUANCE or KEY_ROTATION event). Used for ka validation.
@@ -2713,7 +2874,7 @@ Returns the timestamp at which the given key thumbprint was bound to the domain
 readEvent(ref): Promise<LogEvent>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:236](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L236)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:237](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L237)
 
 Reads a single event by its log reference.
 MUST verify inclusion proof and timestamp proof before returning.
@@ -2740,7 +2901,7 @@ MUST verify inclusion proof and timestamp proof before returning.
 rebuildHistory(domain): Promise<LogEvent[]>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:299](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L299)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:342](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L342)
 
 Rebuilds the full event history for the domain in authoritative log order.
 MUST verify inclusion proofs, timestamp proofs, append-only consistency, and
@@ -2771,7 +2932,7 @@ returned.
 rebuildHistoryThrough(domain, finalRef): Promise<MigrationVerificationResult>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:307](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L307)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:350](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L350)
 
 Verifies every logical event and conflict through an exact signed cutoff and exports
 ACTIVE keys, stitched history, and aligned references. Later source events are excluded.
@@ -2808,7 +2969,7 @@ verifyBilateralBinding(
 }>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:173](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L173)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:174](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L174)
 
 Verifies draft-01 bilateral ISSUANCE binding for the current TXT record.
 
@@ -2846,7 +3007,7 @@ Verifies draft-01 bilateral ISSUANCE binding for the current TXT record.
 verifyNonRevocation(domain, at): Promise<LoggedStateEvidence>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:210](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L210)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:211](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L211)
 
 Verifies that the domain is neither REVOKED nor RETIRED at the given timestamp.
 Raises on a terminal state or if complete, fresh evidence cannot be established.
@@ -2882,7 +3043,7 @@ verifyOperationalContinuity(
 ): Promise<void>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:199](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L199)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:200](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L200)
 
 Verifies KEY_ROTATION continuity from ISSUANCE to the current operational key.
 
@@ -4068,7 +4229,7 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 ### ScanStreamSource
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:148](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L148)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:150](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L150)
 
 StreamSource that performs a complete scan of a C2SP tlog-tiles log: it
 fetches the checkpoint, authenticates it via the configured callback, then
@@ -4088,7 +4249,7 @@ downloads every fixed-geometry entry bundle up to the checkpoint tree size.
 new ScanStreamSource(options, resourceFetcher?): ScanStreamSource;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:155](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L155)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:158](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L158)
 
 ###### Parameters
 
@@ -4118,7 +4279,7 @@ discoverEntry(
 ): Promise<IndexedEntry>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:174](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L174)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:187](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L187)
 
 Reads the entry at `index` from its one entry bundle under an authenticated checkpoint; the entry itself is not authenticated.
 
@@ -4158,7 +4319,7 @@ Reads the entry at `index` from its one entry bundle under an authenticated chec
 load(prefix, options?): Promise<StreamEvidence>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:168](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L168)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:171](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L171)
 
 Loads and authenticates the checkpoint, then every entry of the log at `prefix` (`complete` is always true).
 
@@ -4185,3 +4346,39 @@ Loads and authenticates the checkpoint, then every entry of the log at `prefix` 
 ###### Implementation of
 
 [`StreamSource`](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-interfaces/#streamsource-1).[`load`](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-interfaces/#load-2)
+
+<a id="loadcheckpoint"></a>
+
+##### loadCheckpoint()
+
+```ts
+loadCheckpoint(prefix, options?): Promise<Checkpoint>;
+```
+
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:176](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L176)
+
+Optional bounded checkpoint read for reusing already authenticated history.
+
+###### Parameters
+
+###### prefix
+
+`string`
+
+###### options?
+
+###### revalidate?
+
+`boolean`
+
+###### signal?
+
+`AbortSignal`
+
+###### Returns
+
+`Promise`\<[`Checkpoint`](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-interfaces/#checkpoint-1)\>
+
+###### Implementation of
+
+[`StreamSource`](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-interfaces/#streamsource-1).[`loadCheckpoint`](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-interfaces/#loadcheckpoint-1)

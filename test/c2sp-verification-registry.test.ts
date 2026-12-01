@@ -92,6 +92,11 @@ describe('createC2spTlogVerificationRegistry', () => {
       [entryBundlePath(prefix, 0), 16_777_472, expect.objectContaining({ timeoutMs: 10_000, revalidate: true })],
       [entryBundlePath(prefix, 1, 1), 16_777_472, expect.objectContaining({ timeoutMs: 10_000, revalidate: true })],
     ]);
+    fetchBounded.mockClear();
+    const cached = await source.load(prefix);
+    cached.entries[0]!.bytes.fill(99);
+    expect((await source.load(prefix)).entries[0]!.bytes).toEqual(new Uint8Array([1]));
+    expect(fetchBounded.mock.calls.map(call => call[0])).toEqual([prefix + '/checkpoint', prefix + '/checkpoint']);
   });
 
   it('keeps non-revocation fail-closed when checkpoint maximum age is omitted', async () => {

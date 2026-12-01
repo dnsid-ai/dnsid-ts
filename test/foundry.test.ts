@@ -247,7 +247,7 @@ describe('Known Foundry create', () => {
         config: { ...f.options.config, keySource: { [source]: source === 'cliDirectory' ? root : join(root, 'missing.json') } },
       })).rejects.toMatchObject({ category: 'KEY_MISSING', resumable: true, cause: { cause: { code: 'ENOENT' } },
         message: expect.stringContaining('create the key first') });
-      for (const method of Object.values(f.registry)) expect(method).not.toHaveBeenCalled();
+      for (const method of Object.values(f.registry).filter(value => typeof value === 'function')) expect(method).not.toHaveBeenCalled();
     });
   });
 
@@ -401,7 +401,7 @@ describe('Known Foundry create', () => {
       await expect(create('agent', { ...f.options, config: undefined })).rejects.toMatchObject({
         cause: expect.any(ArgumentError), message: 'Foundry create does not accept ordinary identity selectors',
       });
-      for (const method of Object.values(f.registry)) expect(method).not.toHaveBeenCalled();
+      for (const method of Object.values(f.registry).filter(value => typeof value === 'function')) expect(method).not.toHaveBeenCalled();
     });
   });
 

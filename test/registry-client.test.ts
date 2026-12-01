@@ -825,7 +825,7 @@ describe('RegistryClient', () => {
 
   it.each(['initial', 'poll'] as const)('rejects a missing saved issuer on the %s observation', async stage => {
     const expected = { id: 'agent-1', domain: 'agent.example.com', publicationAuthority: 'registry' as const,
-      registryStatus: 'PENDING', dnsPublished: false, oidcIssuerUrl: 'https://issuer.example', registryUrl: 'https://registry.example' };
+      registryStatus: 'PENDING', dnsPublished: false, oidcIssuerUrl: 'https://issuer.example', registryUrl: 'https://registry.example', registryApi: 'v1' as const };
     const observed = { ...expected, registryStatus: 'READY', dnsPublished: true, oidcIssuerUrl: undefined };
     const getRegistration = vi.fn().mockResolvedValue(observed);
     if (stage === 'poll') getRegistration.mockResolvedValueOnce(expected);
@@ -943,8 +943,8 @@ describe('RegistryClient', () => {
 
   it.each([
     ['0'.repeat(64), 'different prepared-event entry_hash'],
-    ['sha256:abc', 'accepted entry_hash must be lowercase SHA-256 hex'],
-    ['A'.repeat(64), 'accepted entry_hash must be lowercase SHA-256 hex'],
+    ['sha256:abc', 'entry_hash must be lowercase SHA-256 hex'],
+    ['A'.repeat(64), 'entry_hash must be lowercase SHA-256 hex'],
   ])('rejects an accepted response whose entry_hash is not the exact submitted SHA-256 (%s)', async (entryHash, message) => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({
       state: 'accepted',

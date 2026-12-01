@@ -1287,6 +1287,24 @@ quorum W1
     await expect(reader.verifyNonRevocation(issuanceEvent.domain, new Date()))
       .rejects.toMatchObject({ code: 'LogError', transient: true, cause: unavailable });
     expect(streamSource.load).toHaveBeenCalledTimes(6);
+
+    await expect(reader.confirmSubmission(issuanceEvent.domain, entryBytes, { index: 0 }))
+      .resolves.toEqual({ index: 0, logRef: `${lr}@0` });
+    const loadCheckpoint = vi.fn().mockResolvedValue(checkpoint);
+    Object.assign(streamSource, { loadCheckpoint });
+    const scans = streamSource.load.mock.calls.length;
+    await expect(reader.confirmSubmission(issuanceEvent.domain, entryBytes)).resolves.toEqual({ index: 0, logRef: `${lr}@0` });
+    expect(loadCheckpoint).toHaveBeenCalledOnce();
+    expect(streamSource.load).toHaveBeenCalledTimes(scans);
+    // Another valid ECDSA signature has the same logical event ID, not the same submitted bytes.
+    const otherSigned = await signIssuance(issuanceEvent, entity.privateKey, operational.privateKey, context);
+    const otherBytes = canonicalizeC2spEvent(otherSigned, context);
+    expect(otherBytes).not.toEqual(entryBytes);
+    await expect(reader.confirmSubmission(issuanceEvent.domain, otherBytes)).resolves.toBeUndefined();
+    await expect(reader.confirmSubmission('other.example.com', entryBytes)).rejects.toThrow();
+    const aborted = new AbortController();
+    aborted.abort();
+    await expect(reader.confirmSubmission(issuanceEvent.domain, entryBytes, { signal: aborted.signal })).rejects.toThrow();
   });
 
   it('rejects complete terminal histories for binding, continuity, and non-revocation', async () => {

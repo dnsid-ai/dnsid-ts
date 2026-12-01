@@ -35,6 +35,20 @@ import type {
   KeyProvider,
 } from '@dnsid-ai/protocol';
 
+export type RegistryApi = 'v1' | 'v2';
+
+export function validateRegistryApi(value: unknown): RegistryApi {
+  if (value !== 'v1' && value !== 'v2') throw new ArgumentError('registry api must be "v1" or "v2"');
+  return value;
+}
+
+export class UnsupportedRegistry extends ArgumentError {
+  constructor(readonly api: RegistryApi, readonly operation: string) {
+    super(`registry ${api} does not support ${operation}`);
+    this.name = 'UnsupportedRegistry';
+  }
+}
+
 export type PublicationAuthority = 'client' | 'registry';
 
 export interface AgentRegistrationInput {
@@ -70,6 +84,8 @@ export class RegistrationError extends Error {
     readonly creation?: Record<string, unknown>,
     readonly httpStatus?: number,
     readonly code?: string,
+    readonly registryUrl?: string,
+    readonly registryApi?: RegistryApi,
   ) {
     super(`registry registration failed; creation may have succeeded; retain the original input and any idempotency key for recovery: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
     this.name = 'RegistrationError';
@@ -120,8 +136,10 @@ export interface LiveProvisioningResponse {
 export const DEFAULT_REGISTRY_URL = 'http://127.0.0.1:7755';
 
 export interface RegistryClientOptions {
-  /** Registry API base URL: HTTPS, or HTTP on loopback. Defaults to {@link DEFAULT_REGISTRY_URL}. */
+  /** Base URL without management prefix: HTTPS, or HTTP on loopback. v1 defaults to {@link DEFAULT_REGISTRY_URL}; v2 requires it. */
   baseUrl?: string;
+  /** Management contract only; defaults to v1. v2 requires an explicit baseUrl. */
+  api?: RegistryApi;
   /** Owner API key or session token, sent as `Authorization: Bearer`. */
   token?: string;
   headers?: HeadersInit;
@@ -225,6 +243,9 @@ export interface AgentRegistration {
   dnsPublished?: boolean;
   protocolStatus?: AgentStatus;
   registryUrl: string;
+  registryApi: RegistryApi;
+  /** Untrusted lookup hint; never acceptance evidence. */
+  chainHead?: { type: string; index: number; logRef: string; eventId?: string };
   oidcIssuerUrl?: string;
   publicationConfig?: PublicationConfig;
   raw?: unknown;
@@ -288,7 +309,7 @@ export interface SubmissionResult {
 export type PreparedEventSubmissionErrorState = 'pending' | 'rejected' | 'indeterminate';
 
 /**
- * Structured product error from exact-byte C2SP submission.
+ * Structured registry error from exact-byte C2SP submission.
  *
  * `retryWithSameBytes` is deliberately true only when retrying the same
  * idempotency key and byte sequence is safe and required for reconciliation:
@@ -329,18 +350,27 @@ export interface PublishTxtRecordValidationOptions {
 }
 
 export class RegistryClient {
-  private readonly baseUrl: string;
+  readonly baseUrl: string;
+  readonly api: RegistryApi;
+  private readonly prefix: string;
   private readonly fetchImpl: typeof fetch;
   private readonly headers?: HeadersInit;
   private readonly token?: string;
   private readonly credentials?: RequestCredentials;
 
   constructor(options: RegistryClientOptions = {}) {
+    this.api = options.api === undefined ? 'v1' : validateRegistryApi(options.api);
+    if (this.api === 'v2' && !options.baseUrl) throw new ArgumentError('registry v2 requires an explicit baseUrl');
     this.baseUrl = validateRegistryBaseUrl(options.baseUrl ?? DEFAULT_REGISTRY_URL);
+    this.prefix = this.api === 'v1' ? '/api/v1' : '/v2';
     this.fetchImpl = options.fetch ?? fetch;
     this.headers = options.headers;
     this.token = options.token;
     this.credentials = options.credentials;
+    if (this.api === 'v2' && !isLoopbackUrl(new URL(this.baseUrl))
+      && !this.token && !new Headers(this.headers).get('Authorization') && this.credentials !== 'include') {
+      throw new ArgumentError('registry v2 requires credentials outside loopback');
+    }
   }
 
   /**
@@ -351,6 +381,15 @@ export class RegistryClient {
    * before allocation. Retirement and deletion must not release claims.
    */
   async registerAgent(input: AgentRegistrationInput, idempotencyKey = input.idempotencyKey): Promise<AgentRegistration> {
+    if (this.api === 'v2') {
+      if (idempotencyKey !== undefined) throw new UnsupportedRegistry(this.api, 'keyed creation');
+      for (const field of ['governanceDomain', 'rootDomain', 'zoneId', 'tier', 'environment'] as const) {
+        if (input[field as keyof AgentRegistrationInput] !== undefined) throw new UnsupportedRegistry(this.api, `registration ${field}`);
+      }
+      if (input.metadata && Object.keys(input.metadata).length) throw new UnsupportedRegistry(this.api, 'registration metadata');
+      if (input.managed === false) throw new UnsupportedRegistry(this.api, 'client publication');
+      if (!input.publicKeyJwk) throw new ArgumentError('registry v2 registration requires publicKeyJwk');
+    }
     if ('tier' in input) throw new ArgumentError('use registerLiveAgent for Live registration');
     if (input.idempotencyKey !== undefined && input.idempotencyKey !== idempotencyKey) throw new ArgumentError('conflicting idempotencyKey values');
     const originalInput = structuredClone(input);
@@ -362,7 +401,7 @@ export class RegistryClient {
     let httpStatus: number | undefined;
     let code: string | undefined;
     try {
-      const resp = await this.postRawResponse('/api/v1/agent', JSON.stringify({
+      const resp = await this.postRawResponse(`${this.prefix}/agent`, JSON.stringify({
         domain: input.domain,
         governance_domain: input.governanceDomain,
         root_domain: input.rootDomain,
@@ -394,16 +433,17 @@ export class RegistryClient {
       if (input.governanceDomain && publicationConfig.governanceId !== input.governanceDomain) throw new Error('registry returned a different governanceDomain');
       const registration = await this.getRegistration(domain);
       if (!registration) throw new Error(`registry did not return the newly registered agent ${domain}`);
-      if (registration.id !== id || registration.domain !== domain) throw new Error('registry detail does not match the created identity');
+      if (registration.id !== id || registration.domain !== domain || this.api === 'v2' && registration.publicationConfig?.logRef !== publicationConfig.logRef) throw new Error('registry detail does not match the created identity');
       return { ...registration, id, domain, publicationConfig, oidcIssuerUrl: optionalString(creation, 'oidc_issuer_url') };
     } catch (cause) {
       throw new RegistrationError(idempotencyKey, domain, cause, originalInput, creation,
         cause instanceof RegistryRequestError ? cause.httpStatus : httpStatus,
-        cause instanceof RegistryRequestError ? cause.code : code);
+        cause instanceof RegistryRequestError ? cause.code : code, this.baseUrl, this.api);
     }
   }
 
   async registerLiveAgent(input: LiveAgentRegistrationInput, idempotencyKey: string, options: { signal?: AbortSignal } = {}): Promise<LiveProvisioningResponse> {
+    if (this.api === 'v2') throw new UnsupportedRegistry(this.api, 'registerLiveAgent');
     for (const field of ['domain', 'zoneId', 'governanceDomain', 'rootDomain', 'tier', 'managed']) {
       if (field in input) throw new ArgumentError(`Live registration forbids ${field}`);
     }
@@ -414,7 +454,7 @@ export class RegistryClient {
     assertManagedLivePublicJwk(input.publicKeyJwk);
     const publicKeyJwk = { ...input.publicKeyJwk };
     const expectedKeyId = await jwkThumbprint(publicKeyJwk);
-    const resp = await this.post('/api/v1/agent', {
+    const resp = await this.post(`${this.prefix}/agent`, {
       name: input.name,
       public_key: publicKeyJwk,
       tier: 'live',
@@ -453,14 +493,16 @@ export class RegistryClient {
   }
 
   async triggerVerification(domain: string): Promise<AgentRegistration> {
-    await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/verify`);
+    if (this.api === 'v2') throw new UnsupportedRegistry(this.api, 'triggerVerification');
+    await this.post(`${this.prefix}/agent/${encodeURIComponent(domain)}/verify`);
     const registration = await this.getRegistration(domain);
     if (!registration) throw new Error(`registry did not return the verified agent ${domain}`);
     return registration;
   }
 
   async submitChallengeSignature(domain: string, input: ChallengeSignatureInput): Promise<LifecycleResult> {
-    const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/challenge`, {
+    if (this.api === 'v2') throw new UnsupportedRegistry(this.api, 'submitChallengeSignature');
+    const resp = await this.post(`${this.prefix}/agent/${encodeURIComponent(domain)}/challenge`, {
       nonce: input.nonce,
       signature: signatureText(input.signature),
     });
@@ -468,9 +510,10 @@ export class RegistryClient {
   }
 
   async submitLiveProof(domain: string, input: LiveProofInput, options: { signal?: AbortSignal } = {}): Promise<LiveProofResponse> {
+    if (this.api === 'v2') throw new UnsupportedRegistry(this.api, 'submitLiveProof');
     validateIdempotencyKey(input.requestId);
     assertManagedLivePublicJwk(input.publicKeyJwk);
-    const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/proof`, {
+    const resp = await this.post(`${this.prefix}/agent/${encodeURIComponent(domain)}/proof`, {
       request_id: input.requestId,
       challenge: input.challenge,
       public_key: input.publicKeyJwk,
@@ -489,10 +532,11 @@ export class RegistryClient {
   }
 
   async reissueLiveProof(domain: string, requestId: string, publicKeyJwk: DnsIdJWK, options: { signal?: AbortSignal } = {}): Promise<LiveProofReissueResponse> {
+    if (this.api === 'v2') throw new UnsupportedRegistry(this.api, 'reissueLiveProof');
     validateIdempotencyKey(requestId);
     assertManagedLivePublicJwk(publicKeyJwk);
     const expectedKeyId = await jwkThumbprint({ ...publicKeyJwk });
-    const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/proof/reissue`, {
+    const resp = await this.post(`${this.prefix}/agent/${encodeURIComponent(domain)}/proof/reissue`, {
       request_id: requestId,
     }, requestId, options);
     if (resp.status !== 202) throw new Error(`invalid registry live proof reissue response: expected HTTP 202, received ${resp.status}`);
@@ -540,6 +584,7 @@ export class RegistryClient {
     sign: (canonical: Uint8Array) => Promise<Uint8Array | string>,
     validation: PublishTxtRecordValidationOptions,
   ): Promise<PublishedRecord> {
+    if (this.api === 'v2') throw new UnsupportedRegistry(this.api, 'publishTxtRecordWithSigner');
     const record = await this.getIdentityRecordToSign(domain, validation.agentFQDN, validation.signingKid);
     if (record.signingKid !== validation.signingKid) {
       throw new Error('registry canonicalContent targets a different active signing kid');
@@ -552,8 +597,8 @@ export class RegistryClient {
 
   async getIdentityRecordToSign(domain: string, agentFQDN = domain, signingKid?: string): Promise<IdentityRecordToSign> {
     const recordResp = await this.post(
-      `/api/v1/agent/${encodeURIComponent(domain)}/record`,
-      signingKid === undefined ? undefined : { signingKid },
+      `${this.prefix}/agent/${encodeURIComponent(domain)}/record`,
+      signingKid === undefined ? (this.api === 'v2' ? {} : undefined) : { signingKid },
     );
     const recordRaw = await readJsonObject(recordResp, 'registry record response');
     const registryCanonical = requiredString(recordRaw, 'canonicalContent', 'registry record response');
@@ -586,7 +631,8 @@ export class RegistryClient {
   }
 
   async submitIdentityRecordSignature(domain: string, input: SubmitIdentityRecordSignatureInput): Promise<PublishedRecord> {
-    const sigResp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/signature`, {
+    if (this.api === 'v2') throw new UnsupportedRegistry(this.api, 'submitIdentityRecordSignature');
+    const sigResp = await this.post(`${this.prefix}/agent/${encodeURIComponent(domain)}/signature`, {
       signature: signatureText(input.signature),
     });
     const sigRaw = await readJsonObject(sigResp, 'registry signature response');
@@ -595,7 +641,8 @@ export class RegistryClient {
 
   /** Reads existing authenticated onboarding without creating identities or retrying anonymously. */
   async getOrganizationOnboarding(options: { signal?: AbortSignal; organizationId?: string; governanceId?: string } = {}): Promise<OrganizationOnboardingResponse> {
-    const response = await this.request('/api/v1/org/onboarding', { method: 'GET', signal: options.signal });
+    if (this.api === 'v2') throw new UnsupportedRegistry(this.api, 'getOrganizationOnboarding');
+    const response = await this.request(`${this.prefix}/org/onboarding`, { method: 'GET', signal: options.signal });
     if (!response.ok) {
       const error = await readErrorResponse(response);
       throw new RegistryRequestError(response.status, error.code, error.message ?? response.statusText);
@@ -632,8 +679,35 @@ export class RegistryClient {
     };
   }
 
+  /** Reads one page; the cursor is opaque and is never interpreted as ownership. */
+  async listAgents(options: { limit?: number; cursor?: string; signal?: AbortSignal } = {}): Promise<{
+    agents: Array<Pick<AgentRegistration, 'id' | 'domain' | 'registryStatus'> & { name?: string }>;
+    nextCursor?: string;
+  }> {
+    if (options.limit !== undefined && (!Number.isInteger(options.limit) || options.limit < 1 || options.limit > 200)) {
+      throw new ArgumentError('registry list limit must be an integer from 1 to 200');
+    }
+    const query = new URLSearchParams();
+    if (options.limit !== undefined) query.set('limit', String(options.limit));
+    if (options.cursor !== undefined) query.set('cursor', options.cursor);
+    const response = await this.request(`${this.prefix}/agent${query.size ? `?${query}` : ''}`, { method: 'GET', signal: options.signal });
+    if (!response.ok) {
+      const error = await readErrorResponse(response);
+      throw new RegistryRequestError(response.status, error.code, error.message ?? response.statusText);
+    }
+    const raw = await readJsonObject(response, 'registry list response');
+    if (!Array.isArray(raw.agents)) throw new Error('invalid registry list response: agents must be an array');
+    const agents = raw.agents.map((agent: unknown) => {
+      if (!agent || typeof agent !== 'object' || Array.isArray(agent)) throw new Error('invalid registry list agent');
+      const item = agent as Record<string, unknown>;
+      return { id: requiredString(item, 'id', 'registry list agent'), domain: requiredString(item, 'domain', 'registry list agent'),
+        registryStatus: requiredString(item, 'status', 'registry list agent'), name: optionalString(item, 'name') };
+    });
+    return { agents, nextCursor: optionalString(raw, 'next_cursor') };
+  }
+
   async getRegistration(domain: string, options: { signal?: AbortSignal } = {}): Promise<AgentRegistration | undefined> {
-    const resp = await this.request(`/api/v1/agent/${encodeURIComponent(domain)}/status`, { method: 'GET', signal: options.signal });
+    const resp = await this.request(`${this.prefix}/agent/${encodeURIComponent(domain)}/status`, { method: 'GET', signal: options.signal });
     if (resp.status === 404) return undefined;
     if (!resp.ok) {
       const error = await readErrorResponse(resp);
@@ -652,6 +726,8 @@ export class RegistryClient {
       dnsPublished: typeof raw.dns_published === 'boolean' ? raw.dns_published : undefined,
       protocolStatus: protocolStatusRaw === undefined ? undefined : validateAgentStatus(protocolStatusRaw),
       registryUrl: this.baseUrl,
+      registryApi: this.api,
+      chainHead: parseChainHead(raw.chain_head),
       publicationConfig: publicationConfigFromResponse(raw['publication_config']),
       oidcIssuerUrl: optionalString(raw, 'oidc_issuer_url'),
       raw,
@@ -667,7 +743,7 @@ export class RegistryClient {
     if (!domain || domain.trim() !== domain) throw new Error('domain is required');
     validateIdempotencyKey(idempotencyKey);
     const resp = await this.request(
-      `/api/v1/agent/${encodeURIComponent(domain)}/tlog/issuance/prepare`,
+      `${this.prefix}/agent/${encodeURIComponent(domain)}/tlog/issuance/prepare`,
       { method: 'GET', headers: { 'Idempotency-Key': idempotencyKey }, signal: options.signal },
     );
     if (!resp.ok) {
@@ -686,7 +762,7 @@ export class RegistryClient {
     if (!request.previousKeyId) throw new Error('previousKeyId is required');
     validateIdempotencyKey(idempotencyKey);
     assertPublicJwk(request.publicKey);
-    const resp = await this.postRaw(`/api/v1/agent/${encodeURIComponent(domain)}/tlog/key-rotation/prepare`, JSON.stringify({
+    const resp = await this.postRaw(`${this.prefix}/agent/${encodeURIComponent(domain)}/tlog/key-rotation/prepare`, JSON.stringify({
       previous_key_id: request.previousKeyId,
       public_key: request.publicKey,
     }), idempotencyKey);
@@ -700,7 +776,7 @@ export class RegistryClient {
     // fetch even if the caller mutates its Uint8Array while the request runs.
     const submittedEntry = entryBytes.slice();
     const resp = await this.postRawResponse(
-      `/api/v1/agent/${encodeURIComponent(domain)}/tlog/events`,
+      `${this.prefix}/agent/${encodeURIComponent(domain)}/tlog/events`,
       submittedEntry.buffer.slice(submittedEntry.byteOffset, submittedEntry.byteOffset + submittedEntry.byteLength) as ArrayBuffer,
       idempotencyKey,
       options,
@@ -712,18 +788,21 @@ export class RegistryClient {
       if (state !== 'pending' && state !== 'submitting' && state !== 'accepted' && state !== 'rejected') {
         throw new Error(`invalid registry tlog submission response: unsupported state ${state}`);
       }
+      if (this.api === 'v2' && !(resp.status === 202 && state === 'submitting' || resp.status === 200 && state === 'accepted')) {
+        throw new Error('invalid registry v2 journal response');
+      }
       const index = typeof raw['index'] === 'number' ? raw['index'] : undefined;
       if (index !== undefined && (!Number.isSafeInteger(index) || index < 0)) {
         throw new Error('invalid registry tlog submission response: index must be a non-negative safe integer');
       }
       const entryHash = requiredString(raw, 'entry_hash', 'registry tlog submission response');
-      if (state === 'accepted') {
+      if (state === 'accepted' || this.api === 'v2') {
         if (!/^[0-9a-f]{64}$/.test(entryHash)) {
-          throw new Error('invalid registry tlog submission response: accepted entry_hash must be lowercase SHA-256 hex');
+          throw new Error('invalid registry tlog submission response: entry_hash must be lowercase SHA-256 hex');
         }
         const expectedEntryHash = await sha256Hex(submittedEntry);
         if (entryHash !== expectedEntryHash) {
-          throw new Error('registry accepted a different prepared-event entry_hash than the exact submitted bytes');
+          throw new Error('registry returned a different prepared-event entry_hash than the exact submitted bytes');
         }
       }
       return {
@@ -749,9 +828,10 @@ export class RegistryClient {
     agentId: string,
     reason: RegistryRevocationReason,
   ): Promise<LifecycleResult> {
+    if (this.api === 'v2') throw new UnsupportedRegistry(this.api, 'revokeAgent');
     if (!agentId || agentId.trim() !== agentId) throw new Error('agentId must be a non-empty string without surrounding whitespace');
     if (!registryRevocationReasons.has(reason)) throw new Error('revocation reason is invalid');
-    const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/revoke`, {
+    const resp = await this.post(`${this.prefix}/agent/${encodeURIComponent(domain)}/revoke`, {
       agent_id: agentId,
       reason,
     });
@@ -759,19 +839,22 @@ export class RegistryClient {
   }
 
   async retireAgent(domain: string, agentId: string): Promise<LifecycleResult> {
+    if (this.api === 'v2') throw new UnsupportedRegistry(this.api, 'retireAgent');
     if (!agentId || agentId.trim() !== agentId) throw new Error('agentId must be a non-empty string without surrounding whitespace');
-    const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/retire`, { agent_id: agentId });
+    const resp = await this.post(`${this.prefix}/agent/${encodeURIComponent(domain)}/retire`, { agent_id: agentId });
     return lifecycleResultFromResponse(await readJsonObject(resp, 'registry retire response'));
   }
 
   async cancelAgent(domain: string): Promise<LifecycleResult> {
-    const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/cancel`);
+    if (this.api === 'v2') throw new UnsupportedRegistry(this.api, 'cancelAgent');
+    const resp = await this.post(`${this.prefix}/agent/${encodeURIComponent(domain)}/cancel`);
     return lifecycleResultFromResponse(await readJsonObject(resp, 'registry cancel response'));
   }
 
   /** Best-effort unregister; unsupported and already-absent agents are successful no-ops. */
   async unregisterAgent(domain: string): Promise<void> {
-    const resp = await this.request(`/api/v1/agent/${encodeURIComponent(domain)}`, { method: 'DELETE' });
+    if (this.api === 'v2') throw new UnsupportedRegistry(this.api, 'unregisterAgent');
+    const resp = await this.request(`${this.prefix}/agent/${encodeURIComponent(domain)}`, { method: 'DELETE' });
     if (!resp.ok && resp.status !== 404 && resp.status !== 405) {
       throw new Error(`registry unregister failed: HTTP ${await responseDetail(resp)}`);
     }
@@ -802,7 +885,12 @@ export class RegistryClient {
     new Headers(init.headers).forEach((value, key) => headers.set(key, value));
     if (this.token) headers.set('Authorization', `Bearer ${this.token}`);
     try {
-      return await this.fetchImpl(`${this.baseUrl}${path}`, { ...init, headers, credentials: init.credentials ?? this.credentials });
+      const response = await this.fetchImpl(`${this.baseUrl}${path}`, { ...init, headers, redirect: 'manual', credentials: init.credentials ?? this.credentials });
+      if (response.redirected || response.status >= 300 && response.status < 400) {
+        await response.body?.cancel();
+        throw new RegistryRequestError(response.status, 'REDIRECT_REJECTED', 'registry redirects are not allowed');
+      }
+      return response;
     } catch (cause) {
       const url = new URL(this.baseUrl);
       if (isLoopbackUrl(url) && isConnectionRefused(cause)) {
@@ -811,6 +899,15 @@ export class RegistryClient {
       throw cause;
     }
   }
+}
+
+function parseChainHead(value: unknown): AgentRegistration['chainHead'] {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid registry chain_head');
+  const raw = value as Record<string, unknown>;
+  if (!Number.isSafeInteger(raw.index) || (raw.index as number) < 0) throw new Error('invalid registry chain_head index');
+  return { type: requiredString(raw, 'type', 'chain_head'), index: raw.index as number,
+    logRef: requiredString(raw, 'lr', 'chain_head'), eventId: optionalString(raw, 'event_id') };
 }
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -866,7 +963,7 @@ export type PublishToRegistryOptions = PublishClientControlledRecordOptions;
  */
 interface RegistryPublicationVerifier {
   verifyPublicationEvidence(domain: string, options?: { signal?: AbortSignal; timeoutMs?: number }): Promise<{
-    record: { v: string; serialize(): string };
+    record: { v: string; lr?: string; serialize(): string };
     dnsTTL: number;
     registryStatus: AgentStatus;
   }>;
@@ -900,6 +997,7 @@ export class RegistryWorkflowError extends Error {
 export async function publishClientControlledRecord(
   opts: PublishClientControlledRecordOptions,
 ): Promise<PublishedRecord> {
+  if (opts.registryClient.api === 'v2') throw new UnsupportedRegistry('v2', 'client signature publication');
   const profile = opts.config.publishProfile ?? DEFAULT_PUBLISH_PROFILE;
   if (!SUPPORTED_PUBLISH_PROFILES.includes(profile as typeof SUPPORTED_PUBLISH_PROFILES[number])) {
     throw new Error(`unsupported DNSid publish profile: ${profile}`);
@@ -936,6 +1034,10 @@ export function publishToRegistry(opts: PublishToRegistryOptions): Promise<Publi
 export async function awaitRegistryManagedPublication(
   options: AwaitRegistryManagedPublicationOptions,
 ): Promise<PublishedRecord> {
+  if (options.registryClient.api === 'v2' && (!options.expectedRegistration?.publicationConfig?.logRef
+    || options.expectedRegistration.registryUrl !== options.registryClient.baseUrl || options.expectedRegistration.registryApi !== 'v2')) {
+    throw new ArgumentError('v2 publication requires the original registration target and stream');
+  }
   const expectedProfile = options.publishProfile ?? DEFAULT_PUBLISH_PROFILE;
   if (!SUPPORTED_PUBLISH_PROFILES.includes(expectedProfile as typeof SUPPORTED_PUBLISH_PROFILES[number])) {
     throw new Error(`unsupported DNSid publish profile: ${expectedProfile}`);
@@ -952,10 +1054,9 @@ export async function awaitRegistryManagedPublication(
     throw new Error('client controls accountable-entity publication');
   }
 
+  const expected = options.expectedRegistration ?? registration;
   const checkSnapshot = (value: AgentRegistration) => {
-    const expected = options.expectedRegistration;
-    if (!expected) return;
-    if (value.id !== expected.id || value.domain !== expected.domain || value.publicationAuthority !== expected.publicationAuthority
+    if (value.registryUrl !== expected.registryUrl || value.registryApi !== expected.registryApi || value.id !== expected.id || value.domain !== expected.domain || value.publicationAuthority !== expected.publicationAuthority
       || value.oidcIssuerUrl !== expected.oidcIssuerUrl
       || Object.keys(expected.publicationConfig ?? {}).some(key => value.publicationConfig?.[key as keyof PublicationConfig] !== expected.publicationConfig?.[key as keyof PublicationConfig])) {
       throw new RegistryWorkflowError('registry publication binding changed', value);
@@ -979,6 +1080,7 @@ export async function awaitRegistryManagedPublication(
 
   signal.throwIfAborted();
   const verified = await (options.identityManager as unknown as RegistryPublicationVerifier).verifyPublicationEvidence(options.domain, { signal, timeoutMs: Math.max(1, deadline - Date.now()) });
+  if (options.registryClient.api === 'v2' && verified.record.lr !== expected.publicationConfig?.logRef) throw new Error('published record belongs to another registration stream');
   if (verified.record.v !== expectedProfile) {
     throw new Error(`published DNSid record uses unexpected profile ${verified.record.v}; expected ${expectedProfile}`);
   }

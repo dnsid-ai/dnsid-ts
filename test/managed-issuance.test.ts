@@ -54,6 +54,8 @@ function provider(value: Awaited<ReturnType<typeof key>>): KeyProvider {
 }
 
 class IssuanceRegistry implements ManagedIssuanceRegistry {
+  readonly api = 'v1' as const;
+  readonly baseUrl = 'https://registry.example';
   state: SubmissionResult['state'] = 'accepted';
   preparationError?: unknown;
   submissionError?: unknown;
@@ -113,6 +115,52 @@ class IssuanceRegistry implements ManagedIssuanceRegistry {
 }
 
 describe('managed ISSUANCE coordination', () => {
+  it.each(['acknowledged', 'lost response', 'accepted response'] as const)('observes v2 exact bytes without reposting after %s', async outcome => {
+    const entity = await key('entity');
+    const operational = await key('op');
+    const transport = new IssuanceRegistry(entity, operational.publicJwk);
+    transport.state = outcome === 'accepted response' ? 'accepted' : 'submitting';
+    if (outcome === 'lost response') transport.submissionError = new Error('response lost');
+    const registration = { id: DOMAIN, domain: DOMAIN, registryUrl: transport.baseUrl, registryApi: 'v2' as const,
+      publicationAuthority: 'registry' as const, registryStatus: 'PENDING',
+      publicationConfig: { publishProfile: 'dnsid-draft-01', governanceId: GOVERNANCE, logRef: LR,
+        kuUrl: 'https://agent.example.com/jwks', ekUrl: 'https://example.com/jwks', statusUrl: 'https://agent.example.com/status' } };
+    const registry = {
+      api: 'v2' as const, baseUrl: transport.baseUrl,
+      prepareIssuance: transport.prepareIssuance.bind(transport),
+      submitPreparedEvent: transport.submitPreparedEvent.bind(transport),
+      getRegistration: vi.fn().mockRejectedValue(new Error('management offline')),
+    };
+    const confirmSubmission = vi.fn().mockResolvedValue({ index: 0, logRef: `${LR}@0` });
+    let saved: ManagedIssuanceState | undefined;
+    const activateAcceptedIssuance = vi.fn(async () => {});
+    const options = { domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
+      operationalKeyProvider: provider(operational), registryClient: registry, idempotencyKey: 'local-operation',
+      registration, confirmationReader: { lr: LR, confirmSubmission },
+      loadIssuance: async () => saved, createIssuance: async (state: ManagedIssuanceState) => { saved = state; return undefined; },
+      persistIssuance: async (state: ManagedIssuanceState) => { saved = structuredClone(state); }, activateAcceptedIssuance };
+    if (outcome === 'lost response') await expect(issueManagedIdentity(options)).rejects.toBeInstanceOf(ManagedIssuanceSubmissionError);
+    else expect(await issueManagedIdentity(options)).toMatchObject({ activated: false, submission: { state: 'submitting' } });
+    expect(activateAcceptedIssuance).not.toHaveBeenCalled();
+    const original = saved!.entryBytes!.slice();
+    // A changed target or hidden contract must fail before any resume request.
+    await expect(resumeManagedIssuance({ ...options, registryClient: { ...registry, baseUrl: 'https://other.example' } })).rejects.toThrow('target');
+    await expect(resumeManagedIssuance({ ...options, registryClient: { ...registry, api: undefined! } })).rejects.toThrow('api');
+    await expect(resumeManagedIssuance({ ...options, confirmationReader: undefined })).rejects.toThrow('confirmation');
+    expect(registry.getRegistration).not.toHaveBeenCalled();
+    await expect(resumeManagedIssuance({ ...options, signal: AbortSignal.timeout(20),
+      confirmationReader: { lr: LR, confirmSubmission: async () => new Promise(() => {}) } }))
+      .rejects.toMatchObject({ code: 'LogError', transient: true });
+    expect(transport.submissions).toHaveLength(1);
+    const accepted = await resumeManagedIssuance(options);
+    expect(accepted).toMatchObject({ registryApi: 'v2', confirmationMode: 'proof_observation', activated: true,
+      submission: { state: 'accepted', index: 0, logRef: `${LR}@0` } });
+    expect(confirmSubmission.mock.calls[0]![1]).toEqual(original);
+    expect(transport.submissions).toHaveLength(1);
+    expect(transport.prepareCalls).toBe(1);
+    expect(activateAcceptedIssuance).toHaveBeenCalledOnce();
+  });
+
   it.each([undefined, 'c2sp-tlog:public:https://other.example#other'])('issues from signed lr regardless of the response header (%s)', async logReferenceHeader => {
     const entity = await key('entity');
     const operational = await key('op');
@@ -126,6 +174,7 @@ describe('managed ISSUANCE coordination', () => {
       domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
       operationalKeyProvider: provider(operational),
       registryClient: {
+        api: transport.api, baseUrl: transport.baseUrl,
         prepareIssuance: (domain, idempotencyKey) => transport.prepareIssuance(domain, idempotencyKey),
         submitPreparedEvent: (...args) => registry.submitPreparedEvent(...args),
       },
@@ -472,6 +521,7 @@ describe('managed ISSUANCE coordination', () => {
     const registry = new IssuanceRegistry(entity, operational.publicJwk);
     registry.state = 'pending';
     const existing: ManagedIssuanceState = {
+      registryUrl: registry.baseUrl, registryApi: registry.api, confirmationMode: 'keyed_replay',
       domain: DOMAIN,
       governanceId: GOVERNANCE,
       idempotencyKey: 'issuance-race',

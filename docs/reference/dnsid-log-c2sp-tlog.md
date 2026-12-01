@@ -8,6 +8,21 @@ description: "C2SP tlog-backed lifecycle log reader, writer, and verifier."
 DNSid binding for C2SP tiled logs, including verified reads and split-signature
 prepared writes.
 
+## Exact-byte submission confirmation
+
+`C2spTlogReader.confirmSubmission(domain, entryBytes, { signal?, index? })`
+returns the verified occurrence's index and final reference, or `undefined`
+when the saved bytes are absent. It verifies checkpoint policy, inclusion, and
+authorized lifecycle history in the reader's original stream. Another valid
+signature over the same logical event is not acceptance of the saved bytes.
+
+The method uses configured stream bundles or the bounded scan source and accepts
+an untrusted index hint. Reuse the reader across polls; unchanged checkpoints
+reuse authenticated scan history. Scans retain the configured tree/byte limits
+(default maximum tree size: 1,000,000 entries). Configure stream bundles and appropriate tree limits for larger
+shared logs. Each call has a finite verification budget; missing evidence or
+budget exhaustion leaves submission unresolved.
+
 ## Breaking pre-1.0 logical-chain correction
 
 This implementation follows DNSid method revision
@@ -280,7 +295,7 @@ Deployment scope of a c2sp-tlog reference; `public` additionally requires HTTPS 
 const C2SP_ENTRIES_PER_BUNDLE: 256 = 256;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L68)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L70)
 
 C2SP tlog-tiles fixes full entry bundles at 256 entries.
 
@@ -331,7 +346,7 @@ Pinned versions (URL or commit) of each C2SP specification this package implemen
 const DEFAULT_C2SP_MAX_CHECKPOINT_BYTES: 1048576 = 1_048_576;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L70)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L72)
 
 ***
 
@@ -343,7 +358,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:70](https://github.com/
 const DEFAULT_C2SP_MAX_ENTRY_BUNDLE_BYTES: 16777472 = 16_777_472;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L72)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L74)
 
 256 * (2-byte prefix + 65,535-byte entry).
 
@@ -381,7 +396,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:22](https://github.com/
 const DEFAULT_C2SP_MAX_TOTAL_ENTRY_BYTES: 268435456 = 268_435_456;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L73)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L75)
 
 ***
 
@@ -393,7 +408,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:73](https://github.com/
 const DEFAULT_C2SP_MAX_TREE_SIZE: 1000000 = 1_000_000;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L69)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L71)
 
 ***
 
@@ -405,7 +420,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:69](https://github.com/
 const DEFAULT_C2SP_REQUEST_TIMEOUT_MS: 10000 = 10_000;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L74)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L76)
 
 ***
 

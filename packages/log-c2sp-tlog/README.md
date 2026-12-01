@@ -3,6 +3,21 @@
 DNSid binding for C2SP tiled logs, including verified reads and split-signature
 prepared writes.
 
+## Exact-byte submission confirmation
+
+`C2spTlogReader.confirmSubmission(domain, entryBytes, { signal?, index? })`
+returns the verified occurrence's index and final reference, or `undefined`
+when the saved bytes are absent. It verifies checkpoint policy, inclusion, and
+authorized lifecycle history in the reader's original stream. Another valid
+signature over the same logical event is not acceptance of the saved bytes.
+
+The method uses configured stream bundles or the bounded scan source and accepts
+an untrusted index hint. Reuse the reader across polls; unchanged checkpoints
+reuse authenticated scan history. Scans retain the configured tree/byte limits
+(default maximum tree size: 1,000,000 entries). Configure stream bundles and appropriate tree limits for larger
+shared logs. Each call has a finite verification budget; missing evidence or
+budget exhaustion leaves submission unresolved.
+
 ## Breaking pre-1.0 logical-chain correction
 
 This implementation follows DNSid method revision

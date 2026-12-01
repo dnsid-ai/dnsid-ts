@@ -28,7 +28,7 @@ export type { FoundryErrorCategory, FoundryErrorFacts } from './errors.ts';
 export { FileFoundryStore, deriveIssuanceKey, deriveRegistrationKey, parseFoundryOperation, validateName } from './store.ts';
 export type { FoundryOperation, FoundryOperationKey, FoundryPhase, FoundryStore, FoundryTransaction } from './store.ts';
 
-export type FoundryRegistry = Pick<RegistryClient, 'getOrganizationOnboarding' | 'registerLiveAgent' |
+export type FoundryRegistry = Pick<RegistryClient, 'api' | 'baseUrl' | 'getOrganizationOnboarding' | 'registerLiveAgent' |
   'getRegistration' | 'submitLiveProof' | 'reissueLiveProof' | 'prepareIssuance' | 'submitPreparedEvent'>;
 
 export interface FoundryDependencies extends Pick<IdentityManagerDependencies, 'keyProvider' | 'logRegistry' | 'dnsResolver' | 'fetchJson'> {
@@ -85,7 +85,7 @@ export async function create(name: string, options: CreateOptions = {}): Promise
       if (operation) await assertKey(operation.currentPublicKey ?? operation.initialPublicKey, key, operation);
       else {
         operation = {
-          schemaVersion: 1, phase: 'creation-pending', registryUrl: context.registryUrl,
+          schemaVersion: 1, phase: 'creation-pending', registryUrl: context.registryUrl, registryApi: 'v1',
           organizationId: account.organizationId, governanceId: account.governanceId!, name,
           keySource: context.providerReference, initialPublicKey: key,
           creationInput: { name, tier: 'live', managed: true, environment: 'production', public_key: key },
@@ -359,6 +359,7 @@ export class FoundryIdentity {
           domain: this.domain, governanceId: operation.governanceId,
           entityKey: operation.entityPublicKey!, operationalKeyProvider: initialProvider,
           registryClient: {
+            api: context.registry.api, baseUrl: context.registry.baseUrl,
             prepareIssuance: async (domain, idempotencyKey) => {
               if (operation.issuance?.preparedEntryBytes) return { entryBytes: decodeBytes(operation.issuance.preparedEntryBytes) };
               try {
@@ -438,6 +439,8 @@ class ApplicationSigner implements KeyProvider {
 }
 
 async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline: Deadline): Promise<Context> {
+  if (config.registry?.api !== undefined && config.registry.api !== 'v1'
+    || deps.registryClient && deps.registryClient.api !== 'v1') throw new UnsupportedRegistry();
   if (config.dnsid?.identity !== undefined) throw new ArgumentError('Foundry create does not accept ordinary identity selectors');
   const validated = validateDnsidConfig(config.dnsid ?? {});
   const foundry: FoundryConfig = config.foundry ?? {};
@@ -463,7 +466,8 @@ async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline
     console.warn('Local private-key files are unsuitable for production. Configure a cloud key provider.');
     throw new FoundryError('KEY_MISSING', 'no signing key provider is configured; create the key first and configure its provider', { resumable: true });
   }
-  const registryUrl = new URL(config.registry?.registryUrl ?? DEFAULT_REGISTRY_URL).toString().replace(/\/$/, '');
+  const registryUrl = new URL(config.registry?.registryUrl ?? deps.registryClient?.baseUrl ?? DEFAULT_REGISTRY_URL).toString().replace(/\/$/, '');
+  if (deps.registryClient && deps.registryClient.baseUrl !== registryUrl) throw new ArgumentError('injected Foundry registry target mismatch');
   const transport = validated.transport ?? {};
   const registry = deps.registryClient ?? new RegistryClient({ baseUrl: registryUrl, token: deps.credential,
     fetch: registryFetch(registryUrl, transport, deadline) as typeof fetch });
@@ -536,7 +540,7 @@ async function onboarding(context: Context) {
 }
 
 function assertBindings(context: Context, operation: FoundryOperation, organizationId: string, governanceId: string): void {
-  if (operation.registryUrl !== context.registryUrl || operation.organizationId !== organizationId || normalizeFQDN(operation.governanceId) !== governanceId) throw failure('binding', operation, 'saved account bindings do not match onboarding');
+  if (operation.registryApi !== 'v1' || operation.registryUrl !== context.registryUrl || operation.organizationId !== organizationId || normalizeFQDN(operation.governanceId) !== governanceId) throw failure('binding', operation, 'saved account bindings do not match onboarding');
   if (operation.logTrust !== undefined && context.config.logTrust !== undefined && canonicalJson(operation.logTrust) !== canonicalJson(portable(context.config.logTrust))) throw failure('binding', operation, 'saved log trust does not match configuration');
 }
 

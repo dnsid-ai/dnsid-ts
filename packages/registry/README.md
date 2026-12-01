@@ -28,7 +28,43 @@ await publishClientControlledRecord({
 });
 ```
 
-## Notes
+## Management API selection
+
+The default `api: 'v1'` uses `/api/v1`. For the open DNSid Server:
+
+```ts
+const registryClient = new RegistryClient({
+  api: 'v2',
+  baseUrl: 'https://registry.example',
+  token: operatorToken,
+});
+const registration = await registryClient.registerAgent({ publicKeyJwk });
+```
+
+The base URL excludes the management prefix. `v2` requires an explicit URL and
+credentials outside loopback. Set `DNSID_REGISTRY_API=v2` with
+`DNSID_REGISTRY_URL` when using the environment constructor.
+Selection does not change public URLs, record profiles, log trust, or OIDC
+issuer approval. The client rejects redirects and does not probe another API.
+
+`v2` supports ordinary creation, paginated `listAgents()`, detail, canonical
+record reads, and prepared issuance/rotation submission. Supply a public key
+even for an exact domain. Creation has no keyed replay: retain the returned
+registration and do not retry an unknown creation outcome automatically.
+A lost assigned-name response cannot be recovered by this SDK.
+
+Product selectors, nonempty metadata, client publication, Live/proof, onboarding,
+and Foundry are unsupported. Revoke, retire, cancel, and unregister throw
+`UnsupportedRegistry` before a request because the server cannot atomically
+protect a replacement registration. Its FQDN-based `id` is reusable; persist
+`registryUrl`, `registryApi`, and the original `publicationConfig.logRef`.
+
+A `v2` HTTP 202 acknowledgment confirms only the exact bytes in the journal.
+Managed workflows require proof-backed observation before activation. After
+acknowledgment, observe the saved stream without posting again. The
+`Idempotency-Key` header does not provide replay guarantees on this server.
+
+## Notes (`v1` product workflows)
 
 Registry workflow status is kept separate from protocol `AgentStatus`. Client-controlled identities publish with `publishClientControlledRecord()`; registry-managed identities use `awaitRegistryManagedPublication()`, which requires an observed and verified DNS record before succeeding. `publishToRegistry()` remains as a deprecated compatibility alias.
 
@@ -43,7 +79,7 @@ active root, and expected accountable GI. `domain` and `rootDomain` are mutually
 exclusive. Assigned names require a public key; the registry decides hosting,
 ownership, admission, and whether an exact-domain request requires a key.
 
-The client validates the creation response's immutable `id`, domain, and required
+The client validates the creation response's `id`, domain, and required
 `publication_config`, then reads authenticated management status to obtain
 `publicationAuthority`. The returned `publicationConfig` and `oidcIssuerUrl` are
 creation snapshots, not values inferred from selectors or replaced by later
@@ -56,7 +92,7 @@ created an agent even when its response or the subsequent status GET fails.
 Matching ordinary registration replays still require HTTP 201.
 
 Request/response failures throw `RegistrationError` with `idempotencyKey`, the
-original `input` and `cause`, `httpStatus` and registry `code` when available,
+original `input` and `cause`, resolved `registryUrl`/`registryApi`, `httpStatus` and registry `code` when available,
 and `creation` containing any decoded creation facts (including ID, domain,
 publication configuration, and OIDC issuer). These facts remain untrusted if
 validation failed. `domain` is also exposed when parsed. If the domain is known,
