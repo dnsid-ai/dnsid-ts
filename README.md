@@ -297,7 +297,7 @@ from a locally expected DNSid agent. See
 
 ## Browser/runtime note
 
-Browser-only verification uses injected DoH and JSON fetch adapters plus `createBrowserC2spResourceFetcher` for independently trusted log origins. See the runnable [browser-verification example](examples/browser-verification/README.md), which uses `dnsid local` and CoreDNS DoH without a verification backend. Browser HTTPS does not expose certificates: a JSON fetcher can return `tlsCert: null`, disabling identity caching rather than inventing certificate metadata. Verification results can therefore contain null TLS certificate fields. Browser fetch cannot supply an mTLS peer certificate or perform the Node transport's connection-time DNS pinning. Do not put private signing keys in browser code.
+Browser-only verification uses the SDK's `createDohResolver`, an injected JSON fetch adapter, and `createBrowserC2spResourceFetcher` for independently trusted log origins. See the runnable [browser-verification example](examples/browser-verification/README.md), which uses `dnsid local` and CoreDNS DoH without a verification backend. Browser HTTPS does not expose certificates: a JSON fetcher can return `tlsCert: null` when the verifier is created with `browserManagedTls: true`. This disables identity caching rather than inventing certificate metadata; without the option, a missing certificate fails verification. Verification results can therefore contain null TLS certificate fields. Browser fetch cannot supply an mTLS peer certificate or perform the Node transport's connection-time DNS pinning, so validation rejects the browser log transport in server runtimes unless the caller passes `serverRuntime: 'no-private-network'` to assert that the platform's fetch cannot reach private networks (for example Cloudflare Workers). Do not put private signing keys in browser code.
 
 ## Documentation
 
@@ -313,7 +313,7 @@ Browser-only verification uses injected DoH and JSON fetch adapters plus `create
 ## Current limitations
 
 - When a DNSid record advertises `fl=mtls`, verification requires the peer's TLS certificate: pass it as the second argument to `verifyDomain(domain, peerCert)`, and its SAN must match the agent FQDN. Without a certificate (or with a mismatched SAN), verification fails with `VerificationError`.
-- The Node transport's system DNS resolver reports DNSSEC state `UNKNOWN`; supply a DNSSEC-validating resolver for production use. The browser example includes a DoH adapter; the SDK does not ship a default DoH resolver.
+- The Node transport's system DNS resolver reports DNSSEC state `UNKNOWN`; supply a DNSSEC-validating resolver for production use. `createDohResolver(endpoint)` uses RFC 8484 DoH in any runtime with `fetch`; it reports `VALID` only when the configured resolver sets the AD bit, so DNSSEC trust rests on that resolver. The SDK has no default DoH endpoint.
 
 ## Stability
 

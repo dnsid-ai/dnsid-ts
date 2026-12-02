@@ -14,6 +14,11 @@ export interface C2spResourceFetchGuarantees {
   boundsResponseDuringRead: boolean;
   /** Explicit browser network model: no connection-time DNS pinning; trusted HTTPS origins must be allowlisted. */
   browserManagedNetwork?: boolean;
+  /**
+   * Required with `browserManagedNetwork` in a server runtime (one exposing `process.versions.node`):
+   * the caller asserts the platform's fetch cannot reach private networks, for example Cloudflare Workers.
+   */
+  serverRuntime?: 'no-private-network';
 }
 
 /** Cancellation and deadline controls for one bounded resource read. */
@@ -129,8 +134,13 @@ export function createFetchBackedC2spResourceFetcher(
  * The browser validates TLS and handles DNS; this cannot provide the Node
  * transport's private-address rejection or connection-time DNS pinning.
  * Redirects are rejected and responses have finite deadlines and byte limits.
+ * Server runtimes must pass `serverRuntime: 'no-private-network'` to assert that
+ * their fetch cannot reach private networks; otherwise validation rejects the fetcher.
  */
-export function createBrowserC2spResourceFetcher(allowedOrigins: readonly string[]): C2spBoundedResourceFetcher {
+export function createBrowserC2spResourceFetcher(
+  allowedOrigins: readonly string[],
+  options: { serverRuntime?: 'no-private-network' } = {},
+): C2spBoundedResourceFetcher {
   if (allowedOrigins.length === 0) throw new C2spTlogVerificationError('browser log transport requires trusted HTTPS origins');
   const origins = new Set(allowedOrigins.map(origin => {
     const url = new URL(origin);
@@ -144,6 +154,7 @@ export function createBrowserC2spResourceFetcher(allowedOrigins: readonly string
     httpsOnly: true, rejectsRedirects: true, boundsResponseDuringRead: true,
     validatesAllResolvedAddresses: false, connectsToValidatedAddress: false,
     browserManagedNetwork: true,
+    ...(options.serverRuntime === 'no-private-network' ? { serverRuntime: 'no-private-network' as const } : {}),
   });
 }
 
@@ -157,6 +168,11 @@ export function validateC2spResourceFetcher(fetcher: C2spBoundedResourceFetcher)
     guarantees = fetcher.securityGuarantees();
   } catch (cause) {
     throw new C2spTlogVerificationError(`failed to inspect C2SP resourceFetcher capabilities: ${errorMessage(cause)}`);
+  }
+  // A server that can reach private networks must keep the SSRF checks the browser model waives.
+  if (guarantees?.browserManagedNetwork === true && guarantees.serverRuntime !== 'no-private-network'
+    && typeof (globalThis as { process?: { versions?: { node?: unknown } } }).process?.versions?.node === 'string') {
+    throw new C2spTlogVerificationError("browser-managed C2SP transport in a server runtime requires serverRuntime: 'no-private-network'; otherwise use createDefaultC2spBoundedResourceFetcher");
   }
   for (const name of Object.keys(REQUIRED_FETCH_GUARANTEES) as Array<keyof C2spResourceFetchGuarantees>) {
     if (guarantees?.browserManagedNetwork === true && (name === 'validatesAllResolvedAddresses' || name === 'connectsToValidatedAddress')) continue;

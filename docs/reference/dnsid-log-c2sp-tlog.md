@@ -53,7 +53,10 @@ Browser log transport rejects redirects, bounds responses during reading, omits
 credentials, and uses finite request deadlines. It truthfully declares
 `browserManagedNetwork`: the browser validates HTTPS and handles DNS, while the
 fetcher restricts reads to the configured origins. It cannot provide Node's
-private-address rejection or connection-time DNS pinning. Do not derive the
+private-address rejection or connection-time DNS pinning, so validation rejects
+it in server runtimes (Node, Bun, Deno) unless the caller passes
+`{ serverRuntime: 'no-private-network' }` to assert that the platform's fetch
+cannot reach private networks, as on Cloudflare Workers. Do not derive the
 origin allowlist from an unverified identity record. The endpoints must permit
 CORS reads. See the [browser-verification example](../_media/README.md).
 
@@ -303,7 +306,7 @@ Deployment scope of a c2sp-tlog reference; `public` additionally requires HTTPS 
 const C2SP_ENTRIES_PER_BUNDLE: 256 = 256;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L70)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L75)
 
 C2SP tlog-tiles fixes full entry bundles at 256 entries.
 
@@ -354,7 +357,7 @@ Pinned versions (URL or commit) of each C2SP specification this package implemen
 const DEFAULT_C2SP_MAX_CHECKPOINT_BYTES: 1048576 = 1_048_576;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L72)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L77)
 
 ***
 
@@ -366,7 +369,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:72](https://github.com/
 const DEFAULT_C2SP_MAX_ENTRY_BUNDLE_BYTES: 16777472 = 16_777_472;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L74)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L79)
 
 256 * (2-byte prefix + 65,535-byte entry).
 
@@ -404,7 +407,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:23](https://github.com/
 const DEFAULT_C2SP_MAX_TOTAL_ENTRY_BYTES: 268435456 = 268_435_456;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L75)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L80)
 
 ***
 
@@ -416,7 +419,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:75](https://github.com/
 const DEFAULT_C2SP_MAX_TREE_SIZE: 1000000 = 1_000_000;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L71)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L76)
 
 ***
 
@@ -428,7 +431,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:71](https://github.com/
 const DEFAULT_C2SP_REQUEST_TIMEOUT_MS: 10000 = 10_000;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L76)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L81)
 
 ***
 

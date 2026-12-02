@@ -795,7 +795,7 @@ tlsCert: TLSCertificate | null;
 
 Defined in: [packages/protocol/src/identity-manager.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L57)
 
-null means HTTPS was validated by the browser, which cannot expose certificates. Disables identity caching.
+null means browser-validated HTTPS without certificate access; accepted only with `deps.browserManagedTls`.
 
 ***
 
@@ -1028,6 +1028,19 @@ Runtime objects injected into [IdentityManager](https://docs.dnsid.ai/reference/
 
 #### Properties
 
+<a id="browsermanagedtls"></a>
+
+##### browserManagedTls?
+
+```ts
+optional browserManagedTls?: boolean;
+```
+
+Defined in: [packages/protocol/src/identity-manager.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L100)
+
+Accept `tlsCert: null` from `fetchJson` because a browser validated HTTPS but cannot expose
+the certificate. Disables identity caching. Without it, a missing certificate fails closed.
+
 <a id="cache"></a>
 
 ##### cache?
@@ -1098,7 +1111,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:92](https://github.com/dn
 
 ### IdentityResolver
 
-Defined in: [packages/protocol/src/identity-manager.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L98)
+Defined in: [packages/protocol/src/identity-manager.ts:103](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L103)
 
 #### Extended by
 
@@ -1119,7 +1132,7 @@ verifyDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L99)
+Defined in: [packages/protocol/src/identity-manager.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L104)
 
 ###### Parameters
 
@@ -3466,7 +3479,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:68](https://github.com/dn
 
 ### RefreshingIdentityResolver
 
-Defined in: [packages/protocol/src/identity-manager.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L102)
+Defined in: [packages/protocol/src/identity-manager.ts:107](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L107)
 
 #### Extends
 
@@ -3486,7 +3499,7 @@ refreshDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:103](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L103)
+Defined in: [packages/protocol/src/identity-manager.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L108)
 
 ###### Parameters
 
@@ -3518,7 +3531,7 @@ verifyDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L99)
+Defined in: [packages/protocol/src/identity-manager.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L104)
 
 ###### Parameters
 
@@ -4483,7 +4496,7 @@ Defined in: [packages/sdk/src/conformance.ts:11](https://github.com/dnsid-ai/dns
 
 ### SigningIdentityManager
 
-Defined in: [packages/protocol/src/identity-manager.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L106)
+Defined in: [packages/protocol/src/identity-manager.ts:111](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L111)
 
 #### Extends
 
@@ -4499,7 +4512,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:106](https://github.com/d
 config: object;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:107](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L107)
+Defined in: [packages/protocol/src/identity-manager.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L112)
 
 ###### identity?
 
@@ -4529,7 +4542,7 @@ optional kuUrl?: string;
 getKeyProvider(): KeyProvider;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L108)
+Defined in: [packages/protocol/src/identity-manager.ts:113](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L113)
 
 ###### Returns
 
@@ -4547,7 +4560,7 @@ verifyDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L99)
+Defined in: [packages/protocol/src/identity-manager.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L104)
 
 ###### Parameters
 

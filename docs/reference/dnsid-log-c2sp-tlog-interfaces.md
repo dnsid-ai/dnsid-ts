@@ -13,7 +13,7 @@ Part of [Transparency log](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlo
 
 ### C2spBoundedResourceFetcher
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L34)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L39)
 
 Fetches one C2SP resource while enforcing the supplied decoded-byte limit
 during the read. Implementations must require HTTP 200, reject redirects,
@@ -34,7 +34,7 @@ fetchBounded(
 ): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:35](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L35)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L40)
 
 ###### Parameters
 
@@ -62,7 +62,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:35](https://github.com/
 securityGuarantees(): C2spResourceFetchGuarantees;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L36)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L41)
 
 ###### Returns
 
@@ -357,6 +357,19 @@ rejectsRedirects: boolean;
 
 Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:11](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L11)
 
+<a id="serverruntime"></a>
+
+##### serverRuntime?
+
+```ts
+optional serverRuntime?: "no-private-network";
+```
+
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L21)
+
+Required with `browserManagedNetwork` in a server runtime (one exposing `process.versions.node`):
+the caller asserts the platform's fetch cannot reach private networks, for example Cloudflare Workers.
+
 <a id="validatesallresolvedaddresses"></a>
 
 ##### validatesAllResolvedAddresses
@@ -373,7 +386,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:12](https://github.com/
 
 ### C2spResourceFetchOptions
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L20)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L25)
 
 Cancellation and deadline controls for one bounded resource read.
 
@@ -387,7 +400,7 @@ Cancellation and deadline controls for one bounded resource read.
 optional revalidate?: boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L22)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L27)
 
 Bypass caches and revalidate upstream evidence.
 
@@ -399,7 +412,7 @@ Bypass caches and revalidate upstream evidence.
 optional signal?: AbortSignal;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L23)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L28)
 
 <a id="timeoutms"></a>
 
@@ -409,7 +422,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:23](https://github.com/
 timeoutMs: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L25)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L30)
 
 Finite timeout in milliseconds.
 
@@ -1958,7 +1971,7 @@ Persistence shared by every managed log reader. The default is restart-ephemeral
 
 ### IndexedEntry
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L40)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L45)
 
 A raw log entry together with its index in the tree.
 
@@ -1972,7 +1985,7 @@ A raw log entry together with its index in the tree.
 bytes: Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L40)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L45)
 
 <a id="index-1"></a>
 
@@ -1982,7 +1995,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/
 index: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L40)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L45)
 
 ***
 
@@ -2359,7 +2372,7 @@ Defined in: [packages/log-c2sp-tlog/src/writer.ts:57](https://github.com/dnsid-a
 
 ### ScanStreamSourceOptions
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L55)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L60)
 
 Configuration for [ScanStreamSource](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-classes/#scanstreamsource); the byte/size limits bound untrusted responses.
 
@@ -2373,7 +2386,7 @@ Configuration for [ScanStreamSource](https://docs.dnsid.ai/reference/ts/dnsid-lo
 authenticateCheckpoint: (checkpoint) => void | Promise<void>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L58)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L63)
 
 Called with the parsed checkpoint before any entries are fetched; throw to reject it.
 
@@ -2395,7 +2408,7 @@ Called with the parsed checkpoint before any entries are fetched; throw to rejec
 optional maxCheckpointBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L60)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L65)
 
 <a id="maxentrybundlebytes-2"></a>
 
@@ -2405,7 +2418,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:60](https://github.com/
 optional maxEntryBundleBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L61)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L66)
 
 <a id="maxtotalentrybytes-2"></a>
 
@@ -2415,7 +2428,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:61](https://github.com/
 optional maxTotalEntryBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L62)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L67)
 
 <a id="maxtreesize-2"></a>
 
@@ -2425,7 +2438,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:62](https://github.com/
 optional maxTreeSize?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L59)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L64)
 
 <a id="requesttimeoutms-2"></a>
 
@@ -2435,7 +2448,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:59](https://github.com/
 optional requestTimeoutMs?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L64)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L69)
 
 Finite deadline for each resource read (default 10 seconds).
 
@@ -2447,7 +2460,7 @@ Finite deadline for each resource read (default 10 seconds).
 optional revalidate?: boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L56)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L61)
 
 <a id="signal-4"></a>
 
@@ -2457,7 +2470,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:56](https://github.com/
 optional signal?: AbortSignal;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L66)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L71)
 
 Cancels current and subsequent resource reads.
 
@@ -2635,7 +2648,7 @@ Allow overwriting an existing signature for the same role.
 
 ### StreamEvidence
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L42)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L47)
 
 Log evidence loaded from a source: the checkpoint, entries, and whether every entry up to the tree size is present.
 
@@ -2649,7 +2662,7 @@ Log evidence loaded from a source: the checkpoint, entries, and whether every en
 checkpoint: Checkpoint;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L42)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L47)
 
 <a id="complete"></a>
 
@@ -2659,7 +2672,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:42](https://github.com/
 complete: boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L42)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L47)
 
 <a id="entries"></a>
 
@@ -2669,7 +2682,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:42](https://github.com/
 entries: IndexedEntry[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L42)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L47)
 
 ***
 
@@ -2677,7 +2690,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:42](https://github.com/
 
 ### StreamSource
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L45)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:50](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L50)
 
 Supplies checkpoint-plus-entries evidence for a log prefix.
 
@@ -2695,7 +2708,7 @@ optional discoverEntry(
 ): Promise<IndexedEntry>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L51)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L56)
 
 Optionally reads one raw entry without a complete scan. The entry is not authenticated;
 readers use it only to select the evidence that authenticates it.
@@ -2732,7 +2745,7 @@ readers use it only to select the evidence that authenticates it.
 load(prefix, options?): Promise<StreamEvidence>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L46)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L51)
 
 ###### Parameters
 

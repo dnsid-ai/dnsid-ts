@@ -133,26 +133,52 @@ HTML uses a CSP hash for its inline application script.
 
 ## Browser transport and trust
 
-`src/doh.ts` sends standard DNS wire messages over HTTPS, preserves TXT chunks and
-remaining TTLs, and checks response IDs, questions, bounds, and CNAME chains. A
-trusted resolver's AD bit maps to `VALID`; without it the result is `UNKNOWN`.
+The SDK's `createDohResolver` sends standard DNS wire messages over HTTPS, preserves
+TXT chunks and remaining TTLs, and checks response IDs, questions, bounds, and CNAME
+chains. A trusted resolver's AD bit maps to `VALID`; without it the result is `UNKNOWN`.
+The resolver sees every name looked up.
 SERVFAIL rejects the lookup. This is reliance on the resolver's DNSSEC validation,
 not independent validation of a DNSSEC chain in JavaScript. The local unsigned
 zone reports `UNKNOWN`, accepted by the SDK's default `auto` policy.
 
+### Browser HTTPS validation
+
+With normal certificate verification enabled, the browser checks the server's
+certificate chain, hostname, and validity dates. It rejects HTTPS connections
+with expired, untrusted, or hostname-mismatched certificates, including for
+cross-origin fetches. CORS adds a separate restriction on reading responses;
+it does not replace TLS authentication. Browsers can reuse established TLS
+connections, so each fetch does not necessarily cause a new certificate check.
+
 `src/fetch.ts` requires HTTPS, enforces the JWKS host constraints and response-size
 limits, rejects redirects, omits credentials, and applies a request deadline.
-The browser validates HTTPS but cannot expose certificate expiry or SANs. Its
-fetcher therefore returns `tlsCert: null`, which disables SDK identity caching;
-it does not invent certificate metadata. DNS TTL and key-age checks remain active.
-The `tlsCert` fields in verification results can now be null. Records requiring
-`fl=mtls` still need an actual peer certificate and cannot be verified with this
-ordinary browser transport.
+The browser's Fetch API does not expose the peer certificate, including its expiry
+or SANs. The adapter therefore returns `tlsCert: null`, and the page creates the
+verifier with `browserManagedTls: true` to accept it. Without that option the SDK
+rejects a missing certificate. Normal browser TLS
+authentication does not depend on JavaScript receiving this metadata. The SDK
+cannot independently check certificate expiry or use it to bound cached evidence,
+so null certificate metadata disables SDK identity caching. DNS TTL and key-age
+checks remain active. Callers must handle nullable `tlsCert` fields. Records
+requiring `fl=mtls` still need an actual peer certificate and cannot be verified
+with this ordinary browser transport.
+
+The local `open` and `smoke` commands pass Chrome's
+`--ignore-certificate-errors-spki-list` flag for the generated local public keys.
+This permits certificate-error bypass for matching keys, including expiry errors.
+These runs check identity and log verification, not normal browser certificate
+rejection. To check normal TLS behavior, use the existing-browser-profile steps
+above with the local CA trusted and no certificate-error override. Do not use
+these exceptions in production.
+
+### Log transport and verification
 
 The log resource fetcher accepts only explicitly configured HTTPS origins. It
 uses browser-managed DNS and TLS, not the Node transport's private-address checks
-or connection-time DNS pinning. CORS grants access to a response; it does not make
-that response trustworthy. The SDK still checks signatures, proofs, continuity,
+or connection-time DNS pinning. Browser CORS and local-network restrictions do not
+provide equivalent address checks. An allowlisted origin can still resolve to a
+private address. CORS grants access to a response; it does not make that response
+trustworthy. The SDK still checks signatures, proofs, continuity,
 and checkpoint freshness. This demo accepts checkpoints at most ten minutes old.
 The in-memory checkpoint store protects against rollback only within the current
 verification session; the demo creates a new verifier for each click.

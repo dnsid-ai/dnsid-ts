@@ -48,7 +48,10 @@ Browser log transport rejects redirects, bounds responses during reading, omits
 credentials, and uses finite request deadlines. It truthfully declares
 `browserManagedNetwork`: the browser validates HTTPS and handles DNS, while the
 fetcher restricts reads to the configured origins. It cannot provide Node's
-private-address rejection or connection-time DNS pinning. Do not derive the
+private-address rejection or connection-time DNS pinning, so validation rejects
+it in server runtimes (Node, Bun, Deno) unless the caller passes
+`{ serverRuntime: 'no-private-network' }` to assert that the platform's fetch
+cannot reach private networks, as on Cloudflare Workers. Do not derive the
 origin allowlist from an unverified identity record. The endpoints must permit
 CORS reads. See the [browser-verification example](../../examples/browser-verification/README.md).
 

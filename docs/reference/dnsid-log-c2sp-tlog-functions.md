@@ -374,21 +374,29 @@ URL of a log's current checkpoint under the C2SP tlog-tiles layout.
 ### createBrowserC2spResourceFetcher()
 
 ```ts
-function createBrowserC2spResourceFetcher(allowedOrigins): C2spBoundedResourceFetcher;
+function createBrowserC2spResourceFetcher(allowedOrigins, options?): C2spBoundedResourceFetcher;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:133](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L133)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:140](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L140)
 
 Browser HTTPS transport restricted to independently configured log origins.
 The browser validates TLS and handles DNS; this cannot provide the Node
 transport's private-address rejection or connection-time DNS pinning.
 Redirects are rejected and responses have finite deadlines and byte limits.
+Server runtimes must pass `serverRuntime: 'no-private-network'` to assert that
+their fetch cannot reach private networks; otherwise validation rejects the fetcher.
 
 #### Parameters
 
 ##### allowedOrigins
 
 readonly `string`[]
+
+##### options?
+
+###### serverRuntime?
+
+`"no-private-network"`
 
 #### Returns
 
@@ -436,7 +444,7 @@ protection must survive process restarts.
 function createDefaultC2spBoundedResourceFetcher(transport?): C2spBoundedResourceFetcher;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L98)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:103](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L103)
 
 Creates the default public-resource fetcher. It uses connection-time SSRF
 checks, rejects redirects, requires HTTP 200, and bounds the decoded body
@@ -498,7 +506,7 @@ Managed verification prefers signed stream bundles with safe raw-scan fallback.
 function createFetchBackedC2spResourceFetcher(fetchImpl, guarantees): C2spBoundedResourceFetcher;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:116](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L116)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:121](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L121)
 
 Adapts trusted deployment fetch infrastructure to the bounded C2SP contract.
 The caller is responsible for truthfully declaring DNS/connection security;
@@ -1442,7 +1450,7 @@ Registers the `c2sp-tlog` method on a protocol [LogRegistry](https://docs.dnsid.
 function requiredC2spResourceFetchGuarantees(): C2spResourceFetchGuarantees;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L87)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L92)
 
 Returns a copy of the capabilities required by the safe standard-resource factory.
 
@@ -1710,7 +1718,7 @@ URL of hash tile `n` at `level` under the C2SP tlog-tiles layout; `width` select
 function validateC2spResourceFetcher(fetcher): void;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:151](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L151)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:162](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L162)
 
 Throws a deterministic error when a fetcher lacks its declared network model's guarantees.
 

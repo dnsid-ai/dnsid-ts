@@ -92,9 +92,9 @@ The TypeScript SDK is pre-1.0. Package versions are synchronized across this mon
 
 The protocol verifier is runtime-neutral. It only performs network I/O when a caller injects a `JsonFetcher`; the Node helpers wire that to `@dnsid-ai/transport`.
 
-Browser JSON fetchers can return `tlsCert: null` after browser-validated HTTPS because browser APIs do not expose the certificate. Such results are not reusable through the SDK identity cache. The SDK does not synthesize SANs or certificate expiry, and `fl=mtls` still requires a caller-supplied peer certificate. Consumers must handle null certificate fields in verification results.
+Browser JSON fetchers can return `tlsCert: null` after browser-validated HTTPS because browser APIs do not expose the certificate. The verifier accepts null only with the explicit `browserManagedTls: true` dependency; otherwise a missing certificate fails verification with `TLSError`. Such results are not reusable through the SDK identity cache. The SDK does not synthesize SANs or certificate expiry, and `fl=mtls` still requires a caller-supplied peer certificate. Consumers must handle null certificate fields in verification results.
 
-`createBrowserC2spResourceFetcher` accepts an independently configured HTTPS-origin allowlist and declares browser-managed networking. It bounds reads, requires HTTP 200, omits credentials, rejects redirects, and enforces request deadlines. It cannot perform the Node transport's private-address rejection or connection-time DNS pinning. Do not use this browser network model as a substitute for the default transport's SSRF protections on a server. Browser callers also need CORS access to identity and log resources.
+`createBrowserC2spResourceFetcher` accepts an independently configured HTTPS-origin allowlist and declares browser-managed networking. It bounds reads, requires HTTP 200, omits credentials, rejects redirects, and enforces request deadlines. It cannot perform the Node transport's private-address rejection or connection-time DNS pinning. Fetcher validation rejects this browser network model in server runtimes (any runtime exposing `process.versions.node`, including Node, Bun, and Deno) unless the caller passes `serverRuntime: 'no-private-network'`. Pass it only where the platform's fetch cannot reach private networks, such as Cloudflare Workers; it is not a substitute for the default transport's SSRF protections on a server that can. Browser callers also need CORS access to identity and log resources.
 
 Node `fetchJson()` behavior:
 
@@ -120,6 +120,8 @@ DNSSEC modes are:
 - `required`: accepts only `VALID`.
 
 The default `InMemoryIdentityCache` is per manager/process. It caches successful `VerifiedDomain` results until `VerifiedDomain.expiry()`, which is the earliest DNS TTL, TLS certificate expiry, or `ka` key-age deadline. It does not negative-cache failed lookups. Custom caches must evict expired entries and be safe for concurrent use.
+
+`createDohResolver(endpoint)` (runtime-neutral) sends RFC 8484 GET queries with the runtime's `fetch`. It requires an HTTPS endpoint, rejects redirects, omits credentials, bypasses HTTP caches, bounds responses to 64 KiB, and applies a 10-second deadline per lookup. It maps the resolver's AD bit to `VALID` and otherwise reports `UNKNOWN`; it does not validate DNSSEC itself, and the resolver observes every name looked up. CNAME handling, TTL capping, and SERVFAIL rejection match the Node wire resolver. The endpoint is caller configuration and is not subject to the SSRF guard.
 
 `createDnsResolverFromServer()` accepts a DNS server host, `host:port`, or `[ipv6]:port`. If the DNS server is provided as a hostname, that hostname is resolved once and cached for the resolver lifetime. Wire TXT answers from either the system-listed or configured DNS server carry their remaining TTL (capped at one day); native fallback answers carry TTL 0.
 

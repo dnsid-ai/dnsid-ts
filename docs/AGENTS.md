@@ -23,5 +23,5 @@ Durable rules for anyone touching files under `docs/` in this repo.
 
 - "DNSid" (capital DNS, lowercase id) — never "DNSID", "DnsId", or "dnsid" in prose.
 - "identity record", "operational key" / "entity key", "agent" — match `packages/protocol` usage.
-- Known protocol gaps and sharp edges (DNSSEC state `UNKNOWN` from the system resolver, no DoH, `fl=mtls` requiring a caller-supplied peer certificate) must be stated plainly wherever the feature is mentioned, not hidden.
+- Known protocol gaps and sharp edges (DNSSEC state `UNKNOWN` from the system resolver, DoH DNSSEC state trusted from the resolver's AD bit, `fl=mtls` requiring a caller-supplied peer certificate) must be stated plainly wherever the feature is mentioned, not hidden.
 - Doc comments and docs describe behavior and contracts, not implementation history.

@@ -709,7 +709,7 @@ lifecycle state.
 function canonicalIssuanceBinding(event): Uint8Array;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1127](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1127)
+Defined in: [packages/protocol/src/identity-manager.ts:1144](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1144)
 
 Canonical bytes covered by BOTH the entity signature and the operational
 countersignature of a draft-01 bilateral ISSUANCE event. Both signatures
@@ -727,6 +727,36 @@ Replace with the spec's canonicalization/test vectors once they land.
 #### Returns
 
 `Uint8Array`
+
+***
+
+<a id="createdohresolver"></a>
+
+### createDohResolver()
+
+```ts
+function createDohResolver(endpoint): DNSResolver;
+```
+
+Defined in: packages/protocol/src/doh-resolver.ts:26
+
+RFC 8484 DNS-over-HTTPS TXT resolver using the runtime's `fetch` (browsers, Node, workers).
+
+The endpoint is trusted: its AD bit maps to DNSSEC `VALID` (there is no local DNSSEC
+validation), and it observes every name looked up. Lookups reject redirects, omit
+credentials, bypass HTTP caches, bound responses, and have a 10-second deadline.
+CNAME chains follow the Node wire resolver: at most 8 hops, re-querying a target
+the answer does not cover, with the smallest TTL in the chain.
+
+#### Parameters
+
+##### endpoint
+
+`string`
+
+#### Returns
+
+[`DNSResolver`](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#dnsresolver)
 
 ***
 
@@ -959,7 +989,7 @@ ValidationError if the name is empty, contains empty labels, has any label over 
 function normalizePrivateAddressHost(entry): string;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:178](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L178)
+Defined in: [packages/protocol/src/identity-manager.ts:183](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L183)
 
 Validates one `TransportConfig.privateAddressHosts` entry and returns it normalized: lowercase,
 no trailing dot, leading dot preserved for suffix entries such as `.test`. IP literals, ports,
@@ -1152,7 +1182,7 @@ ArgumentError if the key ID is malformed.
 function requireLocalDomain(manager): string;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L112)
+Defined in: [packages/protocol/src/identity-manager.ts:117](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L117)
 
 Returns `config.identity.domain` or throws `ArgumentError` for verification-only managers.
 
@@ -1286,7 +1316,7 @@ Validates the DNSid JSON status profile returned by the `su` endpoint.
 function validateDnsidConfig(config?): DnsidConfig;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:303](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L303)
+Defined in: [packages/protocol/src/identity-manager.ts:308](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L308)
 
 Validates and snapshots a [DnsidConfig](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#dnsidconfig). Shared by every constructor and loader so all
 initialization paths apply identical defaults and rejections.
@@ -1317,7 +1347,7 @@ function verifyBilateralBinding(
 }>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1164](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1164)
+Defined in: [packages/protocol/src/identity-manager.ts:1181](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1181)
 
 draft-01 step-5 bilateral binding check. ISSUANCE is bilateral: it is only
 valid when BOTH the accountable-entity record-signing key (ek) and the initial

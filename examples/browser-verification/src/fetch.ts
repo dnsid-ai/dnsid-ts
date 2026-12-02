@@ -15,7 +15,7 @@ export const fetchJson: JsonFetcher = async (rawUrl, options) => {
   return { data: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), tlsCert: null };
 };
 
-export async function fetchBytes(url: URL, maximum: number, init: RequestInit = {}): Promise<Uint8Array> {
+async function fetchBytes(url: URL, maximum: number, init: RequestInit = {}): Promise<Uint8Array> {
   if (url.protocol !== 'https:' || url.username || url.password || url.hash) throw new Error('Expected an HTTPS URL');
   const signal = AbortSignal.any([...(init.signal ? [init.signal] : []), AbortSignal.timeout(10_000)]);
   const response = await fetch(url, { ...init, signal, redirect: 'error', credentials: 'omit', cache: 'no-store' });
