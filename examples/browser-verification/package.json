@@ -6,12 +6,8 @@
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "setup": "node local.mjs up",
-    "down": "node local.mjs down",
-    "smoke": "node smoke.mjs",
-    "open": "node smoke.mjs --open",
-    "smoke:live": "node build.mjs && node smoke.mjs --live",
-    "open:live": "node build.mjs && node smoke.mjs --live --open",
+    "smoke": "node build.mjs && node smoke.mjs",
+    "open": "node build.mjs && node smoke.mjs --open",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

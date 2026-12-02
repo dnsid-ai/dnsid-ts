@@ -22,16 +22,15 @@
     No server returns a verification result.</p>
   <form>
     <label for="domain">Agent domain</label>
-    <input id="domain" required autocomplete="off">
+    <input id="domain" value="10n245pchwqkgv.ac" required autocomplete="off">
     <label for="doh">HTTPS DoH endpoint (RFC 8484)</label>
-    <input id="doh" type="url" required autocomplete="off">
-    <p>Trusted log origins, configured independently of the identity record: <code id="log-origin"></code>.</p>
+    <input id="doh" type="url" value="https://cloudflare-dns.com/dns-query" required autocomplete="off">
+    <p>Trusted logs: the SDK's managed DNSid logs (<code id="log-origins"></code>).</p>
     <button type="submit">Verify in browser</button>
   </form>
   <pre id="result" role="status" aria-live="polite" data-state="idle">Ready.</pre>
-  <p>Open Developer Tools → Network to inspect the DNS, JWKS, status, checkpoint, and tile reads.
+  <p>Open Developer Tools → Network to inspect the DoH, JWKS, status, and log reads.
     DNSSEC is delegated to the selected resolver; unsigned zones report UNKNOWN.</p>
-  <script id="config" type="application/json">{"domain":"10n245pchwqkgv.ac","dohUrl":"https://cloudflare-dns.com/dns-query"}</script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
