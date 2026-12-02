@@ -1,4 +1,15 @@
 
+## [0.39.0] - 2026-12-02
+
+### Bug Fixes
+
+- fix: compare hosts in canonical form and apply the DNS length limit to gi ([#170](https://github.com/dnsid-ai/dnsid-ts/pull/170))
+
+### Features
+
+- feat!: browser-only verification with DoH, browser fetchers, and nullable tlsCert ([#177](https://github.com/dnsid-ai/dnsid-ts/pull/177))
+
+
 ## [0.38.0] - 2026-11-24
 
 ### Bug Fixes
