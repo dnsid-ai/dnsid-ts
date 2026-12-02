@@ -901,7 +901,7 @@ Replace with the spec's canonicalization/test vectors once they land.
 function createBrowserJsonFetcher(options?): JsonFetcher;
 ```
 
-Defined in: packages/protocol/src/browser-json-fetcher.ts:22
+Defined in: [packages/protocol/src/browser-json-fetcher.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/browser-json-fetcher.ts#L22)
 
 `fetchJson` for browsers: protocol JSON (JWKS, entity keys, status) over browser-validated HTTPS.
 
