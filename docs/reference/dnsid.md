@@ -901,7 +901,7 @@ Replace with the spec's canonicalization/test vectors once they land.
 function createDohResolver(endpoint): DNSResolver;
 ```
 
-Defined in: packages/protocol/src/doh-resolver.ts:26
+Defined in: [packages/protocol/src/doh-resolver.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/doh-resolver.ts#L26)
 
 RFC 8484 DNS-over-HTTPS TXT resolver using the runtime's `fetch` (browsers, Node, workers).
 
