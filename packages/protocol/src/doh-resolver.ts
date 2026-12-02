@@ -22,6 +22,9 @@ const remainingTtl = (ttl: number) => ttl <= 0x7fffffff ? ttl : 0;
  * credentials, bypass HTTP caches, bound responses, and have a 10-second deadline.
  * CNAME chains follow the Node wire resolver: at most 8 hops, re-querying a target
  * the answer does not cover, with the smallest TTL in the chain.
+ *
+ * There is no default endpoint. For suggested public endpoints, see "Choosing a DoH endpoint"
+ * in docs/security.md, for example `createDohResolver('https://cloudflare-dns.com/dns-query')`.
  */
 export function createDohResolver(endpoint: string): DNSResolver {
   let base: URL;

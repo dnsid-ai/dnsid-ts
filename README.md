@@ -313,7 +313,7 @@ Browser-only verification uses the SDK's `createDohResolver`, an injected JSON f
 ## Current limitations
 
 - When a DNSid record advertises `fl=mtls`, verification requires the peer's TLS certificate: pass it as the second argument to `verifyDomain(domain, peerCert)`, and its SAN must match the agent FQDN. Without a certificate (or with a mismatched SAN), verification fails with `VerificationError`.
-- The Node transport's system DNS resolver reports DNSSEC state `UNKNOWN`; supply a DNSSEC-validating resolver for production use. `createDohResolver(endpoint)` uses RFC 8484 DoH in any runtime with `fetch`; it reports `VALID` only when the configured resolver sets the AD bit, so DNSSEC trust rests on that resolver. The SDK has no default DoH endpoint.
+- The Node transport's system DNS resolver reports DNSSEC state `UNKNOWN`; supply a DNSSEC-validating resolver for production use. `createDohResolver(endpoint)` uses RFC 8484 DoH in any runtime with `fetch`; it reports `VALID` only when the configured resolver sets the AD bit, so DNSSEC trust rests on that resolver. The SDK has no default DoH endpoint; see [Choosing a DoH endpoint](docs/security.md#choosing-a-doh-endpoint) for suggested public resolvers.
 
 ## Stability
 

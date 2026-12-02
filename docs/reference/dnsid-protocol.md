@@ -738,7 +738,7 @@ Replace with the spec's canonicalization/test vectors once they land.
 function createDohResolver(endpoint): DNSResolver;
 ```
 
-Defined in: [packages/protocol/src/doh-resolver.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/doh-resolver.ts#L26)
+Defined in: [packages/protocol/src/doh-resolver.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/doh-resolver.ts#L29)
 
 RFC 8484 DNS-over-HTTPS TXT resolver using the runtime's `fetch` (browsers, Node, workers).
 
@@ -747,6 +747,9 @@ validation), and it observes every name looked up. Lookups reject redirects, omi
 credentials, bypass HTTP caches, bound responses, and have a 10-second deadline.
 CNAME chains follow the Node wire resolver: at most 8 hops, re-querying a target
 the answer does not cover, with the smallest TTL in the chain.
+
+There is no default endpoint. For suggested public endpoints, see "Choosing a DoH endpoint"
+in docs/security.md, for example `createDohResolver('https://cloudflare-dns.com/dns-query')`.
 
 #### Parameters
 

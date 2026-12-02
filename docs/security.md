@@ -125,6 +125,28 @@ The default `InMemoryIdentityCache` is per manager/process. It caches successful
 
 `createDnsResolverFromServer()` accepts a DNS server host, `host:port`, or `[ipv6]:port`. If the DNS server is provided as a hostname, that hostname is resolved once and cached for the resolver lifetime. Wire TXT answers from either the system-listed or configured DNS server carry their remaining TTL (capped at one day); native fallback answers carry TTL 0.
 
+#### Choosing a DoH endpoint
+
+The SDK has no default DoH endpoint: the resolver decides what DNSSEC `VALID` means and sees every name looked up, so the caller must choose it. These public endpoints met the resolver's requirements when checked on 2026-12-02: RFC 8484 GET wire format, an AD bit on DNSSEC-signed answers, SERVFAIL for broken DNSSEC, no filtering, `Access-Control-Allow-Origin: *` for browsers, and HTTP/1.1 for Node's built-in `fetch`.
+
+| Endpoint | Operator | Notes |
+|---|---|---|
+| `https://cloudflare-dns.com/dns-query` | Cloudflare | Suggested first choice. Does not send EDNS Client Subnet. |
+| `https://dns.google/dns-query` | Google | Sends EDNS Client Subnet, so the agent's authoritative DNS operator sees the verifier's approximate network. |
+| `https://doh.dns.sb/dns-query` | DNS.SB | For callers who want neither Cloudflare nor Google. A much smaller operator. |
+
+```ts
+import { createDohResolver, createIdentityVerifier } from '@dnsid-ai/sdk';
+
+const verifier = createIdentityVerifier({}, {
+  dnsResolver: createDohResolver('https://cloudflare-dns.com/dns-query'),
+  fetchJson,
+  logRegistry,
+});
+```
+
+Endpoints that did not qualify on that date: Quad9 and Mullvad require HTTP/2, which Node's `fetch` does not use; AdGuard, OpenDNS, and Wikimedia DNS send no CORS header, so browsers cannot read their answers; filtering endpoints can turn an agent's `_dnsid` lookup into NXDOMAIN. Providers change these properties, so recheck an endpoint before relying on it. A resolver that returns no AD bit gives `UNKNOWN`, which fails `dnssecMode: required`.
+
 ### Concurrency, async model, and lifecycle
 
 Public verification, signing, key-provider, registry, transport, and log APIs are asynchronous and return promises. There is no synchronous domain verification path, because DNS, HTTPS, key storage, KMS, and log reads are asynchronous boundaries.
