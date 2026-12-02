@@ -37,7 +37,7 @@ await publishClientControlledRecord({
 
 Registry workflow status is kept separate from protocol `AgentStatus`. Client-controlled identities publish with `publishClientControlledRecord()`; registry-managed identities use `awaitRegistryManagedPublication()`, which requires an observed and verified DNS record before succeeding. `publishToRegistry()` remains as a deprecated compatibility alias.
 
-The client supports self-managed, zone-explicit, and Live registration workflows, authenticated/custom requests, verification/challenge helpers, typed preparation of C2SP issuance and key rotation, record signing, revoke, cancel, unregister, and retire helpers. `registerLiveAgent()` sets `tier: "live"` and `managed: true` internally, requires a separate idempotency key, and returns a distinct proof challenge rather than a normal registration. While `challenge_pending`, the response includes the assigned domain and validated challenge transcript. Sign the exact bytes decoded from the latest `challengeMessage`; a reissued challenge supersedes every earlier challenge and message. Preparation returns only untrusted exact response bytes; it does not submit or append them. Before signing, validate issuance against the reference in its signed `lr` and later events against the identity's verified log reference. The `DNSID-Log-Reference` response header is ignored. Registry-managed lifecycle operations are single-owner workflows: callers submit through the registry and must not append a duplicate local lifecycle event.
+The client supports self-managed, zone-explicit, and Live registration workflows, authenticated/custom requests, verification/challenge helpers, typed preparation of C2SP issuance and key rotation, record signing, revoke, cancel, unregister, and retire helpers. `registerLiveAgent()` sets `tier: "live"` and `managed: true` internally, requires a separate idempotency key, and returns the request ID, assigned agent ID, status and, once assigned, the domain. There is no separate registration nonce exchange: the deprecated `challenge`/`challenge_message` transcript that some servers still return is ignored, and accepted bilateral ISSUANCE is the proof of possession. Preparation returns only untrusted exact response bytes; it does not submit or append them. Before signing, validate issuance against the reference in its signed `lr` and later events against the identity's verified log reference. The `DNSID-Log-Reference` response header is ignored. Registry-managed lifecycle operations are single-owner workflows: callers submit through the registry and must not append a duplicate local lifecycle event.
 
 ### Unified registration and recovery
 
@@ -133,7 +133,7 @@ separate from the protocol-strict agent status types in
 
 ### PreparedEventSubmissionError
 
-Defined in: [packages/registry/src/index.ts:300](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L300)
+Defined in: [packages/registry/src/index.ts:265](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L265)
 
 Structured product error from exact-byte C2SP submission.
 
@@ -158,7 +158,7 @@ failure is `rejected`.
 new PreparedEventSubmissionError(options): PreparedEventSubmissionError;
 ```
 
-Defined in: [packages/registry/src/index.ts:307](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L307)
+Defined in: [packages/registry/src/index.ts:272](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L272)
 
 ###### Parameters
 
@@ -224,7 +224,7 @@ Error.cause
 readonly code: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:301](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L301)
+Defined in: [packages/registry/src/index.ts:266](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L266)
 
 <a id="httpstatus"></a>
 
@@ -234,7 +234,7 @@ Defined in: [packages/registry/src/index.ts:301](https://github.com/dnsid-ai/dns
 readonly httpStatus: number;
 ```
 
-Defined in: [packages/registry/src/index.ts:302](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L302)
+Defined in: [packages/registry/src/index.ts:267](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L267)
 
 <a id="message"></a>
 
@@ -276,7 +276,7 @@ Error.name
 readonly retryable: boolean;
 ```
 
-Defined in: [packages/registry/src/index.ts:304](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L304)
+Defined in: [packages/registry/src/index.ts:269](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L269)
 
 <a id="retrywithsamebytes"></a>
 
@@ -286,7 +286,7 @@ Defined in: [packages/registry/src/index.ts:304](https://github.com/dnsid-ai/dns
 readonly retryWithSameBytes: boolean;
 ```
 
-Defined in: [packages/registry/src/index.ts:305](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L305)
+Defined in: [packages/registry/src/index.ts:270](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L270)
 
 <a id="stack"></a>
 
@@ -312,7 +312,7 @@ Error.stack
 readonly state: PreparedEventSubmissionErrorState;
 ```
 
-Defined in: [packages/registry/src/index.ts:303](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L303)
+Defined in: [packages/registry/src/index.ts:268](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L268)
 
 <a id="stacktracelimit"></a>
 
@@ -456,7 +456,7 @@ Error.prepareStackTrace
 
 ### RegistrationError
 
-Defined in: [packages/registry/src/index.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L62)
+Defined in: [packages/registry/src/index.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L61)
 
 Registration may have succeeded; reconcile rather than retrying with a new key.
 
@@ -482,7 +482,7 @@ new RegistrationError(
 ): RegistrationError;
 ```
 
-Defined in: [packages/registry/src/index.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L63)
+Defined in: [packages/registry/src/index.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L62)
 
 ###### Parameters
 
@@ -554,7 +554,7 @@ Error.cause
 readonly optional code?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L72)
+Defined in: [packages/registry/src/index.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L71)
 
 <a id="creation"></a>
 
@@ -564,7 +564,7 @@ Defined in: [packages/registry/src/index.ts:72](https://github.com/dnsid-ai/dnsi
 readonly optional creation?: Record<string, unknown>;
 ```
 
-Defined in: [packages/registry/src/index.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L70)
+Defined in: [packages/registry/src/index.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L69)
 
 Decoded creation response, retained even if validation failed; not trust evidence.
 
@@ -576,7 +576,7 @@ Decoded creation response, retained even if validation failed; not trust evidenc
 readonly domain: string | undefined;
 ```
 
-Defined in: [packages/registry/src/index.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L66)
+Defined in: [packages/registry/src/index.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L65)
 
 Assigned domain, when the creation response was successfully parsed.
 
@@ -588,7 +588,7 @@ Assigned domain, when the creation response was successfully parsed.
 readonly optional httpStatus?: number;
 ```
 
-Defined in: [packages/registry/src/index.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L71)
+Defined in: [packages/registry/src/index.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L70)
 
 <a id="idempotencykey"></a>
 
@@ -598,7 +598,7 @@ Defined in: [packages/registry/src/index.ts:71](https://github.com/dnsid-ai/dnsi
 readonly idempotencyKey: string | undefined;
 ```
 
-Defined in: [packages/registry/src/index.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L64)
+Defined in: [packages/registry/src/index.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L63)
 
 <a id="input"></a>
 
@@ -608,7 +608,7 @@ Defined in: [packages/registry/src/index.ts:64](https://github.com/dnsid-ai/dnsi
 readonly optional input?: AgentRegistrationInput;
 ```
 
-Defined in: [packages/registry/src/index.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L68)
+Defined in: [packages/registry/src/index.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L67)
 
 <a id="message-1"></a>
 
@@ -800,7 +800,7 @@ Error.prepareStackTrace
 
 ### RegistryClient
 
-Defined in: [packages/registry/src/index.ts:331](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L331)
+Defined in: [packages/registry/src/index.ts:296](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L296)
 
 #### Constructors
 
@@ -812,7 +812,7 @@ Defined in: [packages/registry/src/index.ts:331](https://github.com/dnsid-ai/dns
 new RegistryClient(options?): RegistryClient;
 ```
 
-Defined in: [packages/registry/src/index.ts:338](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L338)
+Defined in: [packages/registry/src/index.ts:303](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L303)
 
 ###### Parameters
 
@@ -834,7 +834,7 @@ Defined in: [packages/registry/src/index.ts:338](https://github.com/dnsid-ai/dns
 cancelAgent(domain): Promise<LifecycleResult>;
 ```
 
-Defined in: [packages/registry/src/index.ts:767](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L767)
+Defined in: [packages/registry/src/index.ts:679](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L679)
 
 ###### Parameters
 
@@ -854,7 +854,7 @@ Defined in: [packages/registry/src/index.ts:767](https://github.com/dnsid-ai/dns
 canonicalRecordContent(domain, signingKid): Promise<CanonicalRecordContentResponse>;
 ```
 
-Defined in: [packages/registry/src/index.ts:583](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L583)
+Defined in: [packages/registry/src/index.ts:495](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L495)
 
 ###### Parameters
 
@@ -878,7 +878,7 @@ Defined in: [packages/registry/src/index.ts:583](https://github.com/dnsid-ai/dns
 getAgent(domain): Promise<AgentRegistration | undefined>;
 ```
 
-Defined in: [packages/registry/src/index.ts:516](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L516)
+Defined in: [packages/registry/src/index.ts:428](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L428)
 
 ###### Parameters
 
@@ -898,7 +898,7 @@ Defined in: [packages/registry/src/index.ts:516](https://github.com/dnsid-ai/dns
 getAgentStatus(domain): Promise<AgentRegistration | undefined>;
 ```
 
-Defined in: [packages/registry/src/index.ts:662](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L662)
+Defined in: [packages/registry/src/index.ts:574](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L574)
 
 ###### Parameters
 
@@ -926,7 +926,7 @@ getIdentityRecordToSign(
 ): Promise<IdentityRecordToSign>;
 ```
 
-Defined in: [packages/registry/src/index.ts:553](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L553)
+Defined in: [packages/registry/src/index.ts:465](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L465)
 
 ###### Parameters
 
@@ -954,7 +954,7 @@ Defined in: [packages/registry/src/index.ts:553](https://github.com/dnsid-ai/dns
 getOrganizationOnboarding(options?): Promise<OrganizationOnboardingResponse>;
 ```
 
-Defined in: [packages/registry/src/index.ts:597](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L597)
+Defined in: [packages/registry/src/index.ts:509](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L509)
 
 Reads existing authenticated onboarding without creating identities or retrying anonymously.
 
@@ -986,7 +986,7 @@ Reads existing authenticated onboarding without creating identities or retrying 
 getRegistration(domain, options?): Promise<AgentRegistration | undefined>;
 ```
 
-Defined in: [packages/registry/src/index.ts:635](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L635)
+Defined in: [packages/registry/src/index.ts:547](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L547)
 
 ###### Parameters
 
@@ -1016,7 +1016,7 @@ prepareIssuance(
 ): Promise<PreparedRegistryEvent>;
 ```
 
-Defined in: [packages/registry/src/index.ts:666](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L666)
+Defined in: [packages/registry/src/index.ts:578](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L578)
 
 ###### Parameters
 
@@ -1050,7 +1050,7 @@ prepareKeyRotation(
 ): Promise<PreparedRegistryEvent>;
 ```
 
-Defined in: [packages/registry/src/index.ts:681](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L681)
+Defined in: [packages/registry/src/index.ts:593](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L593)
 
 Requires owner credentials (session or API key); an agent bearer token is not accepted.
 
@@ -1084,7 +1084,7 @@ publishTxtRecordWithSigner(
 ): Promise<PublishedRecord>;
 ```
 
-Defined in: [packages/registry/src/index.ts:538](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L538)
+Defined in: [packages/registry/src/index.ts:450](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L450)
 
 ###### Parameters
 
@@ -1112,7 +1112,7 @@ Defined in: [packages/registry/src/index.ts:538](https://github.com/dnsid-ai/dns
 registerAgent(input, idempotencyKey?): Promise<AgentRegistration>;
 ```
 
-Defined in: [packages/registry/src/index.ts:353](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L353)
+Defined in: [packages/registry/src/index.ts:318](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L318)
 
 Unified creation. Persist input and an optional replay key before calling; no automatic retries.
 Automatic managed recovery requires the server to permanently and atomically bind each
@@ -1142,7 +1142,7 @@ before allocation. Retirement and deletion must not release claims.
 registerInZone(input): Promise<AgentRegistration>;
 ```
 
-Defined in: [packages/registry/src/index.ts:447](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L447)
+Defined in: [packages/registry/src/index.ts:405](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L405)
 
 ###### Parameters
 
@@ -1166,7 +1166,7 @@ registerLiveAgent(
 ): Promise<LiveProvisioningResponse>;
 ```
 
-Defined in: [packages/registry/src/index.ts:406](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L406)
+Defined in: [packages/registry/src/index.ts:371](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L371)
 
 ###### Parameters
 
@@ -1196,7 +1196,7 @@ Defined in: [packages/registry/src/index.ts:406](https://github.com/dnsid-ai/dns
 registerSelfManagedAgent(input): Promise<AgentRegistration>;
 ```
 
-Defined in: [packages/registry/src/index.ts:443](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L443)
+Defined in: [packages/registry/src/index.ts:401](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L401)
 
 ###### Parameters
 
@@ -1208,45 +1208,6 @@ Defined in: [packages/registry/src/index.ts:443](https://github.com/dnsid-ai/dns
 
 `Promise`\<[`AgentRegistration`](#agentregistration)\>
 
-<a id="reissueliveproof"></a>
-
-##### reissueLiveProof()
-
-```ts
-reissueLiveProof(
-   domain,
-   requestId,
-   publicKeyJwk,
-   options?
-): Promise<LiveProofReissueResponse>;
-```
-
-Defined in: [packages/registry/src/index.ts:491](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L491)
-
-###### Parameters
-
-###### domain
-
-`string`
-
-###### requestId
-
-`string`
-
-###### publicKeyJwk
-
-[`DnsIdJWK`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#dnsidjwk)
-
-###### options?
-
-###### signal?
-
-`AbortSignal`
-
-###### Returns
-
-`Promise`\<[`LiveProofReissueResponse`](#liveproofreissueresponse)\>
-
 <a id="retireagent"></a>
 
 ##### retireAgent()
@@ -1255,7 +1216,7 @@ Defined in: [packages/registry/src/index.ts:491](https://github.com/dnsid-ai/dns
 retireAgent(domain, agentId): Promise<LifecycleResult>;
 ```
 
-Defined in: [packages/registry/src/index.ts:761](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L761)
+Defined in: [packages/registry/src/index.ts:673](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L673)
 
 ###### Parameters
 
@@ -1283,7 +1244,7 @@ revokeAgent(
 ): Promise<LifecycleResult>;
 ```
 
-Defined in: [packages/registry/src/index.ts:747](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L747)
+Defined in: [packages/registry/src/index.ts:659](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L659)
 
 ###### Parameters
 
@@ -1311,7 +1272,7 @@ Defined in: [packages/registry/src/index.ts:747](https://github.com/dnsid-ai/dns
 submitChallengeSignature(domain, input): Promise<LifecycleResult>;
 ```
 
-Defined in: [packages/registry/src/index.ts:462](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L462)
+Defined in: [packages/registry/src/index.ts:420](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L420)
 
 ###### Parameters
 
@@ -1335,7 +1296,7 @@ Defined in: [packages/registry/src/index.ts:462](https://github.com/dnsid-ai/dns
 submitIdentityRecordSignature(domain, input): Promise<PublishedRecord>;
 ```
 
-Defined in: [packages/registry/src/index.ts:588](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L588)
+Defined in: [packages/registry/src/index.ts:500](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L500)
 
 ###### Parameters
 
@@ -1351,40 +1312,6 @@ Defined in: [packages/registry/src/index.ts:588](https://github.com/dnsid-ai/dns
 
 `Promise`\<[`PublishedRecord`](#publishedrecord)\>
 
-<a id="submitliveproof"></a>
-
-##### submitLiveProof()
-
-```ts
-submitLiveProof(
-   domain,
-   input,
-   options?
-): Promise<LiveProofResponse>;
-```
-
-Defined in: [packages/registry/src/index.ts:470](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L470)
-
-###### Parameters
-
-###### domain
-
-`string`
-
-###### input
-
-[`LiveProofInput`](#liveproofinput)
-
-###### options?
-
-###### signal?
-
-`AbortSignal`
-
-###### Returns
-
-`Promise`\<[`LiveProofResponse`](#liveproofresponse)\>
-
 <a id="submitpreparedevent"></a>
 
 ##### submitPreparedEvent()
@@ -1398,7 +1325,7 @@ submitPreparedEvent(
 ): Promise<SubmissionResult>;
 ```
 
-Defined in: [packages/registry/src/index.ts:696](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L696)
+Defined in: [packages/registry/src/index.ts:608](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L608)
 
 ###### Parameters
 
@@ -1432,7 +1359,7 @@ Defined in: [packages/registry/src/index.ts:696](https://github.com/dnsid-ai/dns
 triggerVerification(domain): Promise<AgentRegistration>;
 ```
 
-Defined in: [packages/registry/src/index.ts:455](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L455)
+Defined in: [packages/registry/src/index.ts:413](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L413)
 
 ###### Parameters
 
@@ -1452,7 +1379,7 @@ Defined in: [packages/registry/src/index.ts:455](https://github.com/dnsid-ai/dns
 unregisterAgent(domain): Promise<void>;
 ```
 
-Defined in: [packages/registry/src/index.ts:773](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L773)
+Defined in: [packages/registry/src/index.ts:685](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L685)
 
 Best-effort unregister; unsupported and already-absent agents are successful no-ops.
 
@@ -1474,7 +1401,7 @@ Best-effort unregister; unsupported and already-absent agents are successful no-
 verifyAgent(domain): Promise<AgentRegistration>;
 ```
 
-Defined in: [packages/registry/src/index.ts:451](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L451)
+Defined in: [packages/registry/src/index.ts:409](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L409)
 
 ###### Parameters
 
@@ -1498,7 +1425,7 @@ waitForStatus(
 ): Promise<AgentRegistration>;
 ```
 
-Defined in: [packages/registry/src/index.ts:520](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L520)
+Defined in: [packages/registry/src/index.ts:432](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L432)
 
 ###### Parameters
 
@@ -1530,7 +1457,7 @@ Defined in: [packages/registry/src/index.ts:520](https://github.com/dnsid-ai/dns
 
 ### RegistryRequestError
 
-Defined in: [packages/registry/src/index.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L79)
+Defined in: [packages/registry/src/index.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L78)
 
 #### Extends
 
@@ -1550,7 +1477,7 @@ new RegistryRequestError(
 ): RegistryRequestError;
 ```
 
-Defined in: [packages/registry/src/index.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L80)
+Defined in: [packages/registry/src/index.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L79)
 
 ###### Parameters
 
@@ -1602,7 +1529,7 @@ Error.cause
 readonly code: string | undefined;
 ```
 
-Defined in: [packages/registry/src/index.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L80)
+Defined in: [packages/registry/src/index.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L79)
 
 <a id="httpstatus-2"></a>
 
@@ -1612,7 +1539,7 @@ Defined in: [packages/registry/src/index.ts:80](https://github.com/dnsid-ai/dnsi
 readonly httpStatus: number;
 ```
 
-Defined in: [packages/registry/src/index.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L80)
+Defined in: [packages/registry/src/index.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L79)
 
 <a id="message-2"></a>
 
@@ -1804,7 +1731,7 @@ Error.prepareStackTrace
 
 ### RegistryWorkflowError
 
-Defined in: [packages/registry/src/index.ts:890](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L890)
+Defined in: [packages/registry/src/index.ts:802](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L802)
 
 #### Extends
 
@@ -1820,7 +1747,7 @@ Defined in: [packages/registry/src/index.ts:890](https://github.com/dnsid-ai/dns
 new RegistryWorkflowError(message, registration): RegistryWorkflowError;
 ```
 
-Defined in: [packages/registry/src/index.ts:893](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L893)
+Defined in: [packages/registry/src/index.ts:805](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L805)
 
 ###### Parameters
 
@@ -1900,7 +1827,7 @@ Error.name
 readonly registration: AgentRegistration;
 ```
 
-Defined in: [packages/registry/src/index.ts:891](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L891)
+Defined in: [packages/registry/src/index.ts:803](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L803)
 
 <a id="stack-3"></a>
 
@@ -2060,7 +1987,7 @@ Error.prepareStackTrace
 
 ### AgentRegistration
 
-Defined in: [packages/registry/src/index.ts:220](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L220)
+Defined in: [packages/registry/src/index.ts:185](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L185)
 
 #### Properties
 
@@ -2072,7 +1999,7 @@ Defined in: [packages/registry/src/index.ts:220](https://github.com/dnsid-ai/dns
 optional dnsPublished?: boolean;
 ```
 
-Defined in: [packages/registry/src/index.ts:225](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L225)
+Defined in: [packages/registry/src/index.ts:190](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L190)
 
 <a id="domain-1"></a>
 
@@ -2082,7 +2009,7 @@ Defined in: [packages/registry/src/index.ts:225](https://github.com/dnsid-ai/dns
 domain: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:222](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L222)
+Defined in: [packages/registry/src/index.ts:187](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L187)
 
 <a id="id"></a>
 
@@ -2092,7 +2019,7 @@ Defined in: [packages/registry/src/index.ts:222](https://github.com/dnsid-ai/dns
 id: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:221](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L221)
+Defined in: [packages/registry/src/index.ts:186](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L186)
 
 <a id="oidcissuerurl"></a>
 
@@ -2102,7 +2029,7 @@ Defined in: [packages/registry/src/index.ts:221](https://github.com/dnsid-ai/dns
 optional oidcIssuerUrl?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:228](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L228)
+Defined in: [packages/registry/src/index.ts:193](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L193)
 
 <a id="protocolstatus"></a>
 
@@ -2112,7 +2039,7 @@ Defined in: [packages/registry/src/index.ts:228](https://github.com/dnsid-ai/dns
 optional protocolStatus?: AgentStatus;
 ```
 
-Defined in: [packages/registry/src/index.ts:226](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L226)
+Defined in: [packages/registry/src/index.ts:191](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L191)
 
 <a id="publicationauthority"></a>
 
@@ -2122,7 +2049,7 @@ Defined in: [packages/registry/src/index.ts:226](https://github.com/dnsid-ai/dns
 publicationAuthority: PublicationAuthority;
 ```
 
-Defined in: [packages/registry/src/index.ts:223](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L223)
+Defined in: [packages/registry/src/index.ts:188](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L188)
 
 <a id="publicationconfig"></a>
 
@@ -2132,7 +2059,7 @@ Defined in: [packages/registry/src/index.ts:223](https://github.com/dnsid-ai/dns
 optional publicationConfig?: PublicationConfig;
 ```
 
-Defined in: [packages/registry/src/index.ts:229](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L229)
+Defined in: [packages/registry/src/index.ts:194](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L194)
 
 <a id="raw"></a>
 
@@ -2142,7 +2069,7 @@ Defined in: [packages/registry/src/index.ts:229](https://github.com/dnsid-ai/dns
 optional raw?: unknown;
 ```
 
-Defined in: [packages/registry/src/index.ts:230](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L230)
+Defined in: [packages/registry/src/index.ts:195](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L195)
 
 <a id="registrystatus"></a>
 
@@ -2152,7 +2079,7 @@ Defined in: [packages/registry/src/index.ts:230](https://github.com/dnsid-ai/dns
 registryStatus: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:224](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L224)
+Defined in: [packages/registry/src/index.ts:189](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L189)
 
 <a id="registryurl"></a>
 
@@ -2162,7 +2089,7 @@ Defined in: [packages/registry/src/index.ts:224](https://github.com/dnsid-ai/dns
 registryUrl: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:227](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L227)
+Defined in: [packages/registry/src/index.ts:192](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L192)
 
 ***
 
@@ -2170,7 +2097,7 @@ Defined in: [packages/registry/src/index.ts:227](https://github.com/dnsid-ai/dns
 
 ### AgentRegistrationInput
 
-Defined in: [packages/registry/src/index.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L40)
+Defined in: [packages/registry/src/index.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L39)
 
 #### Properties
 
@@ -2182,7 +2109,7 @@ Defined in: [packages/registry/src/index.ts:40](https://github.com/dnsid-ai/dnsi
 optional capabilitiesUrl?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L56)
+Defined in: [packages/registry/src/index.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L55)
 
 <a id="domain-2"></a>
 
@@ -2192,7 +2119,7 @@ Defined in: [packages/registry/src/index.ts:56](https://github.com/dnsid-ai/dnsi
 optional domain?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L41)
+Defined in: [packages/registry/src/index.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L40)
 
 <a id="environment"></a>
 
@@ -2202,7 +2129,7 @@ Defined in: [packages/registry/src/index.ts:41](https://github.com/dnsid-ai/dnsi
 optional environment?: "production" | "sandbox";
 ```
 
-Defined in: [packages/registry/src/index.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L52)
+Defined in: [packages/registry/src/index.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L51)
 
 Legacy registry selector; omitted for unified registration.
 
@@ -2214,7 +2141,7 @@ Legacy registry selector; omitted for unified registration.
 optional governanceDomain?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:43](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L43)
+Defined in: [packages/registry/src/index.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L42)
 
 Expected accountable GI; without a domain, selects an authorized root.
 
@@ -2226,7 +2153,7 @@ Expected accountable GI; without a domain, selects an authorized root.
 optional idempotencyKey?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L58)
+Defined in: [packages/registry/src/index.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L57)
 
 Persist before registration; reuse with the same input when reconciling a failed attempt.
 
@@ -2238,7 +2165,7 @@ Persist before registration; reuse with the same input when reconciling a failed
 optional managed?: boolean;
 ```
 
-Defined in: [packages/registry/src/index.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L54)
+Defined in: [packages/registry/src/index.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L53)
 
 Legacy registry-managed selector; hosting is resolved by the registry.
 
@@ -2250,7 +2177,7 @@ Legacy registry-managed selector; hosting is resolved by the registry.
 optional metadata?: Record<string, unknown>;
 ```
 
-Defined in: [packages/registry/src/index.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L49)
+Defined in: [packages/registry/src/index.ts:48](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L48)
 
 ###### Deprecated
 
@@ -2264,7 +2191,7 @@ The product registry has no arbitrary registration metadata field.
 optional name?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L47)
+Defined in: [packages/registry/src/index.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L46)
 
 Optional product display name. Not published in the DNSid record.
 
@@ -2276,7 +2203,7 @@ Optional product display name. Not published in the DNSid record.
 optional publicKeyJwk?: DnsIdJWK;
 ```
 
-Defined in: [packages/registry/src/index.ts:50](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L50)
+Defined in: [packages/registry/src/index.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L49)
 
 <a id="rootdomain"></a>
 
@@ -2286,7 +2213,7 @@ Defined in: [packages/registry/src/index.ts:50](https://github.com/dnsid-ai/dnsi
 optional rootDomain?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L45)
+Defined in: [packages/registry/src/index.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L44)
 
 Caller-owned active delegated root for an assigned name, not a zone ID.
 
@@ -2298,7 +2225,7 @@ Caller-owned active delegated root for an assigned name, not a zone ID.
 optional zoneId?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L55)
+Defined in: [packages/registry/src/index.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L54)
 
 ***
 
@@ -2306,7 +2233,7 @@ Defined in: [packages/registry/src/index.ts:55](https://github.com/dnsid-ai/dnsi
 
 ### AwaitRegistryManagedPublicationOptions
 
-Defined in: [packages/registry/src/index.ts:875](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L875)
+Defined in: [packages/registry/src/index.ts:787](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L787)
 
 #### Properties
 
@@ -2318,7 +2245,7 @@ Defined in: [packages/registry/src/index.ts:875](https://github.com/dnsid-ai/dns
 domain: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:876](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L876)
+Defined in: [packages/registry/src/index.ts:788](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L788)
 
 <a id="expectedregistration"></a>
 
@@ -2328,7 +2255,7 @@ Defined in: [packages/registry/src/index.ts:876](https://github.com/dnsid-ai/dns
 optional expectedRegistration?: AgentRegistration;
 ```
 
-Defined in: [packages/registry/src/index.ts:885](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L885)
+Defined in: [packages/registry/src/index.ts:797](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L797)
 
 Immutable creation facts to check on every authenticated observation.
 
@@ -2340,7 +2267,7 @@ Immutable creation facts to check on every authenticated observation.
 identityManager: IdentityManager;
 ```
 
-Defined in: [packages/registry/src/index.ts:879](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L879)
+Defined in: [packages/registry/src/index.ts:791](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L791)
 
 The local identity's manager; its protocol evidence (not acceptance) confirms publication.
 
@@ -2352,7 +2279,7 @@ The local identity's manager; its protocol evidence (not acceptance) confirms pu
 optional intervalMs?: number;
 ```
 
-Defined in: [packages/registry/src/index.ts:881](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L881)
+Defined in: [packages/registry/src/index.ts:793](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L793)
 
 <a id="onobservation"></a>
 
@@ -2362,7 +2289,7 @@ Defined in: [packages/registry/src/index.ts:881](https://github.com/dnsid-ai/dns
 optional onObservation?: (registration, signal) => Promise<void>;
 ```
 
-Defined in: [packages/registry/src/index.ts:887](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L887)
+Defined in: [packages/registry/src/index.ts:799](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L799)
 
 Progress observer shares the deadline. Callers must settle outstanding writes before releasing storage locks.
 
@@ -2388,7 +2315,7 @@ Progress observer shares the deadline. Callers must settle outstanding writes be
 optional publishProfile?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:880](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L880)
+Defined in: [packages/registry/src/index.ts:792](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L792)
 
 <a id="registryclient-1"></a>
 
@@ -2398,7 +2325,7 @@ Defined in: [packages/registry/src/index.ts:880](https://github.com/dnsid-ai/dns
 registryClient: RegistryClient;
 ```
 
-Defined in: [packages/registry/src/index.ts:877](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L877)
+Defined in: [packages/registry/src/index.ts:789](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L789)
 
 <a id="signal"></a>
 
@@ -2408,7 +2335,7 @@ Defined in: [packages/registry/src/index.ts:877](https://github.com/dnsid-ai/dns
 optional signal?: AbortSignal;
 ```
 
-Defined in: [packages/registry/src/index.ts:883](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L883)
+Defined in: [packages/registry/src/index.ts:795](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L795)
 
 <a id="timeoutms"></a>
 
@@ -2418,7 +2345,7 @@ Defined in: [packages/registry/src/index.ts:883](https://github.com/dnsid-ai/dns
 optional timeoutMs?: number;
 ```
 
-Defined in: [packages/registry/src/index.ts:882](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L882)
+Defined in: [packages/registry/src/index.ts:794](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L794)
 
 ***
 
@@ -2426,7 +2353,7 @@ Defined in: [packages/registry/src/index.ts:882](https://github.com/dnsid-ai/dns
 
 ### CanonicalRecordContentResponse
 
-Defined in: [packages/registry/src/index.ts:159](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L159)
+Defined in: [packages/registry/src/index.ts:145](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L145)
 
 #### Properties
 
@@ -2438,7 +2365,7 @@ Defined in: [packages/registry/src/index.ts:159](https://github.com/dnsid-ai/dns
 canonical: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:160](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L160)
+Defined in: [packages/registry/src/index.ts:146](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L146)
 
 <a id="signingkid"></a>
 
@@ -2448,7 +2375,7 @@ Defined in: [packages/registry/src/index.ts:160](https://github.com/dnsid-ai/dns
 signingKid: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:161](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L161)
+Defined in: [packages/registry/src/index.ts:147](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L147)
 
 ***
 
@@ -2456,7 +2383,7 @@ Defined in: [packages/registry/src/index.ts:161](https://github.com/dnsid-ai/dns
 
 ### ChallengeSignatureInput
 
-Defined in: [packages/registry/src/index.ts:177](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L177)
+Defined in: [packages/registry/src/index.ts:163](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L163)
 
 #### Properties
 
@@ -2468,7 +2395,7 @@ Defined in: [packages/registry/src/index.ts:177](https://github.com/dnsid-ai/dns
 nonce: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:178](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L178)
+Defined in: [packages/registry/src/index.ts:164](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L164)
 
 <a id="signature"></a>
 
@@ -2478,7 +2405,7 @@ Defined in: [packages/registry/src/index.ts:178](https://github.com/dnsid-ai/dns
 signature: string | Uint8Array<ArrayBufferLike>;
 ```
 
-Defined in: [packages/registry/src/index.ts:179](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L179)
+Defined in: [packages/registry/src/index.ts:165](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L165)
 
 ***
 
@@ -2486,7 +2413,7 @@ Defined in: [packages/registry/src/index.ts:179](https://github.com/dnsid-ai/dns
 
 ### IdentityRecordToSign
 
-Defined in: [packages/registry/src/index.ts:164](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L164)
+Defined in: [packages/registry/src/index.ts:150](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L150)
 
 #### Properties
 
@@ -2498,7 +2425,7 @@ Defined in: [packages/registry/src/index.ts:164](https://github.com/dnsid-ai/dns
 canonicalContent: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:166](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L166)
+Defined in: [packages/registry/src/index.ts:152](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L152)
 
 <a id="domain-4"></a>
 
@@ -2508,7 +2435,7 @@ Defined in: [packages/registry/src/index.ts:166](https://github.com/dnsid-ai/dns
 domain: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:165](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L165)
+Defined in: [packages/registry/src/index.ts:151](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L151)
 
 <a id="expiresat"></a>
 
@@ -2518,7 +2445,7 @@ Defined in: [packages/registry/src/index.ts:165](https://github.com/dnsid-ai/dns
 optional expiresAt?: Date;
 ```
 
-Defined in: [packages/registry/src/index.ts:169](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L169)
+Defined in: [packages/registry/src/index.ts:155](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L155)
 
 <a id="raw-1"></a>
 
@@ -2528,7 +2455,7 @@ Defined in: [packages/registry/src/index.ts:169](https://github.com/dnsid-ai/dns
 optional raw?: unknown;
 ```
 
-Defined in: [packages/registry/src/index.ts:170](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L170)
+Defined in: [packages/registry/src/index.ts:156](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L156)
 
 <a id="signingkid-1"></a>
 
@@ -2538,7 +2465,7 @@ Defined in: [packages/registry/src/index.ts:170](https://github.com/dnsid-ai/dns
 signingKid: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:167](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L167)
+Defined in: [packages/registry/src/index.ts:153](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L153)
 
 <a id="tags"></a>
 
@@ -2548,7 +2475,7 @@ Defined in: [packages/registry/src/index.ts:167](https://github.com/dnsid-ai/dns
 optional tags?: Record<string, string>;
 ```
 
-Defined in: [packages/registry/src/index.ts:168](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L168)
+Defined in: [packages/registry/src/index.ts:154](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L154)
 
 ***
 
@@ -2556,7 +2483,7 @@ Defined in: [packages/registry/src/index.ts:168](https://github.com/dnsid-ai/dns
 
 ### KeyRotationPreparationRequest
 
-Defined in: [packages/registry/src/index.ts:260](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L260)
+Defined in: [packages/registry/src/index.ts:225](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L225)
 
 #### Properties
 
@@ -2568,7 +2495,7 @@ Defined in: [packages/registry/src/index.ts:260](https://github.com/dnsid-ai/dns
 previousKeyId: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:261](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L261)
+Defined in: [packages/registry/src/index.ts:226](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L226)
 
 <a id="publickey"></a>
 
@@ -2578,7 +2505,7 @@ Defined in: [packages/registry/src/index.ts:261](https://github.com/dnsid-ai/dns
 publicKey: DnsIdJWK;
 ```
 
-Defined in: [packages/registry/src/index.ts:262](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L262)
+Defined in: [packages/registry/src/index.ts:227](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L227)
 
 ***
 
@@ -2586,7 +2513,7 @@ Defined in: [packages/registry/src/index.ts:262](https://github.com/dnsid-ai/dns
 
 ### LifecycleResult
 
-Defined in: [packages/registry/src/index.ts:203](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L203)
+Defined in: [packages/registry/src/index.ts:168](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L168)
 
 #### Properties
 
@@ -2598,7 +2525,7 @@ Defined in: [packages/registry/src/index.ts:203](https://github.com/dnsid-ai/dns
 id: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:204](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L204)
+Defined in: [packages/registry/src/index.ts:169](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L169)
 
 <a id="raw-2"></a>
 
@@ -2608,7 +2535,7 @@ Defined in: [packages/registry/src/index.ts:204](https://github.com/dnsid-ai/dns
 optional raw?: unknown;
 ```
 
-Defined in: [packages/registry/src/index.ts:207](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L207)
+Defined in: [packages/registry/src/index.ts:172](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L172)
 
 <a id="registrystatus-1"></a>
 
@@ -2618,7 +2545,7 @@ Defined in: [packages/registry/src/index.ts:207](https://github.com/dnsid-ai/dns
 registryStatus: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:205](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L205)
+Defined in: [packages/registry/src/index.ts:170](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L170)
 
 <a id="statusnote"></a>
 
@@ -2628,7 +2555,7 @@ Defined in: [packages/registry/src/index.ts:205](https://github.com/dnsid-ai/dns
 optional statusNote?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:206](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L206)
+Defined in: [packages/registry/src/index.ts:171](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L171)
 
 ***
 
@@ -2636,7 +2563,7 @@ Defined in: [packages/registry/src/index.ts:206](https://github.com/dnsid-ai/dns
 
 ### LiveAgentRegistrationInput
 
-Defined in: [packages/registry/src/index.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L86)
+Defined in: [packages/registry/src/index.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L85)
 
 #### Properties
 
@@ -2648,7 +2575,7 @@ Defined in: [packages/registry/src/index.ts:86](https://github.com/dnsid-ai/dnsi
 optional capabilitiesUrl?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L90)
+Defined in: [packages/registry/src/index.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L89)
 
 <a id="environment-1"></a>
 
@@ -2658,7 +2585,7 @@ Defined in: [packages/registry/src/index.ts:90](https://github.com/dnsid-ai/dnsi
 optional environment?: "production";
 ```
 
-Defined in: [packages/registry/src/index.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L88)
+Defined in: [packages/registry/src/index.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L87)
 
 <a id="name-5"></a>
 
@@ -2668,7 +2595,7 @@ Defined in: [packages/registry/src/index.ts:88](https://github.com/dnsid-ai/dnsi
 optional name?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L89)
+Defined in: [packages/registry/src/index.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L88)
 
 <a id="publickeyjwk-1"></a>
 
@@ -2678,15 +2605,15 @@ Defined in: [packages/registry/src/index.ts:89](https://github.com/dnsid-ai/dnsi
 publicKeyJwk: DnsIdJWK;
 ```
 
-Defined in: [packages/registry/src/index.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L87)
+Defined in: [packages/registry/src/index.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L86)
 
 ***
 
-<a id="livechallengetranscript"></a>
+<a id="liveprovisioningresponse"></a>
 
-### LiveChallengeTranscript
+### LiveProvisioningResponse
 
-Defined in: [packages/registry/src/index.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L93)
+Defined in: [packages/registry/src/index.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L92)
 
 #### Properties
 
@@ -2698,185 +2625,19 @@ Defined in: [packages/registry/src/index.ts:93](https://github.com/dnsid-ai/dnsi
 agentId: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L96)
+Defined in: [packages/registry/src/index.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L94)
 
-<a id="expiresat-1"></a>
+<a id="domain-5"></a>
 
-##### expiresAt
-
-```ts
-expiresAt: Date;
-```
-
-Defined in: [packages/registry/src/index.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L100)
-
-<a id="fqdn"></a>
-
-##### fqdn
+##### domain?
 
 ```ts
-fqdn: string;
+optional domain?: string;
 ```
 
 Defined in: [packages/registry/src/index.ts:97](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L97)
 
-<a id="keyid"></a>
-
-##### keyId
-
-```ts
-keyId: string;
-```
-
-Defined in: [packages/registry/src/index.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L98)
-
-<a id="nonce-1"></a>
-
-##### nonce
-
-```ts
-nonce: string;
-```
-
-Defined in: [packages/registry/src/index.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L99)
-
-<a id="orgid"></a>
-
-##### orgId
-
-```ts
-orgId: string;
-```
-
-Defined in: [packages/registry/src/index.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L95)
-
-<a id="protocol"></a>
-
-##### protocol
-
-```ts
-protocol: "dnsid-live-provisioning-pop/v1";
-```
-
-Defined in: [packages/registry/src/index.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L94)
-
-***
-
-<a id="liveproofinput"></a>
-
-### LiveProofInput
-
-Defined in: [packages/registry/src/index.ts:182](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L182)
-
-#### Properties
-
-<a id="challenge"></a>
-
-##### challenge
-
-```ts
-challenge: string;
-```
-
-Defined in: [packages/registry/src/index.ts:184](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L184)
-
-<a id="publickeyjwk-2"></a>
-
-##### publicKeyJwk
-
-```ts
-publicKeyJwk: DnsIdJWK;
-```
-
-Defined in: [packages/registry/src/index.ts:185](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L185)
-
-<a id="requestid"></a>
-
-##### requestId
-
-```ts
-requestId: string;
-```
-
-Defined in: [packages/registry/src/index.ts:183](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L183)
-
-<a id="signature-1"></a>
-
-##### signature
-
-```ts
-signature: string | Uint8Array<ArrayBufferLike>;
-```
-
-Defined in: [packages/registry/src/index.ts:186](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L186)
-
-***
-
-<a id="liveproofreissueresponse"></a>
-
-### LiveProofReissueResponse
-
-Defined in: [packages/registry/src/index.ts:196](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L196)
-
-#### Extends
-
-- [`LiveProofResponse`](#liveproofresponse)
-
-#### Properties
-
-<a id="agentid-1"></a>
-
-##### agentId
-
-```ts
-agentId: string;
-```
-
-Defined in: [packages/registry/src/index.ts:191](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L191)
-
-###### Inherited from
-
-[`LiveProofResponse`](#liveproofresponse).[`agentId`](#agentid-2)
-
-<a id="challenge-1"></a>
-
-##### challenge
-
-```ts
-challenge: string;
-```
-
-Defined in: [packages/registry/src/index.ts:197](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L197)
-
-<a id="challengemessage"></a>
-
-##### challengeMessage
-
-```ts
-challengeMessage: string;
-```
-
-Defined in: [packages/registry/src/index.ts:198](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L198)
-
-<a id="challengetranscript"></a>
-
-##### challengeTranscript
-
-```ts
-challengeTranscript: LiveChallengeTranscript;
-```
-
-Defined in: [packages/registry/src/index.ts:200](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L200)
-
-<a id="domain-5"></a>
-
-##### domain
-
-```ts
-domain: string;
-```
-
-Defined in: [packages/registry/src/index.ts:199](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L199)
+Absent while the registry has accepted the request but not yet assigned a domain.
 
 <a id="raw-3"></a>
 
@@ -2886,13 +2647,9 @@ Defined in: [packages/registry/src/index.ts:199](https://github.com/dnsid-ai/dns
 optional raw?: unknown;
 ```
 
-Defined in: [packages/registry/src/index.ts:193](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L193)
+Defined in: [packages/registry/src/index.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L98)
 
-###### Inherited from
-
-[`LiveProofResponse`](#liveproofresponse).[`raw`](#raw-4)
-
-<a id="requestid-1"></a>
+<a id="requestid"></a>
 
 ##### requestId
 
@@ -2900,11 +2657,7 @@ Defined in: [packages/registry/src/index.ts:193](https://github.com/dnsid-ai/dns
 requestId: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:190](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L190)
-
-###### Inherited from
-
-[`LiveProofResponse`](#liveproofresponse).[`requestId`](#requestid-2)
+Defined in: [packages/registry/src/index.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L93)
 
 <a id="status"></a>
 
@@ -2914,157 +2667,7 @@ Defined in: [packages/registry/src/index.ts:190](https://github.com/dnsid-ai/dns
 status: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:192](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L192)
-
-###### Inherited from
-
-[`LiveProofResponse`](#liveproofresponse).[`status`](#status-1)
-
-***
-
-<a id="liveproofresponse"></a>
-
-### LiveProofResponse
-
-Defined in: [packages/registry/src/index.ts:189](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L189)
-
-#### Extended by
-
-- [`LiveProofReissueResponse`](#liveproofreissueresponse)
-
-#### Properties
-
-<a id="agentid-2"></a>
-
-##### agentId
-
-```ts
-agentId: string;
-```
-
-Defined in: [packages/registry/src/index.ts:191](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L191)
-
-<a id="raw-4"></a>
-
-##### raw?
-
-```ts
-optional raw?: unknown;
-```
-
-Defined in: [packages/registry/src/index.ts:193](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L193)
-
-<a id="requestid-2"></a>
-
-##### requestId
-
-```ts
-requestId: string;
-```
-
-Defined in: [packages/registry/src/index.ts:190](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L190)
-
-<a id="status-1"></a>
-
-##### status
-
-```ts
-status: string;
-```
-
-Defined in: [packages/registry/src/index.ts:192](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L192)
-
-***
-
-<a id="liveprovisioningresponse"></a>
-
-### LiveProvisioningResponse
-
-Defined in: [packages/registry/src/index.ts:103](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L103)
-
-#### Properties
-
-<a id="agentid-3"></a>
-
-##### agentId
-
-```ts
-agentId: string;
-```
-
-Defined in: [packages/registry/src/index.ts:105](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L105)
-
-<a id="challenge-2"></a>
-
-##### challenge
-
-```ts
-challenge: string;
-```
-
-Defined in: [packages/registry/src/index.ts:107](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L107)
-
-<a id="challengemessage-1"></a>
-
-##### challengeMessage
-
-```ts
-challengeMessage: string;
-```
-
-Defined in: [packages/registry/src/index.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L108)
-
-<a id="challengetranscript-1"></a>
-
-##### challengeTranscript?
-
-```ts
-optional challengeTranscript?: LiveChallengeTranscript;
-```
-
-Defined in: [packages/registry/src/index.ts:111](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L111)
-
-<a id="domain-6"></a>
-
-##### domain?
-
-```ts
-optional domain?: string;
-```
-
-Defined in: [packages/registry/src/index.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L110)
-
-Assigned domain from the validated challenge, or the replay response's domain member.
-
-<a id="raw-5"></a>
-
-##### raw?
-
-```ts
-optional raw?: unknown;
-```
-
-Defined in: [packages/registry/src/index.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L112)
-
-<a id="requestid-3"></a>
-
-##### requestId
-
-```ts
-requestId: string;
-```
-
-Defined in: [packages/registry/src/index.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L104)
-
-<a id="status-2"></a>
-
-##### status
-
-```ts
-status: string;
-```
-
-Defined in: [packages/registry/src/index.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L106)
+Defined in: [packages/registry/src/index.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L95)
 
 ***
 
@@ -3072,7 +2675,7 @@ Defined in: [packages/registry/src/index.ts:106](https://github.com/dnsid-ai/dns
 
 ### OrganizationOnboardingResponse
 
-Defined in: [packages/registry/src/index.ts:211](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L211)
+Defined in: [packages/registry/src/index.ts:176](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L176)
 
 Authenticated organization onboarding; readiness is validated by managed setup.
 
@@ -3086,7 +2689,7 @@ Authenticated organization onboarding; readiness is validated by managed setup.
 optional entityKeyStatus?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:215](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L215)
+Defined in: [packages/registry/src/index.ts:180](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L180)
 
 <a id="gi"></a>
 
@@ -3096,7 +2699,7 @@ Defined in: [packages/registry/src/index.ts:215](https://github.com/dnsid-ai/dns
 optional gi?: object;
 ```
 
-Defined in: [packages/registry/src/index.ts:214](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L214)
+Defined in: [packages/registry/src/index.ts:179](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L179)
 
 ###### domain?
 
@@ -3124,7 +2727,7 @@ optional state?: string;
 optional governanceId?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:213](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L213)
+Defined in: [packages/registry/src/index.ts:178](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L178)
 
 <a id="organizationid"></a>
 
@@ -3134,7 +2737,7 @@ Defined in: [packages/registry/src/index.ts:213](https://github.com/dnsid-ai/dns
 organizationId: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:212](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L212)
+Defined in: [packages/registry/src/index.ts:177](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L177)
 
 <a id="ready"></a>
 
@@ -3144,7 +2747,7 @@ Defined in: [packages/registry/src/index.ts:212](https://github.com/dnsid-ai/dns
 ready: boolean;
 ```
 
-Defined in: [packages/registry/src/index.ts:217](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L217)
+Defined in: [packages/registry/src/index.ts:182](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L182)
 
 Both proofs are verified and authorized; pending or absent proofs remain false.
 
@@ -3154,7 +2757,7 @@ Both proofs are verified and authorized; pending or absent proofs remain false.
 
 ### PreparedRegistryEvent
 
-Defined in: [packages/registry/src/index.ts:256](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L256)
+Defined in: [packages/registry/src/index.ts:221](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L221)
 
 Untrusted exact response bytes; the log binding must validate them before signing.
 
@@ -3168,7 +2771,7 @@ Untrusted exact response bytes; the log binding must validate them before signin
 entryBytes: Uint8Array;
 ```
 
-Defined in: [packages/registry/src/index.ts:257](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L257)
+Defined in: [packages/registry/src/index.ts:222](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L222)
 
 ***
 
@@ -3176,7 +2779,7 @@ Defined in: [packages/registry/src/index.ts:257](https://github.com/dnsid-ai/dns
 
 ### PublicationConfig
 
-Defined in: [packages/registry/src/index.ts:234](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L234)
+Defined in: [packages/registry/src/index.ts:199](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L199)
 
 Authoritative profile-known values used by the registry to prepare an identity record.
 
@@ -3190,7 +2793,7 @@ Authoritative profile-known values used by the registry to prepare an identity r
 optional capabilitiesUrl?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:241](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L241)
+Defined in: [packages/registry/src/index.ts:206](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L206)
 
 <a id="ekurl"></a>
 
@@ -3200,7 +2803,7 @@ Defined in: [packages/registry/src/index.ts:241](https://github.com/dnsid-ai/dns
 ekUrl: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:238](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L238)
+Defined in: [packages/registry/src/index.ts:203](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L203)
 
 <a id="governanceid-1"></a>
 
@@ -3210,7 +2813,7 @@ Defined in: [packages/registry/src/index.ts:238](https://github.com/dnsid-ai/dns
 governanceId: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:236](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L236)
+Defined in: [packages/registry/src/index.ts:201](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L201)
 
 <a id="kuurl"></a>
 
@@ -3220,7 +2823,7 @@ Defined in: [packages/registry/src/index.ts:236](https://github.com/dnsid-ai/dns
 kuUrl: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:237](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L237)
+Defined in: [packages/registry/src/index.ts:202](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L202)
 
 <a id="logref"></a>
 
@@ -3230,7 +2833,7 @@ Defined in: [packages/registry/src/index.ts:237](https://github.com/dnsid-ai/dns
 logRef: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:239](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L239)
+Defined in: [packages/registry/src/index.ts:204](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L204)
 
 <a id="maxkeyage"></a>
 
@@ -3240,7 +2843,7 @@ Defined in: [packages/registry/src/index.ts:239](https://github.com/dnsid-ai/dns
 optional maxKeyAge?: MaxKeyAge;
 ```
 
-Defined in: [packages/registry/src/index.ts:242](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L242)
+Defined in: [packages/registry/src/index.ts:207](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L207)
 
 <a id="publishprofile-1"></a>
 
@@ -3250,7 +2853,7 @@ Defined in: [packages/registry/src/index.ts:242](https://github.com/dnsid-ai/dns
 publishProfile: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:235](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L235)
+Defined in: [packages/registry/src/index.ts:200](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L200)
 
 <a id="statusurl"></a>
 
@@ -3260,7 +2863,7 @@ Defined in: [packages/registry/src/index.ts:235](https://github.com/dnsid-ai/dns
 statusUrl: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:240](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L240)
+Defined in: [packages/registry/src/index.ts:205](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L205)
 
 ***
 
@@ -3268,7 +2871,7 @@ Defined in: [packages/registry/src/index.ts:240](https://github.com/dnsid-ai/dns
 
 ### PublishClientControlledRecordOptions
 
-Defined in: [packages/registry/src/index.ts:850](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L850)
+Defined in: [packages/registry/src/index.ts:762](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L762)
 
 #### Properties
 
@@ -3280,7 +2883,7 @@ Defined in: [packages/registry/src/index.ts:850](https://github.com/dnsid-ai/dns
 config: IdentityConfig;
 ```
 
-Defined in: [packages/registry/src/index.ts:851](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L851)
+Defined in: [packages/registry/src/index.ts:763](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L763)
 
 <a id="effectivemaxkeyage"></a>
 
@@ -3290,7 +2893,7 @@ Defined in: [packages/registry/src/index.ts:851](https://github.com/dnsid-ai/dns
 optional effectiveMaxKeyAge?: MaxKeyAge | null;
 ```
 
-Defined in: [packages/registry/src/index.ts:855](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L855)
+Defined in: [packages/registry/src/index.ts:767](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L767)
 
 Explicit legacy `ka` override. No value is inferred when the authoritative config omits `maxKeyAge`.
 
@@ -3302,7 +2905,7 @@ Explicit legacy `ka` override. No value is inferred when the authoritative confi
 entityKeyProvider: KeyProvider;
 ```
 
-Defined in: [packages/registry/src/index.ts:852](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L852)
+Defined in: [packages/registry/src/index.ts:764](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L764)
 
 <a id="registryclient-2"></a>
 
@@ -3312,7 +2915,7 @@ Defined in: [packages/registry/src/index.ts:852](https://github.com/dnsid-ai/dns
 registryClient: RegistryClient;
 ```
 
-Defined in: [packages/registry/src/index.ts:853](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L853)
+Defined in: [packages/registry/src/index.ts:765](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L765)
 
 ***
 
@@ -3320,11 +2923,11 @@ Defined in: [packages/registry/src/index.ts:853](https://github.com/dnsid-ai/dns
 
 ### PublishedRecord
 
-Defined in: [packages/registry/src/index.ts:245](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L245)
+Defined in: [packages/registry/src/index.ts:210](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L210)
 
 #### Properties
 
-<a id="domain-7"></a>
+<a id="domain-6"></a>
 
 ##### domain
 
@@ -3332,7 +2935,7 @@ Defined in: [packages/registry/src/index.ts:245](https://github.com/dnsid-ai/dns
 domain: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:246](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L246)
+Defined in: [packages/registry/src/index.ts:211](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L211)
 
 <a id="ownername"></a>
 
@@ -3342,7 +2945,7 @@ Defined in: [packages/registry/src/index.ts:246](https://github.com/dnsid-ai/dns
 ownerName: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:247](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L247)
+Defined in: [packages/registry/src/index.ts:212](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L212)
 
 <a id="protocolstatus-1"></a>
 
@@ -3352,7 +2955,7 @@ Defined in: [packages/registry/src/index.ts:247](https://github.com/dnsid-ai/dns
 optional protocolStatus?: AgentStatus;
 ```
 
-Defined in: [packages/registry/src/index.ts:251](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L251)
+Defined in: [packages/registry/src/index.ts:216](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L216)
 
 <a id="publicationstatus"></a>
 
@@ -3362,9 +2965,9 @@ Defined in: [packages/registry/src/index.ts:251](https://github.com/dnsid-ai/dns
 publicationStatus: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:250](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L250)
+Defined in: [packages/registry/src/index.ts:215](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L215)
 
-<a id="raw-6"></a>
+<a id="raw-4"></a>
 
 ##### raw?
 
@@ -3372,7 +2975,7 @@ Defined in: [packages/registry/src/index.ts:250](https://github.com/dnsid-ai/dns
 optional raw?: unknown;
 ```
 
-Defined in: [packages/registry/src/index.ts:252](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L252)
+Defined in: [packages/registry/src/index.ts:217](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L217)
 
 <a id="ttl"></a>
 
@@ -3382,7 +2985,7 @@ Defined in: [packages/registry/src/index.ts:252](https://github.com/dnsid-ai/dns
 ttl: number;
 ```
 
-Defined in: [packages/registry/src/index.ts:249](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L249)
+Defined in: [packages/registry/src/index.ts:214](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L214)
 
 <a id="txtrecord"></a>
 
@@ -3392,7 +2995,7 @@ Defined in: [packages/registry/src/index.ts:249](https://github.com/dnsid-ai/dns
 txtRecord: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:248](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L248)
+Defined in: [packages/registry/src/index.ts:213](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L213)
 
 ***
 
@@ -3400,7 +3003,7 @@ Defined in: [packages/registry/src/index.ts:248](https://github.com/dnsid-ai/dns
 
 ### PublishTxtRecordValidationOptions
 
-Defined in: [packages/registry/src/index.ts:325](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L325)
+Defined in: [packages/registry/src/index.ts:290](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L290)
 
 #### Properties
 
@@ -3412,7 +3015,7 @@ Defined in: [packages/registry/src/index.ts:325](https://github.com/dnsid-ai/dns
 optional agentFQDN?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:327](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L327)
+Defined in: [packages/registry/src/index.ts:292](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L292)
 
 <a id="expectedcanonicalcontent"></a>
 
@@ -3422,7 +3025,7 @@ Defined in: [packages/registry/src/index.ts:327](https://github.com/dnsid-ai/dns
 expectedCanonicalContent: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:326](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L326)
+Defined in: [packages/registry/src/index.ts:291](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L291)
 
 <a id="signingkid-2"></a>
 
@@ -3432,7 +3035,7 @@ Defined in: [packages/registry/src/index.ts:326](https://github.com/dnsid-ai/dns
 signingKid: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:328](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L328)
+Defined in: [packages/registry/src/index.ts:293](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L293)
 
 ***
 
@@ -3440,7 +3043,7 @@ Defined in: [packages/registry/src/index.ts:328](https://github.com/dnsid-ai/dns
 
 ### RegistryClientOptions
 
-Defined in: [packages/registry/src/index.ts:122](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L122)
+Defined in: [packages/registry/src/index.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L108)
 
 #### Properties
 
@@ -3452,7 +3055,7 @@ Defined in: [packages/registry/src/index.ts:122](https://github.com/dnsid-ai/dns
 optional baseUrl?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:124](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L124)
+Defined in: [packages/registry/src/index.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L110)
 
 Registry API base URL: HTTPS, or HTTP on loopback. Defaults to [DEFAULT\_REGISTRY\_URL](#default_registry_url).
 
@@ -3464,7 +3067,7 @@ Registry API base URL: HTTPS, or HTTP on loopback. Defaults to [DEFAULT\_REGISTR
 optional credentials?: RequestCredentials;
 ```
 
-Defined in: [packages/registry/src/index.ts:128](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L128)
+Defined in: [packages/registry/src/index.ts:114](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L114)
 
 <a id="fetch"></a>
 
@@ -3477,7 +3080,7 @@ optional fetch?: {
 };
 ```
 
-Defined in: [packages/registry/src/index.ts:129](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L129)
+Defined in: [packages/registry/src/index.ts:115](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L115)
 
 ###### Call Signature
 
@@ -3531,7 +3134,7 @@ Defined in: [packages/registry/src/index.ts:129](https://github.com/dnsid-ai/dns
 optional headers?: HeadersInit;
 ```
 
-Defined in: [packages/registry/src/index.ts:127](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L127)
+Defined in: [packages/registry/src/index.ts:113](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L113)
 
 <a id="token"></a>
 
@@ -3541,7 +3144,7 @@ Defined in: [packages/registry/src/index.ts:127](https://github.com/dnsid-ai/dns
 optional token?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:126](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L126)
+Defined in: [packages/registry/src/index.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L112)
 
 Owner API key or session token, sent as `Authorization: Bearer`.
 
@@ -3551,7 +3154,7 @@ Owner API key or session token, sent as `Authorization: Bearer`.
 
 ### SubmissionResult
 
-Defined in: [packages/registry/src/index.ts:278](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L278)
+Defined in: [packages/registry/src/index.ts:243](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L243)
 
 #### Properties
 
@@ -3563,7 +3166,7 @@ Defined in: [packages/registry/src/index.ts:278](https://github.com/dnsid-ai/dns
 entryHash: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:280](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L280)
+Defined in: [packages/registry/src/index.ts:245](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L245)
 
 <a id="errorcode"></a>
 
@@ -3573,7 +3176,7 @@ Defined in: [packages/registry/src/index.ts:280](https://github.com/dnsid-ai/dns
 optional errorCode?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:283](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L283)
+Defined in: [packages/registry/src/index.ts:248](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L248)
 
 <a id="index"></a>
 
@@ -3583,9 +3186,9 @@ Defined in: [packages/registry/src/index.ts:283](https://github.com/dnsid-ai/dns
 optional index?: number;
 ```
 
-Defined in: [packages/registry/src/index.ts:281](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L281)
+Defined in: [packages/registry/src/index.ts:246](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L246)
 
-<a id="keyid-1"></a>
+<a id="keyid"></a>
 
 ##### keyId?
 
@@ -3593,7 +3196,7 @@ Defined in: [packages/registry/src/index.ts:281](https://github.com/dnsid-ai/dns
 optional keyId?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:284](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L284)
+Defined in: [packages/registry/src/index.ts:249](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L249)
 
 <a id="logref-1"></a>
 
@@ -3603,9 +3206,9 @@ Defined in: [packages/registry/src/index.ts:284](https://github.com/dnsid-ai/dns
 optional logRef?: string;
 ```
 
-Defined in: [packages/registry/src/index.ts:282](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L282)
+Defined in: [packages/registry/src/index.ts:247](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L247)
 
-<a id="raw-7"></a>
+<a id="raw-5"></a>
 
 ##### raw?
 
@@ -3613,7 +3216,7 @@ Defined in: [packages/registry/src/index.ts:282](https://github.com/dnsid-ai/dns
 optional raw?: unknown;
 ```
 
-Defined in: [packages/registry/src/index.ts:285](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L285)
+Defined in: [packages/registry/src/index.ts:250](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L250)
 
 <a id="state-1"></a>
 
@@ -3623,7 +3226,7 @@ Defined in: [packages/registry/src/index.ts:285](https://github.com/dnsid-ai/dns
 state: "rejected" | "pending" | "submitting" | "accepted";
 ```
 
-Defined in: [packages/registry/src/index.ts:279](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L279)
+Defined in: [packages/registry/src/index.ts:244](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L244)
 
 ***
 
@@ -3631,11 +3234,11 @@ Defined in: [packages/registry/src/index.ts:279](https://github.com/dnsid-ai/dns
 
 ### SubmitIdentityRecordSignatureInput
 
-Defined in: [packages/registry/src/index.ts:173](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L173)
+Defined in: [packages/registry/src/index.ts:159](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L159)
 
 #### Properties
 
-<a id="signature-2"></a>
+<a id="signature-1"></a>
 
 ##### signature
 
@@ -3643,7 +3246,7 @@ Defined in: [packages/registry/src/index.ts:173](https://github.com/dnsid-ai/dns
 signature: string | Uint8Array<ArrayBufferLike>;
 ```
 
-Defined in: [packages/registry/src/index.ts:174](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L174)
+Defined in: [packages/registry/src/index.ts:160](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L160)
 
 ## Type Aliases
 
@@ -3655,7 +3258,7 @@ Defined in: [packages/registry/src/index.ts:174](https://github.com/dnsid-ai/dns
 type IdentitySignatureAlgorithm = "EdDSA" | "ES256";
 ```
 
-Defined in: [packages/registry/src/index.ts:157](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L157)
+Defined in: [packages/registry/src/index.ts:143](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L143)
 
 ***
 
@@ -3667,7 +3270,7 @@ Defined in: [packages/registry/src/index.ts:157](https://github.com/dnsid-ai/dns
 type PreparedEventSubmissionErrorState = "pending" | "rejected" | "indeterminate";
 ```
 
-Defined in: [packages/registry/src/index.ts:288](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L288)
+Defined in: [packages/registry/src/index.ts:253](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L253)
 
 ***
 
@@ -3679,7 +3282,7 @@ Defined in: [packages/registry/src/index.ts:288](https://github.com/dnsid-ai/dns
 type PublicationAuthority = "client" | "registry";
 ```
 
-Defined in: [packages/registry/src/index.ts:38](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L38)
+Defined in: [packages/registry/src/index.ts:37](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L37)
 
 ***
 
@@ -3691,7 +3294,7 @@ Defined in: [packages/registry/src/index.ts:38](https://github.com/dnsid-ai/dnsi
 type PublishToRegistryOptions = PublishClientControlledRecordOptions;
 ```
 
-Defined in: [packages/registry/src/index.ts:859](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L859)
+Defined in: [packages/registry/src/index.ts:771](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L771)
 
 #### Deprecated
 
@@ -3707,7 +3310,7 @@ Use PublishClientControlledRecordOptions.
 type RegistryRevocationReason = "owner_request" | "key_compromise" | "policy_violation";
 ```
 
-Defined in: [packages/registry/src/index.ts:271](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L271)
+Defined in: [packages/registry/src/index.ts:236](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L236)
 
 Owner-authorized reason codes accepted by the registry revoke API. The registry
 publishes them as the protocol reasons cessationOfOperation, keyCompromise and
@@ -3724,7 +3327,7 @@ domain and needs an org admin.
 const DEFAULT_REGISTRY_URL: "http://127.0.0.1:7755" = 'http://127.0.0.1:7755';
 ```
 
-Defined in: [packages/registry/src/index.ts:120](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L120)
+Defined in: [packages/registry/src/index.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L106)
 
 Default registry base URL: the local registry started by `dnsid local up`.
 Hosted use requires an explicit `baseUrl` (see `createRegistryClientFromEnvironment()` in
@@ -3740,7 +3343,7 @@ Hosted use requires an explicit `baseUrl` (see `createRegistryClientFromEnvironm
 function awaitRegistryManagedPublication(options): Promise<PublishedRecord>;
 ```
 
-Defined in: [packages/registry/src/index.ts:936](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L936)
+Defined in: [packages/registry/src/index.ts:848](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L848)
 
 #### Parameters
 
@@ -3762,7 +3365,7 @@ Defined in: [packages/registry/src/index.ts:936](https://github.com/dnsid-ai/dns
 function publicationConfigFromResponse(value): PublicationConfig | undefined;
 ```
 
-Defined in: [packages/registry/src/index.ts:1136](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L1136)
+Defined in: [packages/registry/src/index.ts:1043](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L1043)
 
 Decodes the registry's profile-known publication snapshot, including retained creation errors.
 
@@ -3786,7 +3389,7 @@ Decodes the registry's profile-known publication snapshot, including retained cr
 function publishClientControlledRecord(opts): Promise<PublishedRecord>;
 ```
 
-Defined in: [packages/registry/src/index.ts:900](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L900)
+Defined in: [packages/registry/src/index.ts:812](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L812)
 
 #### Parameters
 
@@ -3808,7 +3411,7 @@ Defined in: [packages/registry/src/index.ts:900](https://github.com/dnsid-ai/dns
 function publishToRegistry(opts): Promise<PublishedRecord>;
 ```
 
-Defined in: [packages/registry/src/index.ts:932](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L932)
+Defined in: [packages/registry/src/index.ts:844](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L844)
 
 #### Parameters
 
@@ -3834,7 +3437,7 @@ Use publishClientControlledRecord().
 function required(name, values): string;
 ```
 
-Defined in: [packages/registry/src/index.ts:1173](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L1173)
+Defined in: [packages/registry/src/index.ts:1080](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L1080)
 
 #### Parameters
 
@@ -3860,7 +3463,7 @@ Defined in: [packages/registry/src/index.ts:1173](https://github.com/dnsid-ai/dn
 function requiredInt(name, values): number;
 ```
 
-Defined in: [packages/registry/src/index.ts:1178](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L1178)
+Defined in: [packages/registry/src/index.ts:1085](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L1085)
 
 #### Parameters
 
@@ -3886,7 +3489,7 @@ Defined in: [packages/registry/src/index.ts:1178](https://github.com/dnsid-ai/dn
 function validateAgentRegistrationInput(input, requirePublicKey?): void;
 ```
 
-Defined in: [packages/registry/src/index.ts:133](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L133)
+Defined in: [packages/registry/src/index.ts:119](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L119)
 
 Validates and normalizes a request in place; setup may supply its public key later.
 
