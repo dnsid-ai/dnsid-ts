@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 import packet from 'dns-packet';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ArgumentError, createDohResolver, DNSSECState, IdentityManager, type DnsIdJWK } from '@dnsid-ai/protocol';
+import { ArgumentError, createBrowserJsonFetcher, createDohResolver, DNSSECState, IdentityManager, VerificationError, type DnsIdJWK } from '@dnsid-ai/protocol';
 import { createBrowserC2spResourceFetcher, validateC2spResourceFetcher } from '@dnsid-ai/log-c2sp-tlog';
 import { currentProfileFixture } from './helpers/current-profile.ts';
 
@@ -115,6 +115,55 @@ describe('createDohResolver', () => {
   it('rejects owner names it cannot encode', async () => {
     stubDoh();
     await expect(createDohResolver(endpoint).fetchTXT('bad label.example')).rejects.toThrow('invalid DNS owner name');
+  });
+});
+
+describe('createBrowserJsonFetcher', () => {
+  const fetcher = () => createBrowserJsonFetcher({ serverRuntime: 'no-private-network' });
+  const respond = (body: BodyInit, status = 200, url = '') => {
+    const response = new Response(body, { status });
+    Object.defineProperty(response, 'url', { value: url });
+    return response;
+  };
+  const code = (promise: Promise<unknown>) => promise.then(() => 'ok', (e: VerificationError) => `${e.code}${e.transient ? '/transient' : ''}`);
+
+  it('is rejected in server runtimes unless private networks are unreachable', () => {
+    expect(() => createBrowserJsonFetcher()).toThrow(ArgumentError);
+    expect(() => fetcher()).not.toThrow();
+  });
+
+  it('returns parsed JSON with tlsCert null, without credentials or HTTP caching', async () => {
+    const fetch = vi.fn(async (_url: URL, _init: RequestInit) => respond('{"keys":[]}'));
+    vi.stubGlobal('fetch', fetch);
+    expect(await fetcher()('https://agent.example/.well-known/jwks.json#keys', { allowedHost: 'agent.example' }))
+      .toEqual({ data: { keys: [] }, tlsCert: null });
+    expect(fetch.mock.calls[0]![1]).toMatchObject({ credentials: 'omit', cache: 'no-store' });
+  });
+
+  it('enforces allowedHost on the request and on the final URL after redirects', async () => {
+    vi.stubGlobal('fetch', async () => respond('{}', 200, 'https://elsewhere.example/jwks.json'));
+    const fetchJson = fetcher();
+    expect(await code(fetchJson('http://agent.example/x'))).toBe('TLSError');
+    expect(await code(fetchJson('https://evil.example/x', { allowedHost: 'agent.example' }))).toBe('TLSError');
+    expect(await code(fetchJson('https://agent.example.evil/x', { allowedHost: 'agent.example', domainBoundary: true }))).toBe('TLSError');
+    expect(await code(fetchJson('https://agent.example/x', { allowedHost: 'agent.example' }))).toBe('TLSError');
+    vi.stubGlobal('fetch', async () => respond('{}', 200, 'https://keys.agent.example/jwks.json'));
+    expect(await code(fetchJson('https://keys.agent.example/x', { allowedHost: 'agent.example', domainBoundary: true }))).toBe('ok');
+  });
+
+  it('maps failures to the Node transport error codes', async () => {
+    const fetchJson = fetcher();
+    const cases: Array<[() => Response | Promise<Response>, string]> = [
+      [() => respond('gone', 410), 'HTTPError'],
+      [() => respond('down', 503), 'HTTPError/transient'],
+      [() => respond('x'.repeat(2048)), 'TLSError'],
+      [() => respond('not json'), 'RecordInvalid'],
+      [() => { throw new TypeError('Failed to fetch'); }, 'TLSError/transient'],
+    ];
+    for (const [reply, expected] of cases) {
+      vi.stubGlobal('fetch', async () => reply());
+      expect(await code(fetchJson('https://agent.example/x', { maxResponseBytes: 1024 }))).toBe(expected);
+    }
   });
 });
 

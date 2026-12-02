@@ -1,6 +1,5 @@
-import { createDohResolver, createIdentityVerifier, VerificationError } from '@dnsid-ai/sdk';
+import { createBrowserJsonFetcher, createDohResolver, createIdentityVerifier, VerificationError } from '@dnsid-ai/sdk';
 import { createBrowserC2spResourceFetcher, createC2spTlogVerificationRegistry } from '@dnsid-ai/log-c2sp-tlog';
-import { fetchJson } from './fetch.ts';
 
 interface Config { domain: string; dohUrl: string; logOrigin: string; policy: string }
 const config: Config = JSON.parse(document.querySelector('#config')!.textContent!);
@@ -31,7 +30,7 @@ form.addEventListener('submit', async event => {
       scanLimits: { maxTreeSize: 10_000, maxTotalEntryBytes: 16 * 1024 * 1024 },
     });
     const verifier = createIdentityVerifier({}, {
-      dnsResolver: createDohResolver(doh.value), fetchJson, logRegistry, browserManagedTls: true,
+      dnsResolver: createDohResolver(doh.value), fetchJson: createBrowserJsonFetcher(), logRegistry, browserManagedTls: true,
     });
     const verified = await verifier.verifyDomain(domain.value);
     const evidence = await verified.verifyNonRevocation();

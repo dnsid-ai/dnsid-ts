@@ -893,6 +893,42 @@ Replace with the spec's canonicalization/test vectors once they land.
 
 ***
 
+<a id="createbrowserjsonfetcher"></a>
+
+### createBrowserJsonFetcher()
+
+```ts
+function createBrowserJsonFetcher(options?): JsonFetcher;
+```
+
+Defined in: packages/protocol/src/browser-json-fetcher.ts:22
+
+`fetchJson` for browsers: protocol JSON (JWKS, entity keys, status) over browser-validated HTTPS.
+
+Mirrors the Node transport's policy: HTTPS only, `allowedHost` (with `domainBoundary`) enforced on
+the final URL after any redirects, HTTP 200 required, bounded body, 10-second deadline, and the
+same error codes. It omits credentials and bypasses the HTTP cache. Browsers do not expose the
+peer certificate, so results carry `tlsCert: null`: create the verifier with
+`browserManagedTls: true`. Responses must allow CORS reads.
+
+It has none of the Node transport's private-address checks, so it throws in server runtimes
+unless `serverRuntime: 'no-private-network'` asserts that the platform's fetch cannot reach
+private networks (for example Cloudflare Workers).
+
+#### Parameters
+
+##### options?
+
+###### serverRuntime?
+
+`"no-private-network"`
+
+#### Returns
+
+[`JsonFetcher`](#jsonfetcher)
+
+***
+
 <a id="createdohresolver"></a>
 
 ### createDohResolver()

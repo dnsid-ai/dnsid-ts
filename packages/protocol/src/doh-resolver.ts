@@ -88,10 +88,11 @@ async function query(base: URL, name: string, signal: AbortSignal): Promise<Repl
     await response.body?.cancel();
     throw new Error(`DoH endpoint returned HTTP ${response.status}`);
   }
-  return parseReply(await readBounded(response), id, name);
+  return parseReply(await readBounded(response, MAX_RESPONSE_BYTES), id, name);
 }
 
-async function readBounded(response: Response): Promise<Uint8Array> {
+/** Reads a fetch body, cancelling it once it exceeds `maximum` bytes. */
+export async function readBounded(response: Response, maximum: number): Promise<Uint8Array> {
   if (!response.body) throw badResponse();
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -101,9 +102,9 @@ async function readBounded(response: Response): Promise<Uint8Array> {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > MAX_RESPONSE_BYTES) {
+      if (size > maximum) {
         await reader.cancel();
-        throw new Error(`DoH response exceeds ${MAX_RESPONSE_BYTES} bytes`);
+        throw new Error(`response exceeds ${maximum} bytes`);
       }
       chunks.push(value);
     }

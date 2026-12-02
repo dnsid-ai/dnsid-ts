@@ -150,10 +150,11 @@ cross-origin fetches. CORS adds a separate restriction on reading responses;
 it does not replace TLS authentication. Browsers can reuse established TLS
 connections, so each fetch does not necessarily cause a new certificate check.
 
-`src/fetch.ts` requires HTTPS, enforces the JWKS host constraints and response-size
-limits, rejects redirects, omits credentials, and applies a request deadline.
-The browser's Fetch API does not expose the peer certificate, including its expiry
-or SANs. The adapter therefore returns `tlsCert: null`, and the page creates the
+The SDK's `createBrowserJsonFetcher` requires HTTPS, enforces the JWKS host
+constraints on the final URL after redirects, requires HTTP 200, bounds responses,
+omits credentials, and applies a request deadline. The browser's Fetch API does not
+expose the peer certificate, including its expiry or SANs. The fetcher therefore
+returns `tlsCert: null`, and the page creates the
 verifier with `browserManagedTls: true` to accept it. Without that option the SDK
 rejects a missing certificate. Normal browser TLS
 authentication does not depend on JavaScript receiving this metadata. The SDK
