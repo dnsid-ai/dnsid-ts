@@ -53,7 +53,10 @@ it in server runtimes (Node, Bun, Deno) unless the caller passes
 `{ serverRuntime: 'no-private-network' }` to assert that the platform's fetch
 cannot reach private networks, as on Cloudflare Workers. Do not derive the
 origin allowlist from an unverified identity record. The endpoints must permit
-CORS reads. See the [browser-verification example](../../examples/browser-verification/README.md).
+CORS reads: the transport sends only CORS-safelisted request headers, so log
+servers need `Access-Control-Allow-Origin` on GET responses but no preflight
+handling. Revalidation uses the Fetch `no-store` cache mode, which makes the
+browser send `Cache-Control: no-cache` itself. See the [browser-verification example](../../examples/browser-verification/README.md).
 
 ```ts
 import { createC2spTlogVerificationRegistry } from '@dnsid-ai/log-c2sp-tlog';

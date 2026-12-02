@@ -134,6 +134,8 @@ export function createFetchBackedC2spResourceFetcher(
  * The browser validates TLS and handles DNS; this cannot provide the Node
  * transport's private-address rejection or connection-time DNS pinning.
  * Redirects are rejected and responses have finite deadlines and byte limits.
+ * Requests send no script-set headers that need a CORS preflight, so log
+ * servers only need `Access-Control-Allow-Origin` on GET responses.
  * Server runtimes must pass `serverRuntime: 'no-private-network'` to assert that
  * their fetch cannot reach private networks; otherwise validation rejects the fetcher.
  */
@@ -149,7 +151,11 @@ export function createBrowserC2spResourceFetcher(
   }));
   return createFetchBackedC2spResourceFetcher((input, init) => {
     if (!origins.has(new URL(String(input)).origin)) throw new C2spTlogVerificationError('log origin is not allowlisted');
-    return globalThis.fetch(input, { ...init, credentials: 'omit' });
+    // A script-set Cache-Control forces a CORS preflight. With cache 'no-store', Fetch
+    // itself sends Cache-Control: no-cache and Pragma: no-cache without one.
+    const headers = new Headers(init?.headers);
+    headers.delete('Cache-Control');
+    return globalThis.fetch(input, { ...init, headers, credentials: 'omit' });
   }, {
     httpsOnly: true, rejectsRedirects: true, boundsResponseDuringRead: true,
     validatesAllResolvedAddresses: false, connectsToValidatedAddress: false,

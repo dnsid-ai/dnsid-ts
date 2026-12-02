@@ -377,12 +377,14 @@ URL of a log's current checkpoint under the C2SP tlog-tiles layout.
 function createBrowserC2spResourceFetcher(allowedOrigins, options?): C2spBoundedResourceFetcher;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:140](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L140)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:142](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L142)
 
 Browser HTTPS transport restricted to independently configured log origins.
 The browser validates TLS and handles DNS; this cannot provide the Node
 transport's private-address rejection or connection-time DNS pinning.
 Redirects are rejected and responses have finite deadlines and byte limits.
+Requests send no script-set headers that need a CORS preflight, so log
+servers only need `Access-Control-Allow-Origin` on GET responses.
 Server runtimes must pass `serverRuntime: 'no-private-network'` to assert that
 their fetch cannot reach private networks; otherwise validation rejects the fetcher.
 
@@ -1718,7 +1720,7 @@ URL of hash tile `n` at `level` under the C2SP tlog-tiles layout; `width` select
 function validateC2spResourceFetcher(fetcher): void;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:162](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L162)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:168](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L168)
 
 Throws a deterministic error when a fetcher lacks its declared network model's guarantees.
 

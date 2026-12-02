@@ -126,6 +126,17 @@ describe('browser-managed transports outside browsers', () => {
       .not.toThrow();
   });
 
+  it('revalidates browser log reads without a script-set header that forces a CORS preflight', async () => {
+    const fetch = vi.fn(async (_url: URL, _init: RequestInit) => new Response('ok'));
+    vi.stubGlobal('fetch', fetch);
+    const fetcher = createBrowserC2spResourceFetcher(['https://log.example']);
+    await fetcher.fetchBounded('https://log.example/checkpoint', 100, { timeoutMs: 1000, revalidate: true });
+    const init = fetch.mock.calls[0]![1];
+    expect(init).toMatchObject({ cache: 'no-store', credentials: 'omit', redirect: 'manual' });
+    expect([...new Headers(init.headers).keys()]).toEqual([]);
+    await expect(fetcher.fetchBounded('https://other.example/checkpoint', 100, { timeoutMs: 1000 })).rejects.toThrow();
+  });
+
   it('accepts tlsCert: null only with browserManagedTls', async () => {
     const pair = generateKeyPairSync('ed25519');
     const key = { ...pair.publicKey.export({ format: 'jwk' }), kid: 'op', alg: 'EdDSA' } as DnsIdJWK;
