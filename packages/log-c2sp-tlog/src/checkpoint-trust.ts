@@ -303,5 +303,5 @@ async function storeOperation<T>(operation: () => Promise<T>, signal: AbortSigna
 }
 
 function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
-  return Buffer.from(left).equals(Buffer.from(right));
+  return left.length === right.length && left.every((byte, index) => byte === right[index]);
 }

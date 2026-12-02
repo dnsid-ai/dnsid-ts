@@ -77,5 +77,5 @@ function fold(hashes: Uint8Array[], suffix?: Uint8Array): Uint8Array {
 }
 
 function equal(left: Uint8Array, right: Uint8Array): boolean {
-  return Buffer.from(left).equals(Buffer.from(right));
+  return left.length === right.length && left.every((byte, index) => byte === right[index]);
 }

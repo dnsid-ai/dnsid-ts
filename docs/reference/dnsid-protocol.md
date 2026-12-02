@@ -397,7 +397,7 @@ Defined in: [packages/protocol/src/types.ts:14](https://github.com/dnsid-ai/dnsi
 type JsonFetcher = (url, opts?) => Promise<FetchResult>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L83)
+Defined in: [packages/protocol/src/identity-manager.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L84)
 
 #### Parameters
 
@@ -582,7 +582,7 @@ Pre-RFC moving verification selector. Never published while version 1 is a draft
 const JWKS_MAX_RESPONSE_BYTES: number;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L71)
+Defined in: [packages/protocol/src/identity-manager.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L72)
 
 ***
 
@@ -648,7 +648,7 @@ Defined in: [packages/protocol/src/jwks.ts:6](https://github.com/dnsid-ai/dnsid-
 const STATUS_MAX_RESPONSE_BYTES: number;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L72)
+Defined in: [packages/protocol/src/identity-manager.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L73)
 
 ***
 
@@ -709,7 +709,7 @@ lifecycle state.
 function canonicalIssuanceBinding(event): Uint8Array;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1126](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1126)
+Defined in: [packages/protocol/src/identity-manager.ts:1144](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1144)
 
 Canonical bytes covered by BOTH the entity signature and the operational
 countersignature of a draft-01 bilateral ISSUANCE event. Both signatures
@@ -727,6 +727,77 @@ Replace with the spec's canonicalization/test vectors once they land.
 #### Returns
 
 `Uint8Array`
+
+***
+
+<a id="createbrowserjsonfetcher"></a>
+
+### createBrowserJsonFetcher()
+
+```ts
+function createBrowserJsonFetcher(options?): JsonFetcher;
+```
+
+Defined in: [packages/protocol/src/browser-json-fetcher.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/browser-json-fetcher.ts#L23)
+
+`fetchJson` for browsers: protocol JSON (JWKS, entity keys, status) over browser-validated HTTPS.
+
+Mirrors the Node transport's policy: HTTPS only, `allowedHost` (with `domainBoundary`) enforced on
+the final URL after any redirects, HTTP 200 required, bounded body, 10-second deadline, and the
+same error codes. It omits credentials and bypasses the HTTP cache. Browsers do not expose the
+peer certificate, so results carry `tlsCert: null`: create the verifier with
+`browserManagedTls: true`. Responses must allow CORS reads.
+
+It has none of the Node transport's private-address checks, so it throws in server runtimes
+unless `serverRuntime: 'no-private-network'` asserts that the platform's fetch cannot reach
+private networks (for example Cloudflare Workers). Workers need `compatibility_date` 2024-11-11
+or later, which accepts the `cache` request option.
+
+#### Parameters
+
+##### options?
+
+###### serverRuntime?
+
+`"no-private-network"`
+
+#### Returns
+
+[`JsonFetcher`](#jsonfetcher)
+
+***
+
+<a id="createdohresolver"></a>
+
+### createDohResolver()
+
+```ts
+function createDohResolver(endpoint): DNSResolver;
+```
+
+Defined in: [packages/protocol/src/doh-resolver.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/doh-resolver.ts#L30)
+
+RFC 8484 DNS-over-HTTPS TXT resolver using the runtime's `fetch` (browsers, Node, workers).
+
+The endpoint is trusted: its AD bit maps to DNSSEC `VALID` (there is no local DNSSEC
+validation), and it observes every name looked up. Lookups reject redirects, omit
+credentials, bypass HTTP caches, bound responses, and have a 10-second deadline.
+CNAME chains follow the Node wire resolver: at most 8 hops, re-querying a target
+the answer does not cover, with the smallest TTL in the chain. On Cloudflare Workers it needs
+`compatibility_date` 2024-11-11 or later, which accepts the `cache` request option.
+
+There is no default endpoint. For suggested public endpoints, see "Choosing a DoH endpoint"
+in docs/security.md, for example `createDohResolver('https://cloudflare-dns.com/dns-query')`.
+
+#### Parameters
+
+##### endpoint
+
+`string`
+
+#### Returns
+
+[`DNSResolver`](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#dnsresolver)
 
 ***
 
@@ -959,7 +1030,7 @@ ValidationError if the name is empty, contains empty labels, has any label over 
 function normalizePrivateAddressHost(entry): string;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:177](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L177)
+Defined in: [packages/protocol/src/identity-manager.ts:183](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L183)
 
 Validates one `TransportConfig.privateAddressHosts` entry and returns it normalized: lowercase,
 no trailing dot, leading dot preserved for suffix entries such as `.test`. IP literals, ports,
@@ -1152,7 +1223,7 @@ ArgumentError if the key ID is malformed.
 function requireLocalDomain(manager): string;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:111](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L111)
+Defined in: [packages/protocol/src/identity-manager.ts:117](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L117)
 
 Returns `config.identity.domain` or throws `ArgumentError` for verification-only managers.
 
@@ -1286,7 +1357,7 @@ Validates the DNSid JSON status profile returned by the `su` endpoint.
 function validateDnsidConfig(config?): DnsidConfig;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:302](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L302)
+Defined in: [packages/protocol/src/identity-manager.ts:308](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L308)
 
 Validates and snapshots a [DnsidConfig](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#dnsidconfig). Shared by every constructor and loader so all
 initialization paths apply identical defaults and rejections.
@@ -1317,7 +1388,7 @@ function verifyBilateralBinding(
 }>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1163](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1163)
+Defined in: [packages/protocol/src/identity-manager.ts:1181](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1181)
 
 draft-01 step-5 bilateral binding check. ISSUANCE is bilateral: it is only
 valid when BOTH the accountable-entity record-signing key (ek) and the initial

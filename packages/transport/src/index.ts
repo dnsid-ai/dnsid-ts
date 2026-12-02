@@ -10,7 +10,8 @@
  *
  * IMPORTANT limitation: these resolvers cannot determine DNSSEC validation
  * state. TXT lookups report `DNSSECState.UNKNOWN`; this package is not a
- * production DNSSEC validator. DNS-over-HTTPS (DoH) is not supported.
+ * production DNSSEC validator. This package does not implement DNS-over-HTTPS;
+ * see `createDohResolver` in `@dnsid-ai/protocol` (re-exported by `@dnsid-ai/sdk`).
  *
  * @packageDocumentation
  */

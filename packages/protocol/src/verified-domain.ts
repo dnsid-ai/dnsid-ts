@@ -17,8 +17,10 @@ export class VerifiedDomain {
   readonly signingKey: DnsIdJWK;
   /** RFC 7638 SHA-256 thumbprint of `signingKey`, computed once at verification and reused by acceptance checks. */
   readonly signingKeyThumbprint: string;
-  readonly tlsCert: TLSCertificate;
-  readonly recordSigningTlsCert: TLSCertificate;
+  /** Runtime JWKS certificate, or null when browser HTTPS validates TLS without exposing metadata. */
+  readonly tlsCert: TLSCertificate | null;
+  /** Entity JWKS certificate, or null for browser-validated HTTPS. */
+  readonly recordSigningTlsCert: TLSCertificate | null;
   registryStatus: AgentStatus;
   readonly verifiedAt: Date;
   readonly dnsTTL: number;
@@ -35,8 +37,8 @@ export class VerifiedDomain {
     recordSigningJwks?: JWKS;
     signingKey: DnsIdJWK;
     signingKeyThumbprint: string;
-    tlsCert: TLSCertificate;
-    recordSigningTlsCert?: TLSCertificate;
+    tlsCert: TLSCertificate | null;
+    recordSigningTlsCert?: TLSCertificate | null;
     registryStatus: AgentStatus;
     verifiedAt: Date;
     dnsTTL: number;
@@ -53,7 +55,7 @@ export class VerifiedDomain {
     this.signingKey = fields.signingKey;
     this.signingKeyThumbprint = fields.signingKeyThumbprint;
     this.tlsCert = fields.tlsCert;
-    this.recordSigningTlsCert = fields.recordSigningTlsCert ?? fields.tlsCert;
+    this.recordSigningTlsCert = fields.recordSigningTlsCert === undefined ? fields.tlsCert : fields.recordSigningTlsCert;
     this.registryStatus = fields.registryStatus;
     this.verifiedAt = fields.verifiedAt;
     this.dnsTTL = fields.dnsTTL;
@@ -92,7 +94,7 @@ export class VerifiedDomain {
     const now = Date.now();
     let code: VerificationCode | undefined;
     if ([this.tlsCert, this.recordSigningTlsCert].some(cert =>
-      !Number.isFinite(cert.notAfter.getTime()) || now >= cert.notAfter.getTime())) code = VerificationCode.TLSError;
+      cert !== null && (!Number.isFinite(cert.notAfter.getTime()) || now >= cert.notAfter.getTime()))) code = VerificationCode.TLSError;
     else if (this.record.ka && now >= this.keyBoundAt.getTime() + parseKaDuration(this.record.ka)) code = VerificationCode.KeyAgeExceeded;
     else if (this.dnsTTL > 0 && now >= this.dnsExpiresAt.getTime()) code = VerificationCode.DNSResolution;
     if (code) throw new VerificationError('identity evidence expired during verification', { code, transient: code === VerificationCode.DNSResolution });
@@ -101,6 +103,7 @@ export class VerifiedDomain {
   /**
    * Returns the earliest time at which this verified result should be considered stale.
    * Candidates: DNS TTL, TLS cert NotAfter, key age bound (ka).
+   * Browser evidence with unavailable certificate metadata expires immediately for caching.
    */
   expiry(): Date {
     const candidates: number[] = [];
@@ -108,9 +111,9 @@ export class VerifiedDomain {
     // DNS TTL: record may have changed (key rotation, re-sign, policy update)
     candidates.push(this.dnsExpiresAt.getTime());
 
-    // TLS certificate validity end
-    candidates.push(this.tlsCert.notAfter.getTime());
-    candidates.push(this.recordSigningTlsCert.notAfter.getTime());
+    // Browser fetch cannot expose certificate expiry, so never reuse its identity evidence.
+    candidates.push(this.tlsCert?.notAfter.getTime() ?? this.verifiedAt.getTime());
+    candidates.push(this.recordSigningTlsCert?.notAfter.getTime() ?? this.verifiedAt.getTime());
 
     // Key age bound: if ka is set and keyBoundAt is non-zero
     if (this.record.ka) {

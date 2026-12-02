@@ -12,10 +12,10 @@ entrypoint is also safe to bundle for browsers.
 | Area | Supported/tested baseline | Notes |
 | --- | --- | --- |
 | Node.js | Node.js 22.23.4 in CI; Node-bound package metadata requires `^22.23.4 \|\| ^24.22.1 \|\| >=26.12.1`. | `@dnsid-ai/transport`, `@dnsid-ai/oidc`, `@dnsid-ai/foundry`, `@dnsid-ai/key-aws`, `@dnsid-ai/key-gcp`, the `@dnsid-ai/sdk/node` subpath, examples, and development tooling are Node-oriented. |
-| Browser and non-Node runtimes | Root `@dnsid-ai/sdk` entrypoint and runtime-neutral packages can be bundled when callers inject DNS, JSON fetch, cache, log, and key-provider implementations. | The SDK does not ship browser DNS/DNSSEC, browser key custody, or browser transport defaults. Do not put private signing keys in browser/client code. |
+| Browser and non-Node runtimes | Root `@dnsid-ai/sdk` entrypoint and runtime-neutral packages can be bundled when callers inject DNS, JSON fetch, cache, log, and key-provider implementations. | The SDK ships `createDohResolver`, `createBrowserJsonFetcher`, and `createBrowserC2spResourceFetcher` for browsers, but no defaults: callers must inject them and choose the DoH endpoint. DNSSEC state comes from the DoH resolver's AD bit; the SDK does not validate DNSSEC itself. There is no browser key custody. Do not put private signing keys in browser/client code. |
 | TypeScript | `typescript` 6.0.3 from `package-lock.json`; `tsconfig.json` targets ES2022 with `module: ESNext`, `moduleResolution: bundler`, `strict: true`, and `lib: ["ES2022", "dom"]`. | Published packages include declaration files from `tsup --dts`. |
 | Module formats | ESM and CommonJS package exports. | Packages use `type: "module"` and expose both `import` (`dist/*.js`) and `require` (`dist/*.cjs`) entries. |
-| Runtime dependencies | Locked by npm lockfile v3 and installed in CI with `npm ci`. Current key versions: `@noble/hashes` 2.2.0, `jose` 6.2.4, `structured-headers` 2.0.3, `undici` 8.12.3, `uuid` 14.0.1. | Published packages declare semver ranges; applications should use their own lockfile and upgrade through normal dependency review. |
+| Runtime dependencies | Locked by npm lockfile v3 and installed in CI with `npm ci`. Current key versions: `@noble/curves` 2.4.0, `@noble/hashes` 2.4.0, `jose` 6.2.4, `structured-headers` 2.0.3, `undici` 8.12.3, `uuid` 14.0.1. | Published packages declare semver ranges; applications should use their own lockfile and upgrade through normal dependency review. |
 | Package manager | npm with the committed `package-lock.json`. | CI uses `npm ci`; other package managers are not part of the tested baseline. |
 | OS/architecture | Ubuntu Linux x64 in GitHub Actions. | macOS, Windows, Linux arm64, and other platforms are not intentionally blocked, but they are not release-gating test targets in this repository. |
 | Examples | Example apps are development/demo workspaces, typechecked with Node-oriented tooling. | They are not published SDK packages and may carry extra demo dependencies or local-service assumptions. |
@@ -88,7 +88,7 @@ A runnable version lives in [`examples/validate-domain`](examples/validate-domai
 | `@dnsid-ai/web-bot-auth` | DNSid Web Bot Auth request signing/verification and signed key directories. |
 | `@dnsid-ai/registry` | Registry client and TXT publishing helpers. |
 | `@dnsid-ai/foundry` | Private, unreleased Node.js Known Foundry creation and durable recovery. Server acceptance gates remain open; see the [package README](packages/foundry/README.md). |
-| `@dnsid-ai/log-c2sp-tlog` | Node.js C2SP lifecycle reader/verifier, plus portable `/writer` and `/version` subpaths used by the browser-safe root SDK. |
+| `@dnsid-ai/log-c2sp-tlog` | Portable C2SP lifecycle reader/verifier with Node transport defaults and an injected browser transport; `/writer` and `/version` subpaths support lightweight consumers. |
 | `@dnsid-ai/key-aws` | AWS KMS-backed key provider. |
 
 `@dnsid-ai/key-gcp` is an optional Node.js provider for software Ed25519 Google Cloud KMS versions, with explicit first-version creation through `create()`. Ordinary configuration opens existing versions only. See its package README for the runtime API and current configuration/lifecycle limits.
@@ -297,7 +297,7 @@ from a locally expected DNSid agent. See
 
 ## Browser/runtime note
 
-Browser support should use injected browser-safe transport and key-provider implementations. Direct browser DNS/DNSSEC and key custody require explicit design; future packages may include browser transport and web-wallet key-provider integrations.
+Browser-only verification uses the SDK's `createDohResolver`, `createBrowserJsonFetcher`, and `createBrowserC2spResourceFetcher` for independently trusted log origins. See the runnable [browser-verification example](examples/browser-verification/README.md), a single HTML file that verifies a live identity with no verification backend. Browser HTTPS does not expose certificates: `createBrowserJsonFetcher` returns `tlsCert: null`, which the verifier accepts only when created with `browserManagedTls: true`. This disables identity caching rather than inventing certificate metadata; without the option, a missing certificate fails verification. Verification results can therefore contain null TLS certificate fields. Browser fetch cannot supply an mTLS peer certificate or perform the Node transport's connection-time DNS pinning, so the browser JSON fetcher and log transport are rejected in server runtimes unless the caller passes `serverRuntime: 'no-private-network'` to assert that the platform's fetch cannot reach private networks (for example Cloudflare Workers). Do not put private signing keys in browser code.
 
 ## Documentation
 
@@ -313,7 +313,7 @@ Browser support should use injected browser-safe transport and key-provider impl
 ## Current limitations
 
 - When a DNSid record advertises `fl=mtls`, verification requires the peer's TLS certificate: pass it as the second argument to `verifyDomain(domain, peerCert)`, and its SAN must match the agent FQDN. Without a certificate (or with a mismatched SAN), verification fails with `VerificationError`.
-- The Node transport's system DNS resolver reports DNSSEC state `UNKNOWN`; supply a DNSSEC-validating resolver for production use. DNS-over-HTTPS is not implemented.
+- The Node transport's system DNS resolver reports DNSSEC state `UNKNOWN`; supply a DNSSEC-validating resolver for production use. `createDohResolver(endpoint)` uses RFC 8484 DoH in any runtime with `fetch`; it reports `VALID` only when the configured resolver sets the AD bit, so DNSSEC trust rests on that resolver. The SDK has no default DoH endpoint; see [Choosing a DoH endpoint](docs/security.md#choosing-a-doh-endpoint) for suggested public resolvers.
 
 ## Stability
 

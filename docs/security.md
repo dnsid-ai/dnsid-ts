@@ -92,6 +92,10 @@ The TypeScript SDK is pre-1.0. Package versions are synchronized across this mon
 
 The protocol verifier is runtime-neutral. It only performs network I/O when a caller injects a `JsonFetcher`; the Node helpers wire that to `@dnsid-ai/transport`.
 
+Browser JSON fetchers, including the SDK's `createBrowserJsonFetcher`, return `tlsCert: null` after browser-validated HTTPS because browser APIs do not expose the certificate. `createBrowserJsonFetcher` applies the Node `fetchJson()` policy and error codes, except that it checks `allowedHost` on the final URL after redirects (browsers hide intermediate hops), omits credentials, bypasses the HTTP cache, and has no private-address checks. It therefore throws in server runtimes unless created with `serverRuntime: 'no-private-network'`. The verifier accepts null only with the explicit `browserManagedTls: true` dependency; otherwise a missing certificate fails verification with `TLSError`. Such results are not reusable through the SDK identity cache. The SDK does not synthesize SANs or certificate expiry, and `fl=mtls` still requires a caller-supplied peer certificate. Consumers must handle null certificate fields in verification results.
+
+`createBrowserC2spResourceFetcher` accepts an independently configured HTTPS-origin allowlist and declares browser-managed networking. It bounds reads, requires HTTP 200, omits credentials, rejects redirects, and enforces request deadlines. It cannot perform the Node transport's private-address rejection or connection-time DNS pinning. Fetcher validation rejects this browser network model in server runtimes (any runtime exposing `process.versions.node`, including Node, Bun, and Deno) unless the caller passes `serverRuntime: 'no-private-network'`. Pass it only where the platform's fetch cannot reach private networks, such as Cloudflare Workers; it is not a substitute for the default transport's SSRF protections on a server that can. On Workers, the browser fetchers and `createDohResolver` need `compatibility_date` 2024-11-11 or later: earlier dates reject the `cache: 'no-store'` request option. With that date, full verification (including non-revocation and `refreshDomain`) was checked in local `workerd` (wrangler 4.166), with and without `nodejs_compat`. Browser callers also need CORS access to identity and log resources. The browser log transport sends no script-set `Cache-Control` header; on revalidation the Fetch `no-store` cache mode makes the browser send `Cache-Control: no-cache` without a CORS preflight. Freshness still rests on signed checkpoint age and bundle expiry, not on intermediary cache behavior.
+
 Node `fetchJson()` behavior:
 
 - HTTPS only; plain HTTP URLs are rejected.
@@ -117,7 +121,31 @@ DNSSEC modes are:
 
 The default `InMemoryIdentityCache` is per manager/process. It caches successful `VerifiedDomain` results until `VerifiedDomain.expiry()`, which is the earliest DNS TTL, TLS certificate expiry, or `ka` key-age deadline. It does not negative-cache failed lookups. Custom caches must evict expired entries and be safe for concurrent use.
 
+`createDohResolver(endpoint)` (runtime-neutral) sends RFC 8484 GET queries with the runtime's `fetch`. It requires an HTTPS endpoint, rejects redirects, omits credentials, bypasses HTTP caches, bounds responses to 64 KiB, and applies a 10-second deadline per lookup. It maps the resolver's AD bit to `VALID` and otherwise reports `UNKNOWN`; it does not validate DNSSEC itself, and the resolver observes every name looked up. CNAME handling, TTL capping, and SERVFAIL rejection match the Node wire resolver. The endpoint is caller configuration and is not subject to the SSRF guard.
+
 `createDnsResolverFromServer()` accepts a DNS server host, `host:port`, or `[ipv6]:port`. If the DNS server is provided as a hostname, that hostname is resolved once and cached for the resolver lifetime. Wire TXT answers from either the system-listed or configured DNS server carry their remaining TTL (capped at one day); native fallback answers carry TTL 0.
+
+#### Choosing a DoH endpoint
+
+The SDK has no default DoH endpoint: the resolver decides what DNSSEC `VALID` means and sees every name looked up, so the caller must choose it. These public endpoints met the resolver's requirements when checked on 2026-12-02: RFC 8484 GET wire format, an AD bit on DNSSEC-signed answers, SERVFAIL for broken DNSSEC, no filtering, `Access-Control-Allow-Origin: *` for browsers, and HTTP/1.1 for Node's built-in `fetch`.
+
+| Endpoint | Operator | Notes |
+|---|---|---|
+| `https://cloudflare-dns.com/dns-query` | Cloudflare | Suggested first choice. Does not send EDNS Client Subnet. |
+| `https://dns.google/dns-query` | Google | Sends EDNS Client Subnet, so the agent's authoritative DNS operator sees the verifier's approximate network. |
+| `https://doh.dns.sb/dns-query` | DNS.SB | For callers who want neither Cloudflare nor Google. A much smaller operator. |
+
+```ts
+import { createDohResolver, createIdentityVerifier } from '@dnsid-ai/sdk';
+
+const verifier = createIdentityVerifier({}, {
+  dnsResolver: createDohResolver('https://cloudflare-dns.com/dns-query'),
+  fetchJson,
+  logRegistry,
+});
+```
+
+Endpoints that did not qualify on that date: Quad9 and Mullvad require HTTP/2, which Node's `fetch` does not use; AdGuard, OpenDNS, and Wikimedia DNS send no CORS header, so browsers cannot read their answers; filtering endpoints can turn an agent's `_dnsid` lookup into NXDOMAIN. Providers change these properties, so recheck an endpoint before relying on it: `npm run build && node scripts/check-doh-endpoints.mjs [endpoint ...]` tests HTTP/1.1 from Node, `VALID` on a signed name, rejection of broken DNSSEC, and the CORS header with the SDK's resolver ([script](https://github.com/dnsid-ai/dnsid-ts/blob/main/scripts/check-doh-endpoints.mjs)). Filtering and EDNS Client Subnet come from provider documentation and are not tested. A resolver that returns no AD bit gives `UNKNOWN`, which fails `dnssecMode: required`.
 
 ### Concurrency, async model, and lifecycle
 

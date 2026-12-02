@@ -21,7 +21,7 @@ interface SharedVerification {
 
 interface IdentityEvidence {
   jwks: JWKS;
-  tlsCert: TLSCertificate;
+  tlsCert: TLSCertificate | null;
   signingKeyThumbprint: string;
   logReader: LogReader;
   keyBoundAt: Date;
@@ -53,7 +53,8 @@ import {
 
 export interface FetchResult {
   data: unknown;
-  tlsCert: TLSCertificate;
+  /** null means browser-validated HTTPS without certificate access; accepted only with `deps.browserManagedTls`. */
+  tlsCert: TLSCertificate | null;
 }
 
 export interface OperationalKeyRotationOptions {
@@ -92,6 +93,11 @@ export interface IdentityManagerDependencies {
   dnsResolver?: DNSResolver;
   cache?: IdentityCache;
   fetchJson?: JsonFetcher;
+  /**
+   * Accept `tlsCert: null` from `fetchJson` because a browser validated HTTPS but cannot expose
+   * the certificate. Disables identity caching. Without it, a missing certificate fails closed.
+   */
+  browserManagedTls?: boolean;
 }
 
 export interface IdentityResolver {
@@ -326,6 +332,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
   private readonly dnsResolver: DNSResolver | null;
   private readonly cache: IdentityCache;
   private readonly fetchJson: JsonFetcher | null;
+  private readonly browserManagedTls: boolean;
   private readonly inFlightVerifications = new Map<string, SharedVerification>();
   private readonly inFlightStatusRefreshes = new Map<string, SharedVerification>();
   private readonly inFlightRefreshes = new Map<string, SharedVerification>();
@@ -338,7 +345,8 @@ export class IdentityManager implements RefreshingIdentityResolver {
    */
   constructor(config: DnsidConfig = {}, deps: IdentityManagerDependencies = {}) {
     this.config = validateDnsidConfig(config) as typeof this.config;
-    const { keyProvider, entityKeyProvider, logRegistry, dnsResolver, cache, fetchJson } = deps;
+    const { keyProvider, entityKeyProvider, logRegistry, dnsResolver, cache, fetchJson, browserManagedTls } = deps;
+    this.browserManagedTls = browserManagedTls === true;
     if (this.config.identity) {
       if (!keyProvider) throw new ArgumentError('deps.keyProvider is required when config.identity is set');
     } else if (keyProvider || entityKeyProvider) {
@@ -865,7 +873,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
     }
 
     let recordSigningJwks: JWKS;
-    let recordSigningTlsCert: TLSCertificate;
+    let recordSigningTlsCert: TLSCertificate | null;
     try {
       const result = await this.fetchProtocolJson(record.signatureVerificationKeyURI(), {
         signal, revalidate,
@@ -878,7 +886,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
         throw new VerificationError('record-signing JWKS response missing keys array', { code: VerificationCode.RecordInvalid });
       }
       recordSigningJwks = new JWKS(jwksData.keys as DnsIdJWK[]);
-      recordSigningTlsCert = result.tlsCert;
+      recordSigningTlsCert = this.requireTlsCert(result.tlsCert);
       await recordSigningJwks.validateRecordSigningKeyset();
     } catch (e) {
       if (e instanceof VerificationError) throw e;
@@ -960,7 +968,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
     domain: string,
     record: DnsIdTxtRecord,
     recordSigningJwks: JWKS,
-    recordSigningTlsCert: TLSCertificate,
+    recordSigningTlsCert: TLSCertificate | null,
     signingKey: DnsIdJWK,
     signal: AbortSignal,
     revalidate: boolean,
@@ -979,7 +987,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
           throw new VerificationError('runtime JWKS response missing keys array', { code: VerificationCode.RecordInvalid });
         }
         jwks = new JWKS(jwksData.keys as DnsIdJWK[]);
-        tlsCert = result.tlsCert;
+        tlsCert = this.requireTlsCert(result.tlsCert);
         jwks.validateOperational();
       } catch (e) {
         if (e instanceof VerificationError) throw e;
@@ -1102,6 +1110,16 @@ export class IdentityManager implements RefreshingIdentityResolver {
     this.inFlightVerifications.delete(normalized);
     this.inFlightStatusRefreshes.delete(normalized);
     this.cache.evict(normalized);
+  }
+
+  private requireTlsCert(cert: TLSCertificate | null): TLSCertificate | null {
+    if (cert === null && this.browserManagedTls) return null;
+    if (!cert) {
+      throw new VerificationError('fetchJson returned no TLS certificate; set deps.browserManagedTls only for browser-validated HTTPS', {
+        code: VerificationCode.TLSError,
+      });
+    }
+    return cert;
   }
 
   private async fetchProtocolJson(url: string, opts?: JsonFetchOptions): Promise<FetchResult> {

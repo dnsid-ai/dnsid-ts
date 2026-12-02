@@ -66,6 +66,8 @@ export type {
 } from './log-events.ts';
 export type { KeyProvider } from './key-provider.ts';
 export type { DNSResolver } from './dns-resolver.ts';
+export { createDohResolver } from './doh-resolver.ts';
+export { createBrowserJsonFetcher } from './browser-json-fetcher.ts';
 export type { IdentityCache } from './identity-cache.ts';
 export { InMemoryIdentityCache } from './identity-cache.ts';
 export { validateAgentStatus, activeStatusDocument } from './agent-status.ts';

@@ -23,11 +23,40 @@ retain old evidence and use fresh streams where necessary. Never rewrite bytes
 that may already have been submitted, even when the logical event ID is unchanged.
 Historical cross-SDK matrix results are not corrected-contract release evidence.
 
-The package root contains the Node.js checkpoint, Merkle, and signed-note
-verification implementation. Browser-safe consumers that only prepare, inspect,
-sign, or serialize registry-provided events can import the portable
-`@dnsid-ai/log-c2sp-tlog/writer` subpath. Immutable binding-version
-metadata is available from `@dnsid-ai/log-c2sp-tlog/version`.
+The package root contains portable checkpoint, Merkle, and signed-note
+verification. Node transport defaults remain available. Browser applications
+must inject `createBrowserC2spResourceFetcher` with independently trusted HTTPS
+log origins; browser builds do not load the Node transport. Consumers that only
+prepare, inspect, sign, or serialize registry-provided events can import
+`@dnsid-ai/log-c2sp-tlog/writer`. Immutable binding-version metadata is available
+from `@dnsid-ai/log-c2sp-tlog/version`.
+
+```ts
+import {
+  createBrowserC2spResourceFetcher,
+  createC2spTlogVerificationRegistry,
+} from '@dnsid-ai/log-c2sp-tlog';
+
+const registry = await createC2spTlogVerificationRegistry({
+  policyDocument: independentlyTrustedPolicyBytes,
+  resourceFetcher: createBrowserC2spResourceFetcher(['https://log.example']),
+  checkpointMaxAge: 5 * 60 * 1000,
+});
+```
+
+Browser log transport rejects redirects, bounds responses during reading, omits
+credentials, and uses finite request deadlines. It truthfully declares
+`browserManagedNetwork`: the browser validates HTTPS and handles DNS, while the
+fetcher restricts reads to the configured origins. It cannot provide Node's
+private-address rejection or connection-time DNS pinning, so validation rejects
+it in server runtimes (Node, Bun, Deno) unless the caller passes
+`{ serverRuntime: 'no-private-network' }` to assert that the platform's fetch
+cannot reach private networks, as on Cloudflare Workers. Do not derive the
+origin allowlist from an unverified identity record. The endpoints must permit
+CORS reads: the transport sends only CORS-safelisted request headers, so log
+servers need `Access-Control-Allow-Origin` on GET responses but no preflight
+handling. Revalidation uses the Fetch `no-store` cache mode, which makes the
+browser send `Cache-Control: no-cache` itself. See the [browser-verification example](https://github.com/dnsid-ai/dnsid-ts/blob/main/examples/browser-verification/README.md).
 
 ```ts
 import { createC2spTlogVerificationRegistry } from '@dnsid-ai/log-c2sp-tlog';
@@ -53,7 +82,9 @@ const registry = await createDnsidManagedVerificationRegistry();
 
 It selects reviewed trust bundled with the SDK only for exact canonical `public` references to `https://log.dev.dnsid.ai`, `https://log.dnsid.ai`, `https://log.partners.dnsid.ai`, `https://log.stg.dnsid.ai`, `https://log.dev.knownsystems.ai`, `https://log.stg.knownsystems.ai`, or `https://log.knownsystems.ai`. Every one of them uses bundle-first verification with hash-tile checkpoint consistency and bounded raw-scan fallback only when bundle evidence is unavailable. Unknown scopes and prefixes fail closed. The generic factory never selects managed roots when trust is omitted.
 
-Set `checkpointMaxAge` when using `verifyNonRevocation`; omitting it makes that operation fail closed. Non-revocation always refreshes evidence instead of relying on the lifecycle snapshot retained by `VerifiedDomain`. `allowedClockSkew` defaults to zero. The factory installs an in-memory trusted-checkpoint store by default; that protects against rollback only for the process lifetime. Inject a durable `trustedCheckpointStore` when protection must survive restarts. A custom `resourceFetcher` must implement the bounded fetch contract and explicitly report all required security guarantees.
+In a browser, pass `createBrowserC2spResourceFetcher(DNSID_MANAGED_LOG_ORIGINS)` as `resourceFetcher`. `DNSID_MANAGED_LOG_ORIGINS` lists the catalog's log origins.
+
+Set `checkpointMaxAge` when using `verifyNonRevocation`; omitting it makes that operation fail closed. Non-revocation always refreshes evidence instead of relying on the lifecycle snapshot retained by `VerifiedDomain`. `allowedClockSkew` defaults to zero. The factory installs an in-memory trusted-checkpoint store by default; that protects against rollback only for the process lifetime. Inject a durable `trustedCheckpointStore` when protection must survive restarts. A custom `resourceFetcher` must implement the bounded fetch contract and truthfully report its network security guarantees. The default requires DNS/connection checks; the explicit browser model requires a trusted HTTPS-origin allowlist instead.
 
 Checkpoint-store `load`/`compareAndSwap` and consistency-source
 `fetchConsistencyProof` receive the verification signal as their last argument.

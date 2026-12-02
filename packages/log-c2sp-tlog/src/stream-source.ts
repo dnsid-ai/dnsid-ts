@@ -5,13 +5,20 @@ import { C2spTlogError, C2spTlogVerificationError } from './errors.ts';
 import { checkpointPath, entryBundlePath, parseEntryBundle } from './tiles.ts';
 import { authenticatedTilePrefixRoot } from './hash-tiles.ts';
 
-/** Security properties required by the standard-resource verification factory. */
+/** Transport security declarations; browser transport uses an HTTPS-origin allowlist instead of DNS pinning. */
 export interface C2spResourceFetchGuarantees {
   httpsOnly: boolean;
   rejectsRedirects: boolean;
   validatesAllResolvedAddresses: boolean;
   connectsToValidatedAddress: boolean;
   boundsResponseDuringRead: boolean;
+  /** Explicit browser network model: no connection-time DNS pinning; trusted HTTPS origins must be allowlisted. */
+  browserManagedNetwork?: boolean;
+  /**
+   * Required with `browserManagedNetwork` in a server runtime (one exposing `process.versions.node`):
+   * the caller asserts the platform's fetch cannot reach private networks, for example Cloudflare Workers.
+   */
+  serverRuntime?: 'no-private-network';
 }
 
 /** Cancellation and deadline controls for one bounded resource read. */
@@ -99,7 +106,7 @@ export function createDefaultC2spBoundedResourceFetcher(transport: TransportConf
   // Load the Node transport on first use, so runtimes that inject their own fetcher never load it.
   let ssrfSafeFetch: Promise<FetchLike> | undefined;
   const fetchImpl: FetchLike = async (input, init) => {
-    ssrfSafeFetch ??= import('@dnsid-ai/transport').then(t => t.createSsrfSafeFetch(config, { privateAddressHosts }));
+    ssrfSafeFetch ??= import('#dnsid-c2sp-transport').then(t => t.createSsrfSafeFetch(config, { privateAddressHosts }));
     return (await ssrfSafeFetch)(input, init);
   };
   return createFetchBackedC2spResourceFetcher(fetchImpl, REQUIRED_FETCH_GUARANTEES);
@@ -122,7 +129,42 @@ export function createFetchBackedC2spResourceFetcher(
   };
 }
 
-/** Throws a deterministic error when a fetcher cannot safely read public standard resources. */
+/**
+ * Browser HTTPS transport restricted to independently configured log origins.
+ * The browser validates TLS and handles DNS; this cannot provide the Node
+ * transport's private-address rejection or connection-time DNS pinning.
+ * Redirects are rejected and responses have finite deadlines and byte limits.
+ * Requests send no script-set headers that need a CORS preflight, so log
+ * servers only need `Access-Control-Allow-Origin` on GET responses.
+ * Server runtimes must pass `serverRuntime: 'no-private-network'` to assert that
+ * their fetch cannot reach private networks; otherwise validation rejects the fetcher.
+ */
+export function createBrowserC2spResourceFetcher(
+  allowedOrigins: readonly string[],
+  options: { serverRuntime?: 'no-private-network' } = {},
+): C2spBoundedResourceFetcher {
+  if (allowedOrigins.length === 0) throw new C2spTlogVerificationError('browser log transport requires trusted HTTPS origins');
+  const origins = new Set(allowedOrigins.map(origin => {
+    const url = new URL(origin);
+    if (url.protocol !== 'https:' || url.origin !== origin) throw new C2spTlogVerificationError('expected an exact HTTPS log origin');
+    return origin;
+  }));
+  return createFetchBackedC2spResourceFetcher((input, init) => {
+    if (!origins.has(new URL(String(input)).origin)) throw new C2spTlogVerificationError('log origin is not allowlisted');
+    // A script-set Cache-Control forces a CORS preflight. With cache 'no-store', Fetch
+    // itself sends Cache-Control: no-cache and Pragma: no-cache without one.
+    const headers = new Headers(init?.headers);
+    headers.delete('Cache-Control');
+    return globalThis.fetch(input, { ...init, headers, credentials: 'omit' });
+  }, {
+    httpsOnly: true, rejectsRedirects: true, boundsResponseDuringRead: true,
+    validatesAllResolvedAddresses: false, connectsToValidatedAddress: false,
+    browserManagedNetwork: true,
+    ...(options.serverRuntime === 'no-private-network' ? { serverRuntime: 'no-private-network' as const } : {}),
+  });
+}
+
+/** Throws a deterministic error when a fetcher lacks its declared network model's guarantees. */
 export function validateC2spResourceFetcher(fetcher: C2spBoundedResourceFetcher): void {
   if (!fetcher || typeof fetcher.fetchBounded !== 'function' || typeof fetcher.securityGuarantees !== 'function') {
     throw new C2spTlogVerificationError('C2SP resourceFetcher must implement fetchBounded and securityGuarantees');
@@ -133,7 +175,13 @@ export function validateC2spResourceFetcher(fetcher: C2spBoundedResourceFetcher)
   } catch (cause) {
     throw new C2spTlogVerificationError(`failed to inspect C2SP resourceFetcher capabilities: ${errorMessage(cause)}`);
   }
+  // A server that can reach private networks must keep the SSRF checks the browser model waives.
+  if (guarantees?.browserManagedNetwork === true && guarantees.serverRuntime !== 'no-private-network'
+    && typeof (globalThis as { process?: { versions?: { node?: unknown } } }).process?.versions?.node === 'string') {
+    throw new C2spTlogVerificationError("browser-managed C2SP transport in a server runtime requires serverRuntime: 'no-private-network'; otherwise use createDefaultC2spBoundedResourceFetcher");
+  }
   for (const name of Object.keys(REQUIRED_FETCH_GUARANTEES) as Array<keyof C2spResourceFetchGuarantees>) {
+    if (guarantees?.browserManagedNetwork === true && (name === 'validatesAllResolvedAddresses' || name === 'connectsToValidatedAddress')) continue;
     if (guarantees?.[name] !== true) {
       throw new C2spTlogVerificationError(`C2SP resourceFetcher lacks required security guarantee: ${name}`);
     }

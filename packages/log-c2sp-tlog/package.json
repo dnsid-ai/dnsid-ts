@@ -22,18 +22,26 @@
       "require": "./dist/version.cjs"
     }
   },
+  "imports": {
+    "#dnsid-c2sp-transport": {
+      "browser": "./dist/browser-transport.js",
+      "default": "@dnsid-ai/transport"
+    }
+  },
   "files": [
     "dist",
     "NOTICE.txt"
   ],
   "scripts": {
     "prepack": "node ../../scripts/copy-notice.mjs",
-    "build": "tsup src/index.ts src/writer.ts src/version.ts --format esm,cjs --dts --clean",
+    "build": "tsup src/index.ts src/writer.ts src/version.ts src/browser-transport.ts --external '#dnsid-c2sp-transport' --format esm,cjs --dts --clean",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@dnsid-ai/protocol": "^0.38.0",
-    "@dnsid-ai/transport": "^0.38.0"
+    "@dnsid-ai/transport": "^0.38.0",
+    "@noble/curves": "^2.4.0",
+    "@noble/hashes": "^2.4.0"
   },
   "repository": {
     "type": "git",

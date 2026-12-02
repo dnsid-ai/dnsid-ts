@@ -28,11 +28,40 @@ retain old evidence and use fresh streams where necessary. Never rewrite bytes
 that may already have been submitted, even when the logical event ID is unchanged.
 Historical cross-SDK matrix results are not corrected-contract release evidence.
 
-The package root contains the Node.js checkpoint, Merkle, and signed-note
-verification implementation. Browser-safe consumers that only prepare, inspect,
-sign, or serialize registry-provided events can import the portable
-`@dnsid-ai/log-c2sp-tlog/writer` subpath. Immutable binding-version
-metadata is available from `@dnsid-ai/log-c2sp-tlog/version`.
+The package root contains portable checkpoint, Merkle, and signed-note
+verification. Node transport defaults remain available. Browser applications
+must inject `createBrowserC2spResourceFetcher` with independently trusted HTTPS
+log origins; browser builds do not load the Node transport. Consumers that only
+prepare, inspect, sign, or serialize registry-provided events can import
+`@dnsid-ai/log-c2sp-tlog/writer`. Immutable binding-version metadata is available
+from `@dnsid-ai/log-c2sp-tlog/version`.
+
+```ts
+import {
+  createBrowserC2spResourceFetcher,
+  createC2spTlogVerificationRegistry,
+} from '@dnsid-ai/log-c2sp-tlog';
+
+const registry = await createC2spTlogVerificationRegistry({
+  policyDocument: independentlyTrustedPolicyBytes,
+  resourceFetcher: createBrowserC2spResourceFetcher(['https://log.example']),
+  checkpointMaxAge: 5 * 60 * 1000,
+});
+```
+
+Browser log transport rejects redirects, bounds responses during reading, omits
+credentials, and uses finite request deadlines. It truthfully declares
+`browserManagedNetwork`: the browser validates HTTPS and handles DNS, while the
+fetcher restricts reads to the configured origins. It cannot provide Node's
+private-address rejection or connection-time DNS pinning, so validation rejects
+it in server runtimes (Node, Bun, Deno) unless the caller passes
+`{ serverRuntime: 'no-private-network' }` to assert that the platform's fetch
+cannot reach private networks, as on Cloudflare Workers. Do not derive the
+origin allowlist from an unverified identity record. The endpoints must permit
+CORS reads: the transport sends only CORS-safelisted request headers, so log
+servers need `Access-Control-Allow-Origin` on GET responses but no preflight
+handling. Revalidation uses the Fetch `no-store` cache mode, which makes the
+browser send `Cache-Control: no-cache` itself. See the [browser-verification example](https://github.com/dnsid-ai/dnsid-ts/blob/main/examples/browser-verification/README.md).
 
 ```ts
 import { createC2spTlogVerificationRegistry } from '@dnsid-ai/log-c2sp-tlog';
@@ -58,7 +87,9 @@ const registry = await createDnsidManagedVerificationRegistry();
 
 It selects reviewed trust bundled with the SDK only for exact canonical `public` references to `https://log.dev.dnsid.ai`, `https://log.dnsid.ai`, `https://log.partners.dnsid.ai`, `https://log.stg.dnsid.ai`, `https://log.dev.knownsystems.ai`, `https://log.stg.knownsystems.ai`, or `https://log.knownsystems.ai`. Every one of them uses bundle-first verification with hash-tile checkpoint consistency and bounded raw-scan fallback only when bundle evidence is unavailable. Unknown scopes and prefixes fail closed. The generic factory never selects managed roots when trust is omitted.
 
-Set `checkpointMaxAge` when using `verifyNonRevocation`; omitting it makes that operation fail closed. Non-revocation always refreshes evidence instead of relying on the lifecycle snapshot retained by `VerifiedDomain`. `allowedClockSkew` defaults to zero. The factory installs an in-memory trusted-checkpoint store by default; that protects against rollback only for the process lifetime. Inject a durable `trustedCheckpointStore` when protection must survive restarts. A custom `resourceFetcher` must implement the bounded fetch contract and explicitly report all required security guarantees.
+In a browser, pass `createBrowserC2spResourceFetcher(DNSID_MANAGED_LOG_ORIGINS)` as `resourceFetcher`. `DNSID_MANAGED_LOG_ORIGINS` lists the catalog's log origins.
+
+Set `checkpointMaxAge` when using `verifyNonRevocation`; omitting it makes that operation fail closed. Non-revocation always refreshes evidence instead of relying on the lifecycle snapshot retained by `VerifiedDomain`. `allowedClockSkew` defaults to zero. The factory installs an in-memory trusted-checkpoint store by default; that protects against rollback only for the process lifetime. Inject a durable `trustedCheckpointStore` when protection must survive restarts. A custom `resourceFetcher` must implement the bounded fetch contract and truthfully report its network security guarantees. The default requires DNS/connection checks; the explicit browser model requires a trusted HTTPS-origin allowlist instead.
 
 Checkpoint-store `load`/`compareAndSwap` and consistency-source
 `fetchConsistencyProof` receive the verification signal as their last argument.
@@ -251,7 +282,7 @@ type C2spTlogQuorumRule =
 };
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:10](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L10)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L12)
 
 Witness-quorum requirement for accepting a checkpoint: no witnesses, a single
 named witness, or a threshold over nested member rules.
@@ -280,7 +311,7 @@ Deployment scope of a c2sp-tlog reference; `public` additionally requires HTTPS 
 const C2SP_ENTRIES_PER_BUNDLE: 256 = 256;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L68)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L75)
 
 C2SP tlog-tiles fixes full entry bundles at 256 entries.
 
@@ -331,7 +362,7 @@ Pinned versions (URL or commit) of each C2SP specification this package implemen
 const DEFAULT_C2SP_MAX_CHECKPOINT_BYTES: 1048576 = 1_048_576;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L70)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L77)
 
 ***
 
@@ -343,7 +374,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:70](https://github.com/
 const DEFAULT_C2SP_MAX_ENTRY_BUNDLE_BYTES: 16777472 = 16_777_472;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L72)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L79)
 
 256 * (2-byte prefix + 65,535-byte entry).
 
@@ -357,7 +388,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:72](https://github.com/
 const DEFAULT_C2SP_MAX_STREAM_BUNDLE_BYTES: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L21)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L22)
 
 ***
 
@@ -369,7 +400,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:21](https://github.com/
 const DEFAULT_C2SP_MAX_STREAM_BUNDLE_EVENTS: 10000 = 10_000;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L22)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L23)
 
 ***
 
@@ -381,7 +412,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:22](https://github.com/
 const DEFAULT_C2SP_MAX_TOTAL_ENTRY_BYTES: 268435456 = 268_435_456;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L73)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L80)
 
 ***
 
@@ -393,7 +424,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:73](https://github.com/
 const DEFAULT_C2SP_MAX_TREE_SIZE: 1000000 = 1_000_000;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L69)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L76)
 
 ***
 
@@ -405,7 +436,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:69](https://github.com/
 const DEFAULT_C2SP_REQUEST_TIMEOUT_MS: 10000 = 10_000;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L74)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L81)
 
 ***
 
@@ -420,6 +451,21 @@ const DNSID_C2SP_METHOD_REVISION: "d5a65d06f76eff4db81e50f8767a600d2ca7fc2a";
 Defined in: [packages/log-c2sp-tlog/src/version.ts:5](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/version.ts#L5)
 
 DNSid method contract with signature-independent logical event identity.
+
+***
+
+<a id="dnsid_managed_log_origins"></a>
+
+### DNSID\_MANAGED\_LOG\_ORIGINS
+
+```ts
+const DNSID_MANAGED_LOG_ORIGINS: readonly string[];
+```
+
+Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:115](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L115)
+
+HTTPS origins of every log in the DNSid-managed catalog, for browser allowlists:
+`createBrowserC2spResourceFetcher(DNSID_MANAGED_LOG_ORIGINS)`.
 
 ## Classes
 
@@ -501,6 +547,7 @@ Documented on [Transparency log: functions](https://docs.dnsid.ai/reference/ts/d
 - [canonicalLogPrefix()](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-functions/#canonicallogprefix)
 - [checkpointOrigin()](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-functions/#checkpointorigin-1)
 - [checkpointPath()](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-functions/#checkpointpath)
+- [createBrowserC2spResourceFetcher()](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-functions/#createbrowserc2spresourcefetcher)
 - [createC2spTlogVerificationRegistry()](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-functions/#createc2sptlogverificationregistry)
 - [createDefaultC2spBoundedResourceFetcher()](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-functions/#createdefaultc2spboundedresourcefetcher)
 - [createDnsidManagedVerificationRegistry()](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-functions/#creatednsidmanagedverificationregistry)

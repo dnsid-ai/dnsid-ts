@@ -116,7 +116,7 @@ describe('absolute identity evidence and manager-private contexts', () => {
     const manager = new IdentityManager({}, { logRegistry: fixture.logRegistry, dnsResolver: { fetchTXT }, fetchJson: async (url, options) => {
       const response = await fixture.fetchJson(url, options);
       if (expire && url === fixture.record.su) now += 2000;
-      return { ...response, tlsCert: { ...response.tlsCert, notAfter: new Date(now + (expire && url === fixture.record.su ? 0 : 1000)) } };
+      return { ...response, tlsCert: { ...response.tlsCert!, notAfter: new Date(now + (expire && url === fixture.record.su ? 0 : 1000)) } };
     } });
     await Promise.all([manager.verifyDomain(domain), manager.verifyDomain(domain)]);
     await manager.verifyDomain(domain);

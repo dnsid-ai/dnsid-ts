@@ -1,0 +1,22 @@
+{
+  "name": "@dnsid-ai/example-browser-verification",
+  "author": "Known Systems AI, Inc.",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "smoke": "node build.mjs && node smoke.mjs",
+    "open": "node build.mjs && node smoke.mjs --open",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@dnsid-ai/sdk": "^0.38.0",
+    "@dnsid-ai/log-c2sp-tlog": "^0.38.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.2",
+    "typescript": "^6.0.3"
+  }
+}

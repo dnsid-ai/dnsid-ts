@@ -1,4 +1,6 @@
-import { createPublicKey, verify as cryptoVerify } from 'node:crypto';
+import { ed25519 } from '@noble/curves/ed25519.js';
+import { hexToBytes } from '@noble/hashes/utils.js';
+import { equalBytes } from './bytes.ts';
 import { fromB64 } from './base64.ts';
 import { C2spTlogParseError } from './errors.ts';
 import type { Checkpoint, NoteSignature } from './checkpoint.ts';
@@ -46,7 +48,7 @@ export function verifiedCosignatureTimestamp(checkpoint: Checkpoint, key: Signed
   if (key.signatureType?.length !== 1 || key.signatureType[0] !== 0x04) return undefined;
   for (const sig of checkpoint.signatures) {
     if (sig.name !== key.name || !keyIdMatches(sig, key) || !verifyNoteSignature(checkpoint.signedText, sig, key) || sig.signature.length !== 72) continue;
-    const timestamp = Buffer.from(sig.signature.slice(0, 8)).readBigUInt64BE();
+    const timestamp = new DataView(sig.signature.buffer, sig.signature.byteOffset, 8).getBigUint64(0);
     if (timestamp <= BigInt(Number.MAX_SAFE_INTEGER)) return Number(timestamp);
   }
   return undefined;
@@ -67,7 +69,7 @@ export function verifyNoteSignature(message: string, sig: NoteSignature, key: Si
     if (signature.length !== 64) return false;
   } else if (signatureType === 0x04) {
     if (signature.length !== 72) return false;
-    const timestamp = Buffer.from(signature.slice(0, 8)).readBigUInt64BE();
+    const timestamp = new DataView(signature.buffer, signature.byteOffset, 8).getBigUint64(0);
     if (timestamp > 0x7fff_ffff_ffff_ffffn) return false;
     signedMessage = `cosignature/v1\ntime ${timestamp}\n${message}`;
     signature = signature.slice(8);
@@ -75,8 +77,7 @@ export function verifyNoteSignature(message: string, sig: NoteSignature, key: Si
     return false;
   }
   try {
-    const publicKey = createPublicKey({ key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), Buffer.from(key.keyBytes)]), format: 'der', type: 'spki' });
-    return cryptoVerify(null, Buffer.from(signedMessage), publicKey, Buffer.from(signature));
+    return ed25519.verify(signature, new TextEncoder().encode(signedMessage), key.keyBytes, { zip215: false });
   } catch {
     return false;
   }
@@ -85,7 +86,7 @@ export function verifyNoteSignature(message: string, sig: NoteSignature, key: Si
 function keyIdMatches(sig: NoteSignature, key: SignedNoteKey): boolean {
   if (!key.keyId) return true;
   if (!sig.keyHash) return false;
-  return Buffer.from(sig.keyHash).equals(Buffer.from(key.keyId));
+  return equalBytes(sig.keyHash, key.keyId);
 }
 
 function decodeKey(s: string): { keyBytes: Uint8Array; signatureType?: Uint8Array } {
@@ -97,5 +98,5 @@ function decodeKey(s: string): { keyBytes: Uint8Array; signatureType?: Uint8Arra
 
 function fromHex(s: string): Uint8Array {
   if (!/^(?:[0-9a-fA-F]{2})+$/.test(s)) throw new C2spTlogParseError('invalid signed-note key ID');
-  return Uint8Array.from(Buffer.from(s, 'hex'));
+  return hexToBytes(s);
 }

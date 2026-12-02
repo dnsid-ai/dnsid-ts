@@ -657,7 +657,7 @@ Defined in: [packages/protocol/src/txt-record.ts:40](https://github.com/dnsid-ai
 
 ### DomainLog
 
-Defined in: [packages/protocol/src/verified-domain.ts:127](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L127)
+Defined in: [packages/protocol/src/verified-domain.ts:130](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L130)
 
 The full verified event history for a domain, loaded from the lifecycle log.
 
@@ -671,7 +671,7 @@ The full verified event history for a domain, loaded from the lifecycle log.
 new DomainLog(domain, events): DomainLog;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:131](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L131)
+Defined in: [packages/protocol/src/verified-domain.ts:134](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L134)
 
 ###### Parameters
 
@@ -697,7 +697,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:131](https://github.com/dn
 readonly domain: string;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:128](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L128)
+Defined in: [packages/protocol/src/verified-domain.ts:131](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L131)
 
 <a id="events"></a>
 
@@ -707,7 +707,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:128](https://github.com/dn
 readonly events: LogEvent[];
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:129](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L129)
+Defined in: [packages/protocol/src/verified-domain.ts:132](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L132)
 
 #### Methods
 
@@ -719,7 +719,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:129](https://github.com/dn
 snapshotAt(at): DomainSnapshot;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:141](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L141)
+Defined in: [packages/protocol/src/verified-domain.ts:144](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L144)
 
 Materializes the domain state at a specific point in time.
 Pure computation — no I/O.
@@ -744,7 +744,7 @@ VerificationError if no events exist at or before `at`, or no ISSUANCE event fou
 
 ### DomainSnapshot
 
-Defined in: [packages/protocol/src/verified-domain.ts:316](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L316)
+Defined in: [packages/protocol/src/verified-domain.ts:319](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L319)
 
 The materialized state of a domain at a specific point in time.
 
@@ -758,7 +758,7 @@ The materialized state of a domain at a specific point in time.
 new DomainSnapshot(fields): DomainSnapshot;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:327](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L327)
+Defined in: [packages/protocol/src/verified-domain.ts:330](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L330)
 
 ###### Parameters
 
@@ -810,7 +810,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:327](https://github.com/dn
 readonly activeKey: DnsIdJWK;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:320](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L320)
+Defined in: [packages/protocol/src/verified-domain.ts:323](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L323)
 
 <a id="activekeythumbprint"></a>
 
@@ -820,7 +820,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:320](https://github.com/dn
 readonly activeKeyThumbprint: string;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:321](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L321)
+Defined in: [packages/protocol/src/verified-domain.ts:324](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L324)
 
 <a id="domain-1"></a>
 
@@ -830,7 +830,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:321](https://github.com/dn
 readonly domain: string;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:317](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L317)
+Defined in: [packages/protocol/src/verified-domain.ts:320](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L320)
 
 <a id="events-1"></a>
 
@@ -840,7 +840,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:317](https://github.com/dn
 readonly events: LogEvent[];
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:325](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L325)
+Defined in: [packages/protocol/src/verified-domain.ts:328](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L328)
 
 <a id="governanceid-1"></a>
 
@@ -850,7 +850,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:325](https://github.com/dn
 readonly governanceId: string;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:323](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L323)
+Defined in: [packages/protocol/src/verified-domain.ts:326](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L326)
 
 <a id="historicalstate"></a>
 
@@ -860,7 +860,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:323](https://github.com/dn
 readonly historicalState: AgentStatusState;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:319](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L319)
+Defined in: [packages/protocol/src/verified-domain.ts:322](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L322)
 
 Lifecycle state materialized from the verified log history at `snapshotAt`.
 
@@ -872,7 +872,7 @@ Lifecycle state materialized from the verified log history at `snapshotAt`.
 readonly keyBoundAt: Date;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:322](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L322)
+Defined in: [packages/protocol/src/verified-domain.ts:325](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L325)
 
 <a id="snapshotat-1"></a>
 
@@ -882,7 +882,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:322](https://github.com/dn
 readonly snapshotAt: Date;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:324](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L324)
+Defined in: [packages/protocol/src/verified-domain.ts:327](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L327)
 
 ***
 
@@ -890,7 +890,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:324](https://github.com/dn
 
 ### IdentityManager
 
-Defined in: [packages/protocol/src/identity-manager.ts:318](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L318)
+Defined in: [packages/protocol/src/identity-manager.ts:324](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L324)
 
 Core DNSid protocol facade.
 
@@ -912,7 +912,7 @@ concrete key storage live in sibling packages.
 new IdentityManager(config?, deps?): IdentityManager;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:339](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L339)
+Defined in: [packages/protocol/src/identity-manager.ts:346](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L346)
 
 ###### Parameters
 
@@ -944,7 +944,7 @@ Injected runtime objects. The protocol core has no default DNS/HTTPS
 readonly config: DnsidConfig & object;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:320](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L320)
+Defined in: [packages/protocol/src/identity-manager.ts:326](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L326)
 
 Validated immutable snapshot. `identity` is absent for verification-only managers.
 
@@ -972,7 +972,7 @@ verification: VerificationConfig;
 canonicalizeLogEvent(event): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:401](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L401)
+Defined in: [packages/protocol/src/identity-manager.ts:409](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L409)
 
 ###### Parameters
 
@@ -992,7 +992,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:401](https://github.com/d
 createTxtRecord(): Promise<string>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:546](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L546)
+Defined in: [packages/protocol/src/identity-manager.ts:554](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L554)
 
 Builds and signs the `_dnsid` TXT record for DNS publication.
 
@@ -1008,7 +1008,7 @@ Builds and signs the `_dnsid` TXT record for DNS publication.
 evictDomain(domain): void;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1094](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1094)
+Defined in: [packages/protocol/src/identity-manager.ts:1102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1102)
 
 Removes a domain from the IdentityManager cache.
 
@@ -1030,7 +1030,7 @@ Removes a domain from the IdentityManager cache.
 getEntityKeySet(): Promise<JWKS>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:508](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L508)
+Defined in: [packages/protocol/src/identity-manager.ts:516](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L516)
 
 Returns the accountable-entity public key set for ek JWKS publication.
 
@@ -1046,7 +1046,7 @@ Returns the accountable-entity public key set for ek JWKS publication.
 getKeyProvider(): KeyProvider;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:379](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L379)
+Defined in: [packages/protocol/src/identity-manager.ts:387](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L387)
 
 ###### Returns
 
@@ -1060,7 +1060,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:379](https://github.com/d
 getKeySet(): Promise<JWKS>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:501](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L501)
+Defined in: [packages/protocol/src/identity-manager.ts:509](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L509)
 
 Returns the local identity's operational public key set for ku JWKS publication.
 
@@ -1076,7 +1076,7 @@ Returns the local identity's operational public key set for ku JWKS publication.
 loadDomainLog(vd): Promise<DomainLog>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1080](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1080)
+Defined in: [packages/protocol/src/identity-manager.ts:1088](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1088)
 
 Loads the full verified event history for a domain from its bound lifecycle log.
 
@@ -1102,7 +1102,7 @@ refreshDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:602](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L602)
+Defined in: [packages/protocol/src/identity-manager.ts:610](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L610)
 
 Fully verifies new identity evidence without cached-result fallback.
 
@@ -1136,7 +1136,7 @@ Fully verifies new identity evidence without cached-result fallback.
 requiredLogSignatures(event): LogSignerRole[];
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:406](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L406)
+Defined in: [packages/protocol/src/identity-manager.ts:414](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L414)
 
 ###### Parameters
 
@@ -1156,7 +1156,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:406](https://github.com/d
 rotateOperationalKey(options): Promise<OperationalKeyRotationResult>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:516](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L516)
+Defined in: [packages/protocol/src/identity-manager.ts:524](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L524)
 
 Runs the draft-01 operational-key rotation transaction.
 
@@ -1178,7 +1178,7 @@ Runs the draft-01 operational-key rotation transaction.
 signAndWriteEvent(event): Promise<string>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:394](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L394)
+Defined in: [packages/protocol/src/identity-manager.ts:402](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L402)
 
 Signs and appends a lifecycle event to the local identity log.
 
@@ -1200,7 +1200,7 @@ Signs and appends a lifecycle event to the local identity log.
 signEvent(event, role): Promise<LogEvent>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:419](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L419)
+Defined in: [packages/protocol/src/identity-manager.ts:427](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L427)
 
 ###### Parameters
 
@@ -1229,7 +1229,7 @@ signEventWithProvider(
 ): Promise<LogEvent>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:429](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L429)
+Defined in: [packages/protocol/src/identity-manager.ts:437](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L437)
 
 ###### Parameters
 
@@ -1265,7 +1265,7 @@ verifyDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:597](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L597)
+Defined in: [packages/protocol/src/identity-manager.ts:605](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L605)
 
 Verifies a DNSid identity according to the protocol, then enforces configured
 `trustedEntities` acceptance. Acceptance runs per invocation, including cache hits,
@@ -1301,7 +1301,7 @@ and is never cached; a denial leaves valid protocol evidence cached.
 verifyLocalPublication(options?): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:607](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L607)
+Defined in: [packages/protocol/src/identity-manager.ts:615](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L615)
 
 Verifies fresh publication of this manager's own identity, without application-peer or counterparty acceptance checks.
 
@@ -1323,7 +1323,7 @@ Verifies fresh publication of this manager's own identity, without application-p
 writeSignedEvent(event): Promise<string>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:474](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L474)
+Defined in: [packages/protocol/src/identity-manager.ts:482](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L482)
 
 ###### Parameters
 
@@ -2888,7 +2888,7 @@ Result of a successful verifyDomain call. Contains all verified data for the dom
 new VerifiedDomain(fields): VerifiedDomain;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:31](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L31)
+Defined in: [packages/protocol/src/verified-domain.ts:33](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L33)
 
 ###### Parameters
 
@@ -2936,7 +2936,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:31](https://github.com/dns
 
 ###### recordSigningTlsCert?
 
-[`TLSCertificate`](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#tlscertificate)
+[`TLSCertificate`](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#tlscertificate) \| `null`
 
 ###### registryStatus
 
@@ -2952,7 +2952,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:31](https://github.com/dns
 
 ###### tlsCert
 
-[`TLSCertificate`](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#tlscertificate)
+[`TLSCertificate`](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#tlscertificate) \| `null`
 
 ###### verifiedAt
 
@@ -2972,7 +2972,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:31](https://github.com/dns
 readonly dnsExpiresAt: Date;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L25)
+Defined in: [packages/protocol/src/verified-domain.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L27)
 
 <a id="dnssecstate-1"></a>
 
@@ -2982,7 +2982,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:25](https://github.com/dns
 readonly dnssecState: DNSSECState;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L28)
+Defined in: [packages/protocol/src/verified-domain.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L30)
 
 <a id="dnsttl"></a>
 
@@ -2992,7 +2992,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:28](https://github.com/dns
 readonly dnsTTL: number;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L24)
+Defined in: [packages/protocol/src/verified-domain.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L26)
 
 <a id="domain-2"></a>
 
@@ -3022,7 +3022,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:15](https://github.com/dns
 readonly keyBoundAt: Date;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L26)
+Defined in: [packages/protocol/src/verified-domain.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L28)
 
 <a id="laststatuscheckat"></a>
 
@@ -3032,7 +3032,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:26](https://github.com/dns
 lastStatusCheckAt: Date;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L27)
+Defined in: [packages/protocol/src/verified-domain.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L29)
 
 <a id="logreader"></a>
 
@@ -3042,7 +3042,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:27](https://github.com/dns
 readonly logReader: LogReader;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L29)
+Defined in: [packages/protocol/src/verified-domain.ts:31](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L31)
 
 <a id="record"></a>
 
@@ -3069,10 +3069,12 @@ Defined in: [packages/protocol/src/verified-domain.ts:16](https://github.com/dns
 ##### recordSigningTlsCert
 
 ```ts
-readonly recordSigningTlsCert: TLSCertificate;
+readonly recordSigningTlsCert: TLSCertificate | null;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L21)
+Defined in: [packages/protocol/src/verified-domain.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L23)
+
+Entity JWKS certificate, or null for browser-validated HTTPS.
 
 <a id="registrystatus"></a>
 
@@ -3082,7 +3084,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:21](https://github.com/dns
 registryStatus: AgentStatus;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L22)
+Defined in: [packages/protocol/src/verified-domain.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L24)
 
 <a id="signingkey"></a>
 
@@ -3111,10 +3113,12 @@ RFC 7638 SHA-256 thumbprint of `signingKey`, computed once at verification and r
 ##### tlsCert
 
 ```ts
-readonly tlsCert: TLSCertificate;
+readonly tlsCert: TLSCertificate | null;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L20)
+Defined in: [packages/protocol/src/verified-domain.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L21)
+
+Runtime JWKS certificate, or null when browser HTTPS validates TLS without exposing metadata.
 
 <a id="verifiedat"></a>
 
@@ -3124,7 +3128,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:20](https://github.com/dns
 readonly verifiedAt: Date;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L23)
+Defined in: [packages/protocol/src/verified-domain.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L25)
 
 #### Methods
 
@@ -3136,7 +3140,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:23](https://github.com/dns
 assertFresh(): void;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L91)
+Defined in: [packages/protocol/src/verified-domain.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L93)
 
 Checks evidence freshness within the operation that acquired it. Zero-TTL DNS evidence cannot be reused.
 
@@ -3152,7 +3156,7 @@ Checks evidence freshness within the operation that acquired it. Zero-TTL DNS ev
 cachedState(): AgentStatusState;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L71)
+Defined in: [packages/protocol/src/verified-domain.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L73)
 
 Returns the agent state from the most recent su fetch.
 Reflects the state at lastStatusCheckAt, not necessarily right now.
@@ -3169,10 +3173,11 @@ Reflects the state at lastStatusCheckAt, not necessarily right now.
 expiry(): Date;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:105](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L105)
+Defined in: [packages/protocol/src/verified-domain.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L108)
 
 Returns the earliest time at which this verified result should be considered stale.
 Candidates: DNS TTL, TLS cert NotAfter, key age bound (ka).
+Browser evidence with unavailable certificate metadata expires immediately for caching.
 
 ###### Returns
 
@@ -3186,7 +3191,7 @@ Candidates: DNS TTL, TLS cert NotAfter, key age bound (ka).
 requiresLogCheck(): boolean;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L76)
+Defined in: [packages/protocol/src/verified-domain.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L78)
 
 Whether the record requests a current log check for high-value operations.
 
@@ -3202,7 +3207,7 @@ Whether the record requests a current log check for high-value operations.
 verifyNonRevocation(at?): Promise<LoggedStateEvidence>;
 ```
 
-Defined in: [packages/protocol/src/verified-domain.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L86)
+Defined in: [packages/protocol/src/verified-domain.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verified-domain.ts#L88)
 
 Performs the authoritative lifecycle-log non-revocation check used for a
 high-value or irreversible operation. Callers decide which operations are

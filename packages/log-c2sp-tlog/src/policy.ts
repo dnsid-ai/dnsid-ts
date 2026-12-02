@@ -1,3 +1,5 @@
+import { bytesToHex } from '@noble/hashes/utils.js';
+import { equalBytes } from './bytes.ts';
 import { C2spTlogVerificationError } from './errors.ts';
 import type { Checkpoint } from './checkpoint.ts';
 import { sha256 } from './merkle.ts';
@@ -116,7 +118,7 @@ export function enforceCheckpointPolicy(checkpoint: Checkpoint, origin: string, 
   if (!Number.isSafeInteger(maxClockSkewMs) || maxClockSkewMs < 0) throw new C2spTlogVerificationError('maximum clock skew must be a non-negative integer');
   if (policy.scope !== undefined && policy.scope !== scope) throw new C2spTlogVerificationError(`C2SP policy scope ${policy.scope} does not match ${scope}`);
   if (checkpoint.origin !== origin) throw new C2spTlogVerificationError(`checkpoint origin mismatch: ${checkpoint.origin}`);
-  if (checkpoint.treeSize === 0 && !Buffer.from(checkpoint.rootHash).equals(Buffer.from(sha256()))) {
+  if (checkpoint.treeSize === 0 && !equalBytes(checkpoint.rootHash, sha256())) {
     throw new C2spTlogVerificationError('empty C2SP checkpoint must have the empty-tree root');
   }
   const p = normalizedOriginPolicy(policy, origin);
@@ -258,7 +260,7 @@ function assertDistinctUnderlyingKeys(keys: SignedNoteKey[], label: string): voi
 }
 
 function keyIdentity(key: SignedNoteKey): string {
-  return `${key.kind}\0${Buffer.from(key.keyBytes).toString('hex')}`;
+  return `${key.kind}\0${bytesToHex(key.keyBytes)}`;
 }
 
 function assertPolicyCharacters(text: string): void {
