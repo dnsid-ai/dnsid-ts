@@ -1,7 +1,10 @@
 import { createBrowserJsonFetcher, createDohResolver, createIdentityVerifier, VerificationError } from '@dnsid-ai/sdk';
-import { createBrowserC2spResourceFetcher, createC2spTlogVerificationRegistry } from '@dnsid-ai/log-c2sp-tlog';
+import {
+  createBrowserC2spResourceFetcher, createC2spTlogVerificationRegistry, createDnsidManagedVerificationRegistry, DNSID_MANAGED_LOG_ORIGINS,
+} from '@dnsid-ai/log-c2sp-tlog';
 
-interface Config { domain: string; dohUrl: string; logOrigin: string; policy: string }
+/** Local mode pins the `dnsid local` log policy; without one, live mode uses the SDK's managed log trust. */
+interface Config { domain: string; dohUrl: string; logOrigin?: string; policy?: string }
 const config: Config = JSON.parse(document.querySelector('#config')!.textContent!);
 const form = document.querySelector<HTMLFormElement>('form')!;
 const domain = document.querySelector<HTMLInputElement>('#domain')!;
@@ -10,11 +13,8 @@ const output = document.querySelector<HTMLPreElement>('#result')!;
 const button = document.querySelector<HTMLButtonElement>('button')!;
 domain.value = config.domain;
 doh.value = config.dohUrl;
-document.querySelector('#log-origin')!.textContent = config.logOrigin;
-if (!config.policy) {
-  button.disabled = true;
-  output.textContent = 'Run npm run setup to embed the trusted local log policy, then open dist/index.html.';
-}
+const logOrigins = config.policy ? [config.logOrigin!] : DNSID_MANAGED_LOG_ORIGINS;
+document.querySelector('#log-origin')!.textContent = logOrigins.join(', ');
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -22,13 +22,17 @@ form.addEventListener('submit', async event => {
   output.dataset.state = 'running';
   output.textContent = 'Resolving TXT through DoH, then verifying signatures, log history, and status in this browser…';
   try {
-    const logRegistry = await createC2spTlogVerificationRegistry({
-      // Setup pins these trust bytes before the browser sees any identity record.
-      policyDocument: new TextEncoder().encode(config.policy),
-      resourceFetcher: createBrowserC2spResourceFetcher([config.logOrigin]),
-      checkpointMaxAge: 10 * 60 * 1000,
-      scanLimits: { maxTreeSize: 10_000, maxTotalEntryBytes: 16 * 1024 * 1024 },
-    });
+    const resourceFetcher = createBrowserC2spResourceFetcher(logOrigins);
+    const logRegistry = config.policy
+      ? await createC2spTlogVerificationRegistry({
+        // Setup pins these trust bytes before the browser sees any identity record.
+        policyDocument: new TextEncoder().encode(config.policy),
+        resourceFetcher,
+        checkpointMaxAge: 10 * 60 * 1000,
+        scanLimits: { maxTreeSize: 10_000, maxTotalEntryBytes: 16 * 1024 * 1024 },
+      })
+      // Trust roots bundled with the SDK, selected only for exact managed log references.
+      : await createDnsidManagedVerificationRegistry({ resourceFetcher });
     const verifier = createIdentityVerifier({}, {
       dnsResolver: createDohResolver(doh.value), fetchJson: createBrowserJsonFetcher(), logRegistry, browserManagedTls: true,
     });

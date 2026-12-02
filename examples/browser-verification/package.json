@@ -10,6 +10,8 @@
     "down": "node local.mjs down",
     "smoke": "node smoke.mjs",
     "open": "node smoke.mjs --open",
+    "smoke:live": "node build.mjs && node smoke.mjs --live",
+    "open:live": "node build.mjs && node smoke.mjs --live --open",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

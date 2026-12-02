@@ -87,6 +87,8 @@ const registry = await createDnsidManagedVerificationRegistry();
 
 It selects reviewed trust bundled with the SDK only for exact canonical `public` references to `https://log.dev.dnsid.ai`, `https://log.dnsid.ai`, `https://log.partners.dnsid.ai`, `https://log.stg.dnsid.ai`, `https://log.dev.knownsystems.ai`, `https://log.stg.knownsystems.ai`, or `https://log.knownsystems.ai`. Every one of them uses bundle-first verification with hash-tile checkpoint consistency and bounded raw-scan fallback only when bundle evidence is unavailable. Unknown scopes and prefixes fail closed. The generic factory never selects managed roots when trust is omitted.
 
+In a browser, pass `createBrowserC2spResourceFetcher(DNSID_MANAGED_LOG_ORIGINS)` as `resourceFetcher`. `DNSID_MANAGED_LOG_ORIGINS` lists the catalog's log origins.
+
 Set `checkpointMaxAge` when using `verifyNonRevocation`; omitting it makes that operation fail closed. Non-revocation always refreshes evidence instead of relying on the lifecycle snapshot retained by `VerifiedDomain`. `allowedClockSkew` defaults to zero. The factory installs an in-memory trusted-checkpoint store by default; that protects against rollback only for the process lifetime. Inject a durable `trustedCheckpointStore` when protection must survive restarts. A custom `resourceFetcher` must implement the bounded fetch contract and truthfully report its network security guarantees. The default requires DNS/connection checks; the explicit browser model requires a trusted HTTPS-origin allowlist instead.
 
 Checkpoint-store `load`/`compareAndSwap` and consistency-source
@@ -449,6 +451,21 @@ const DNSID_C2SP_METHOD_REVISION: "d5a65d06f76eff4db81e50f8767a600d2ca7fc2a";
 Defined in: [packages/log-c2sp-tlog/src/version.ts:5](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/version.ts#L5)
 
 DNSid method contract with signature-independent logical event identity.
+
+***
+
+<a id="dnsid_managed_log_origins"></a>
+
+### DNSID\_MANAGED\_LOG\_ORIGINS
+
+```ts
+const DNSID_MANAGED_LOG_ORIGINS: readonly string[];
+```
+
+Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:115](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L115)
+
+HTTPS origins of every log in the DNSid-managed catalog, for browser allowlists:
+`createBrowserC2spResourceFetcher(DNSID_MANAGED_LOG_ORIGINS)`.
 
 ## Classes
 

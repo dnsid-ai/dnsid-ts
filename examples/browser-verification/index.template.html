@@ -22,16 +22,16 @@
     No server returns a verification result.</p>
   <form>
     <label for="domain">Agent domain</label>
-    <input id="domain" value="demo.browser.test" required autocomplete="off">
+    <input id="domain" required autocomplete="off">
     <label for="doh">HTTPS DoH endpoint (RFC 8484)</label>
-    <input id="doh" type="url" value="https://registry.browser.test:18444/dns-query" required autocomplete="off">
-    <p>Independently configured log origin: <code id="log-origin"></code>.</p>
+    <input id="doh" type="url" required autocomplete="off">
+    <p>Trusted log origins, configured independently of the identity record: <code id="log-origin"></code>.</p>
     <button type="submit">Verify in browser</button>
   </form>
   <pre id="result" role="status" aria-live="polite" data-state="idle">Ready.</pre>
   <p>Open Developer Tools → Network to inspect the DNS, JWKS, status, checkpoint, and tile reads.
-    DNSSEC is delegated to the selected resolver. The local zone is not DNSSEC-validated.</p>
-  <script id="config" type="application/json">{"domain":"demo.browser.test","dohUrl":"https://registry.browser.test:18444/dns-query","logOrigin":"https://registry.browser.test","policy":""}</script>
+    DNSSEC is delegated to the selected resolver; unsigned zones report UNKNOWN.</p>
+  <script id="config" type="application/json">{"domain":"10n245pchwqkgv.ac","dohUrl":"https://cloudflare-dns.com/dns-query"}</script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

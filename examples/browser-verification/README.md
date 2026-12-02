@@ -1,14 +1,22 @@
 # Browser-only DNSid verification
 
-Verify a real local identity with the TypeScript SDK in Chrome. The browser
-resolves `_dnsid` through RFC 8484 DoH and verifies the identity record signature,
+Verify a DNSid identity with the TypeScript SDK in Chrome. The browser resolves
+`_dnsid` through RFC 8484 DoH and verifies the identity record signature,
 entity/operational key separation, bilateral ISSUANCE, operational continuity,
 current status, and witnessed log non-revocation.
 
-Open the generated `dist/index.html` directly from disk. It contains the SDK,
-application script, and pinned public log configuration; it needs no page server
-or adjacent JavaScript/configuration files. `index.template.html` is build input,
-not the runnable page.
+The build produces two self-contained pages that open directly from disk:
+
+- `dist/live.html` verifies a live identity (`10n245pchwqkgv.ac` by default)
+  against the real DNSid services, with Cloudflare DoH and the SDK's managed log
+  trust. See [Verify a live identity](#verify-a-live-identity).
+- `dist/index.html` verifies an identity in an isolated `dnsid local` fixture with
+  a pinned log policy. Setup creates it, and the smoke check tampers with its
+  evidence.
+
+Each page contains the SDK, application script, and log configuration; it needs
+no page server or adjacent JavaScript/configuration files. `index.template.html`
+is build input, not a runnable page.
 
 The servers provide DNS and identity evidence. They do not run SDK verification
 or return a verification decision. The browser bundle contains no Node transport,
@@ -106,7 +114,7 @@ open -a "Google Chrome" examples/browser-verification/dist/index.html
 The script and configuration are inline. Rebuild after source changes with
 `npm run build -w @dnsid-ai/example-browser-verification`; rerun setup after
 replacing the local fixture so the embedded trust policy matches it. A build
-without setup leaves verification disabled because it has no trusted log policy.
+without setup writes only `dist/live.html`.
 
 Click **Verify in browser**. Developer Tools shows direct DoH, JWKS, status,
 checkpoint, and tile requests. The log verifier scans the small local log and
@@ -187,17 +195,40 @@ verification session; the demo creates a new verifier for each click.
 The page's trusted log policy and origin stay pinned to this local fixture.
 Changing the domain input does not add trust in another log.
 
-## Use a public resolver later
+## Verify a live identity
 
-The DoH endpoint input accepts a public CORS-enabled RFC 8484 endpoint without
-changing the resolver adapter. A public resolver cannot resolve these private
-`.test` records. To use a public identity, also configure an independently trusted
-log policy and origin, and make the identity's JWKS, status, and log endpoints
-CORS-accessible. Changing the resolver alone does not add trust in a log.
+```sh
+npm run build -w @dnsid-ai/example-browser-verification
+open -a "Google Chrome" examples/browser-verification/dist/live.html
+```
 
-Explicit DoH queries do not configure the browser's DNS for HTTPS connections.
-Local hostname mapping and CA trust are separate requirements for this fixture;
-public endpoints normally use the browser's existing DNS and public CA trust.
+Or check it automatically in a clean headless Chrome profile with ordinary DNS and
+no certificate exceptions:
+
+```sh
+npm run smoke:live -w @dnsid-ai/example-browser-verification   # HEADED=1 to watch
+npm run open:live -w @dnsid-ai/example-browser-verification    # interactive
+```
+
+The live page needs no local services. It resolves `_dnsid` through Cloudflare
+(`https://cloudflare-dns.com/dns-query`; see
+[Choosing a DoH endpoint](../../docs/security.md#choosing-a-doh-endpoint)) and
+trusts logs through `createDnsidManagedVerificationRegistry`: the SDK's bundled
+trust roots, selected only for exact managed log references, with
+`DNSID_MANAGED_LOG_ORIGINS` as the browser fetch allowlist. Managed verification
+reads signed stream bundles, so Developer Tools shows `/streams/` reads, not tiles.
+The smoke check verifies the identity and rejects a tampered DNS signature; it does
+not tamper with stream bundles.
+
+Every endpoint the identity uses must send `Access-Control-Allow-Origin: *`: the
+entity-key and agent JWKS, the status URL, and the log. File pages send
+`Origin: null`, which `*` allows. Until DNSid's production services send this
+header, live verification fails at the first such read with `TLSError`, because
+browsers report a CORS refusal as a network failure. Customers who host their own
+JWKS must add the header themselves.
+
+You can enter another domain or DoH endpoint. A domain whose log is not in the
+managed catalog fails: changing the inputs does not add trust in another log.
 
 This example does not establish DNSSEC validation, durable rollback protection,
-public-service CORS compatibility, or behavior in browsers other than Chrome.
+or behavior in browsers other than Chrome.

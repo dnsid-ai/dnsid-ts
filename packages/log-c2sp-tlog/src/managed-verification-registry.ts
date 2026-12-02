@@ -108,6 +108,12 @@ const MANAGED_CATALOG = [
   { scope: 'public', logPrefix: 'https://log.knownsystems.ai', trustProfileDocument: KNOWN_PRODUCTION_TRUST_PROFILE },
 ] as const;
 
+/**
+ * HTTPS origins of every log in the DNSid-managed catalog, for browser allowlists:
+ * `createBrowserC2spResourceFetcher(DNSID_MANAGED_LOG_ORIGINS)`.
+ */
+export const DNSID_MANAGED_LOG_ORIGINS: readonly string[] = Object.freeze(MANAGED_CATALOG.map(entry => entry.logPrefix));
+
 /** Shared infrastructure for {@link createDnsidManagedVerificationRegistry}. */
 export interface DnsidManagedVerificationOptions {
   /** Cumulative predecessor limits; defaults to depth 8, 10,000 events, and 8 MiB. */

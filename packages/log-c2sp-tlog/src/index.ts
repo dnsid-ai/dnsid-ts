@@ -77,7 +77,7 @@ export { C2spTlogReader, C2spTlogBinding, C2spTlogClient } from './reader.ts';
 export type { C2spMigrationVerificationLimits, C2spStreamBundleReaderOptions, C2spTlogReaderOptions } from './reader.ts';
 export { createC2spTlogVerificationRegistry } from './verification-registry.ts';
 export type { C2spScanLimits, C2spTlogVerificationOptions } from './verification-registry.ts';
-export { createDnsidManagedVerificationRegistry } from './managed-verification-registry.ts';
+export { createDnsidManagedVerificationRegistry, DNSID_MANAGED_LOG_ORIGINS } from './managed-verification-registry.ts';
 export type { DnsidManagedVerificationOptions } from './managed-verification-registry.ts';
 export { parseC2spTlogTrustProfile } from './trust-profile.ts';
 export type { C2spTlogTrustProfile } from './trust-profile.ts';
