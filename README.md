@@ -88,7 +88,7 @@ A runnable version lives in [`examples/validate-domain`](examples/validate-domai
 | `@dnsid-ai/web-bot-auth` | DNSid Web Bot Auth request signing/verification and signed key directories. |
 | `@dnsid-ai/registry` | Registry client and TXT publishing helpers. |
 | `@dnsid-ai/foundry` | Private, unreleased Node.js Known Foundry creation and durable recovery. Server acceptance gates remain open; see the [package README](packages/foundry/README.md). |
-| `@dnsid-ai/log-c2sp-tlog` | Node.js C2SP lifecycle reader/verifier, plus portable `/writer` and `/version` subpaths used by the browser-safe root SDK. |
+| `@dnsid-ai/log-c2sp-tlog` | Portable C2SP lifecycle reader/verifier with Node transport defaults and an injected browser transport; `/writer` and `/version` subpaths support lightweight consumers. |
 | `@dnsid-ai/key-aws` | AWS KMS-backed key provider. |
 
 `@dnsid-ai/key-gcp` is an optional Node.js provider for software Ed25519 Google Cloud KMS versions, with explicit first-version creation through `create()`. Ordinary configuration opens existing versions only. See its package README for the runtime API and current configuration/lifecycle limits.
@@ -297,7 +297,7 @@ from a locally expected DNSid agent. See
 
 ## Browser/runtime note
 
-Browser support should use injected browser-safe transport and key-provider implementations. Direct browser DNS/DNSSEC and key custody require explicit design; future packages may include browser transport and web-wallet key-provider integrations.
+Browser-only verification uses injected DoH and JSON fetch adapters plus `createBrowserC2spResourceFetcher` for independently trusted log origins. See the runnable [browser-verification example](examples/browser-verification/README.md), which uses `dnsid local` and CoreDNS DoH without a verification backend. Browser HTTPS does not expose certificates: a JSON fetcher can return `tlsCert: null`, disabling identity caching rather than inventing certificate metadata. Verification results can therefore contain null TLS certificate fields. Browser fetch cannot supply an mTLS peer certificate or perform the Node transport's connection-time DNS pinning. Do not put private signing keys in browser code.
 
 ## Documentation
 
@@ -313,7 +313,7 @@ Browser support should use injected browser-safe transport and key-provider impl
 ## Current limitations
 
 - When a DNSid record advertises `fl=mtls`, verification requires the peer's TLS certificate: pass it as the second argument to `verifyDomain(domain, peerCert)`, and its SAN must match the agent FQDN. Without a certificate (or with a mismatched SAN), verification fails with `VerificationError`.
-- The Node transport's system DNS resolver reports DNSSEC state `UNKNOWN`; supply a DNSSEC-validating resolver for production use. DNS-over-HTTPS is not implemented.
+- The Node transport's system DNS resolver reports DNSSEC state `UNKNOWN`; supply a DNSSEC-validating resolver for production use. The browser example includes a DoH adapter; the SDK does not ship a default DoH resolver.
 
 ## Stability
 

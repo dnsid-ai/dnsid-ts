@@ -1,8 +1,9 @@
-import { createPublicKey, verify as verifySignature } from 'node:crypto';
+import { ed25519 } from '@noble/curves/ed25519.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 
 import { withVerificationBudget, type VerificationOptions, normalizeFQDN, type DnsIdJWK, type LogEvent, type LogRef } from '@dnsid-ai/protocol';
 
-import { b64url } from './base64.ts';
+import { b64url, fromB64url } from './base64.ts';
 import { assertCanonicalJsonBytes, canonicalBytes, parseJsonNoDuplicateMembers } from './canonical.ts';
 import { parseCheckpoint, type Checkpoint } from './checkpoint.ts';
 import { advanceTrustedC2spCheckpoint, type C2spConsistencyProofSource, type TrustedC2spCheckpointStore } from './checkpoint-trust.ts';
@@ -300,23 +301,18 @@ function verifyBundleSignature(bundle: C2spStreamBundle, keys: SignedNoteKey[], 
       || key.signatureType.length !== 1 || key.signatureType[0] !== 1)))) {
     throw new C2spTlogVerificationError('stream bundle signer must be Ed25519');
   }
-  const checkpointPublicKeys = new Set(checkpointKeys.map(key => Buffer.from(key.keyBytes).toString('hex')));
-  if (keys.some(key => checkpointPublicKeys.has(Buffer.from(key.keyBytes).toString('hex')))) {
+  const checkpointPublicKeys = new Set(checkpointKeys.map(key => bytesToHex(key.keyBytes)));
+  if (keys.some(key => checkpointPublicKeys.has(bytesToHex(key.keyBytes)))) {
     throw new C2spTlogVerificationError('stream bundle signer must be independent of checkpoint policy keys');
   }
   const candidates = keys.filter(candidate => candidate.keyId !== undefined
-    && bundle.signature.kid === `${candidate.name}+${Buffer.from(candidate.keyId).toString('hex')}`);
+    && bundle.signature.kid === `${candidate.name}+${bytesToHex(candidate.keyId)}`);
   if (candidates.length !== 1 || candidates[0]!.keyBytes.length !== 32) {
     throw new C2spTlogVerificationError('stream bundle signature key is not uniquely trusted');
   }
   const key = candidates[0]!;
   try {
-    const publicKey = createPublicKey({
-      key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), Buffer.from(key.keyBytes)]),
-      format: 'der',
-      type: 'spki',
-    });
-    if (!verifySignature(null, Buffer.from(bundle.signedBytes), publicKey, Buffer.from(bundle.signature.value))) {
+    if (!ed25519.verify(bundle.signature.value, bundle.signedBytes, key.keyBytes, { zip215: false })) {
       throw new C2spTlogVerificationError('invalid stream bundle signature');
     }
   } catch (cause) {
@@ -364,7 +360,7 @@ function strictBase64url(value: unknown, name: string, expectedLength?: number):
   // One anchored character class; matching is linear in the encoded length.
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]*$/.test(value)) throw new C2spTlogParseError(`${name} must be unpadded base64url`);
-  const bytes = new Uint8Array(Buffer.from(value, 'base64url'));
+  const bytes = fromB64url(value);
   if (b64url(bytes) !== value) throw new C2spTlogParseError(`${name} must use canonical base64url`);
   if (expectedLength !== undefined && bytes.length !== expectedLength) throw new C2spTlogParseError(`${name} has invalid decoded length`);
   return bytes;
@@ -386,5 +382,5 @@ function nonNegativeInteger(value: number, name: string): number {
 }
 
 function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
-  return Buffer.from(left).equals(Buffer.from(right));
+  return left.length === right.length && left.every((byte, index) => byte === right[index]);
 }

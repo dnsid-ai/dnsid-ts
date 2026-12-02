@@ -369,6 +369,33 @@ URL of a log's current checkpoint under the C2SP tlog-tiles layout.
 
 ***
 
+<a id="createbrowserc2spresourcefetcher"></a>
+
+### createBrowserC2spResourceFetcher()
+
+```ts
+function createBrowserC2spResourceFetcher(allowedOrigins): C2spBoundedResourceFetcher;
+```
+
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:133](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L133)
+
+Browser HTTPS transport restricted to independently configured log origins.
+The browser validates TLS and handles DNS; this cannot provide the Node
+transport's private-address rejection or connection-time DNS pinning.
+Redirects are rejected and responses have finite deadlines and byte limits.
+
+#### Parameters
+
+##### allowedOrigins
+
+readonly `string`[]
+
+#### Returns
+
+[`C2spBoundedResourceFetcher`](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-interfaces/#c2spboundedresourcefetcher)
+
+***
+
 <a id="createc2sptlogverificationregistry"></a>
 
 ### createC2spTlogVerificationRegistry()
@@ -409,7 +436,7 @@ protection must survive process restarts.
 function createDefaultC2spBoundedResourceFetcher(transport?): C2spBoundedResourceFetcher;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L96)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L98)
 
 Creates the default public-resource fetcher. It uses connection-time SSRF
 checks, rejects redirects, requires HTTP 200, and bounds the decoded body
@@ -471,7 +498,7 @@ Managed verification prefers signed stream bundles with safe raw-scan fallback.
 function createFetchBackedC2spResourceFetcher(fetchImpl, guarantees): C2spBoundedResourceFetcher;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:114](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L114)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:116](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L116)
 
 Adapts trusted deployment fetch infrastructure to the bounded C2SP contract.
 The caller is responsible for truthfully declaring DNS/connection security;
@@ -538,7 +565,7 @@ function enforceCheckpointPolicy(
 ): CheckpointPolicyResult;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:115](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L115)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:117](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L117)
 
 Enforces the local trust policy on a parsed checkpoint: origin and scope
 match, a valid signature from an accepted log key, and a satisfied witness
@@ -694,7 +721,7 @@ function inclusionRoot(
 ): Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/merkle.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/merkle.ts#L26)
+Defined in: [packages/log-c2sp-tlog/src/merkle.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/merkle.ts#L27)
 
 Recomputes the Merkle tree root implied by a leaf hash, its index, the tree
 size, and an RFC 6962 inclusion proof path.
@@ -735,7 +762,7 @@ Error when the index or tree size is out of range.
 function leafHash(entryBytes): Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/merkle.ts:11](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/merkle.ts#L11)
+Defined in: [packages/log-c2sp-tlog/src/merkle.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/merkle.ts#L12)
 
 RFC 6962 leaf hash: SHA-256(0x00 || entry bytes).
 
@@ -759,7 +786,7 @@ RFC 6962 leaf hash: SHA-256(0x00 || entry bytes).
 function merkleRootFromEntries(entries): Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/merkle.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/merkle.ts#L49)
+Defined in: [packages/log-c2sp-tlog/src/merkle.ts:50](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/merkle.ts#L50)
 
 Computes the RFC 6962 Merkle root of an ordered list of entries (empty-tree root for no entries).
 
@@ -783,7 +810,7 @@ Computes the RFC 6962 Merkle root of an ordered list of entries (empty-tree root
 function nodeHash(left, right): Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/merkle.ts:16](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/merkle.ts#L16)
+Defined in: [packages/log-c2sp-tlog/src/merkle.ts:17](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/merkle.ts#L17)
 
 RFC 6962 interior node hash: SHA-256(0x01 || left || right).
 
@@ -811,7 +838,7 @@ RFC 6962 interior node hash: SHA-256(0x01 || left || right).
 function normalizedOriginPolicy(policy, origin): NormalizedOriginPolicy;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L64)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L66)
 
 Resolves and validates the policy for `origin`: parses key strings, checks
 signature types (0x01 for log keys, 0x04 for witness cosignature keys),
@@ -879,7 +906,7 @@ C2spTlogParseError when the entry is oversized, non-canonical, or malformed.
 function parseC2spPolicyFile(text): C2spTlogPolicy;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:140](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L140)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:142](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L142)
 
 Parses a C2SP tlog-policy file (`log`, `witness`, `group`, and exactly one
 `quorum` directive) into a [C2spTlogPolicy](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-interfaces/#c2sptlogpolicy) keyed by log-key origin.
@@ -953,7 +980,7 @@ C2spTlogParseError when the object, a role, or a signature value is invalid.
 function parseC2spStreamBundle(bytes, options): C2spStreamBundle;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:124](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L124)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:125](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L125)
 
 Parses and structurally validates a canonical-JSON stream bundle without
 verifying any signatures, proofs, or freshness: exact member sets, canonical
@@ -1016,7 +1043,7 @@ C2spTlogParseError when any component is missing or non-canonical.
 function parseC2spTlogTrustProfile(bytes): C2spTlogTrustProfile;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L21)
+Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L23)
 
 Parses and validates a `dnsid-c2sp-tlog-trust-profile@v1` JSON document.
 
@@ -1251,7 +1278,7 @@ C2spTlogVerificationError for missing or mismatched expectations or invalid sign
 function parseSignedNoteVerifierKey(text): SignedNoteKey;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:17](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L17)
+Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:19](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L19)
 
 Parses a C2SP signed-note (c2sp.org/signed-note) verifier key in either the
 `name+keyid+base64` vkey form or the whitespace-separated `name [ed25519] base64`
@@ -1415,7 +1442,7 @@ Registers the `c2sp-tlog` method on a protocol [LogRegistry](https://docs.dnsid.
 function requiredC2spResourceFetchGuarantees(): C2spResourceFetchGuarantees;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L85)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L87)
 
 Returns a copy of the capabilities required by the safe standard-resource factory.
 
@@ -1683,9 +1710,9 @@ URL of hash tile `n` at `level` under the C2SP tlog-tiles layout; `width` select
 function validateC2spResourceFetcher(fetcher): void;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:126](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L126)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:151](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L151)
 
-Throws a deterministic error when a fetcher cannot safely read public standard resources.
+Throws a deterministic error when a fetcher lacks its declared network model's guarantees.
 
 #### Parameters
 
@@ -1707,7 +1734,7 @@ Throws a deterministic error when a fetcher cannot safely read public standard r
 function verifiedCosignatureTimestamp(checkpoint, key): number | undefined;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L45)
+Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L47)
 
 Finds a valid C2SP tlog-cosignature (type 0x04) by `key` on the checkpoint
 and returns its witnessed timestamp in epoch seconds.
@@ -1787,7 +1814,7 @@ Returns false rather than throwing on invalid input.
 function verifyC2spStreamBundle(bytes, options): Promise<VerifiedC2spStreamBundle>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:203](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L203)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:204](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L204)
 
 Verifies offline lifecycle evidence for an expected identity and log reference:
 checks the expected agent FQDN and log reference, the producer signature,
@@ -1901,7 +1928,7 @@ C2spTlogVerificationError when policy enforcement or the inclusion proof fails.
 function verifyCheckpointSignature(checkpoint, key): boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L34)
+Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L36)
 
 Returns true when any checkpoint signature matches `key` by name/key ID and verifies over the signed note text.
 
@@ -1935,7 +1962,7 @@ function verifyInclusion(
 ): boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/merkle.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/merkle.ts#L44)
+Defined in: [packages/log-c2sp-tlog/src/merkle.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/merkle.ts#L45)
 
 Checks an RFC 6962 inclusion proof for `entryBytes` at `index` against the expected tree root.
 
@@ -2057,7 +2084,7 @@ function verifyNoteSignature(
 ): boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L60)
+Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L62)
 
 Verifies one signed-note signature over `message` with an Ed25519 key.
 Supports plain log signatures (type 0x01) and timestamped C2SP cosignatures

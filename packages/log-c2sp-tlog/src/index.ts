@@ -51,6 +51,7 @@ export { checkpointPath, tilePath, entryBundlePath, parseEntryBundle, encodeEntr
 export {
   ScanStreamSource,
   createDefaultC2spBoundedResourceFetcher,
+  createBrowserC2spResourceFetcher,
   createFetchBackedC2spResourceFetcher,
   requiredC2spResourceFetchGuarantees,
   validateC2spResourceFetcher,

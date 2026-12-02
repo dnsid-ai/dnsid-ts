@@ -1,4 +1,6 @@
-import { createHash } from 'node:crypto';
+import { bytesToHex } from '@noble/hashes/utils.js';
+import { sha256 } from './merkle.ts';
+import { equalBytes } from './bytes.ts';
 
 import { parseJsonNoDuplicateMembers } from './canonical.ts';
 import { C2spTlogParseError } from './errors.ts';
@@ -74,12 +76,12 @@ export function validateC2spBundleVerifierKeys(
 ): void {
   if (!Array.isArray(keys)) throw new C2spTlogParseError('C2SP tlog bundle verifier keys must be an array');
   keys.forEach(key => validateBundleKey(key, requiredName));
-  const ids = keys.map(key => `${key.name}+${Buffer.from(key.keyId!).toString('hex')}`);
-  const publicKeys = keys.map(key => Buffer.from(key.keyBytes).toString('hex'));
+  const ids = keys.map(key => `${key.name}+${bytesToHex(key.keyId!)}`);
+  const publicKeys = keys.map(key => bytesToHex(key.keyBytes));
   if (new Set(ids).size !== ids.length || new Set(publicKeys).size !== publicKeys.length) {
     throw new C2spTlogParseError('C2SP tlog bundle verifier keys must have distinct public keys and key IDs');
   }
-  const checkpointPublicKeys = new Set(checkpointKeys.map(key => Buffer.from(key.keyBytes).toString('hex')));
+  const checkpointPublicKeys = new Set(checkpointKeys.map(key => bytesToHex(key.keyBytes)));
   if (publicKeys.some(key => checkpointPublicKeys.has(key))) {
     throw new C2spTlogParseError('C2SP tlog bundle signer must be independent of checkpoint policy keys');
   }
@@ -93,8 +95,8 @@ function validateBundleKey(key: SignedNoteKey, requiredName?: string): void {
     || !(key.signatureType instanceof Uint8Array) || key.signatureType.length !== 1 || key.signatureType[0] !== 1) {
     throw new C2spTlogParseError('invalid C2SP tlog trust profile bundle verifier key');
   }
-  const hash = createHash('sha256').update(key.name).update('\n').update(key.signatureType).update(key.keyBytes).digest().subarray(0, 4);
-  if (!hash.equals(Buffer.from(key.keyId))) throw new C2spTlogParseError('invalid C2SP tlog trust profile bundle verifier key hash');
+  const hash = sha256(new TextEncoder().encode(`${key.name}\n`), key.signatureType, key.keyBytes).subarray(0, 4);
+  if (!equalBytes(hash, key.keyId)) throw new C2spTlogParseError('invalid C2SP tlog trust profile bundle verifier key hash');
 }
 
 function exactObject(value: unknown): Record<string, unknown> {

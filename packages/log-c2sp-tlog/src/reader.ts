@@ -1,3 +1,5 @@
+import { concatBytes } from '@noble/hashes/utils.js';
+import { equalBytes, base64 } from './bytes.ts';
 import { withVerificationBudget, waitForVerification, DomainLog, jwkThumbprint, normalizeFQDN, VerificationCode, VerificationError, type C2spIssuanceEvent, type DnsIdJWK, type DnsIdTxtRecord, type KeyProvider, type Log, type LoggedStateEvidence, type LogEvent, type LogReader, type LogRegistry, type LogRef, type LogSignerRole } from '@dnsid-ai/protocol';
 import { parseC2spTlogLr, type ParsedC2spTlogLr } from './lr.ts';
 import { parseC2spEventEntry, signedC2spEventBytes, signedC2spEntryBytes, c2spEventId, type C2spEventContext } from './event-codec.ts';
@@ -254,7 +256,7 @@ export class C2spTlogReader implements LogReader {
     if (!proof) {
       const authenticated = history.authenticatedEntries.find(e => e.index === parsed.entryIndex);
       if (!authenticated) throw new VerificationError('C2SP entry is not in its authenticated lifecycle evidence', { code: VerificationCode.LogError });
-      if (!Buffer.from(authenticated.bytes).equals(Buffer.from(discovered.bytes))) {
+      if (!equalBytes(authenticated.bytes, discovered.bytes)) {
         throw new VerificationError('C2SP entry does not match its authenticated lifecycle evidence', { code: VerificationCode.LogError });
       }
       entry = authenticated;
@@ -289,7 +291,7 @@ export class C2spTlogReader implements LogReader {
   private async verifyOccurrence(entry: { index: number; bytes: Uint8Array }, event: LogEvent, history: VerifiedLifecycleEvent[], entityKey: DnsIdJWK, witnessTime: Date, signal: AbortSignal, migration?: MigrationVerificationResult): Promise<LogEvent> {
     const signed = signedC2spEntryBytes(entry.bytes);
     const position = history.findIndex(item => c2spEventId(signedC2spEntryBytes(item.bytes)) === c2spEventId(signed));
-    if (position < 0 || history[position]!.index > entry.index || !Buffer.from(signedC2spEntryBytes(history[position]!.bytes)).equals(Buffer.from(signed))) {
+    if (position < 0 || history[position]!.index > entry.index || !equalBytes(signedC2spEntryBytes(history[position]!.bytes), signed)) {
       throw new VerificationError('C2SP event is not authorized by its lifecycle history', { code: VerificationCode.LogError });
     }
     await verifyLifecycle([...history.slice(0, position), { ...entry, event, leafHash: leafHash(entry.bytes) }], { ...this.verifierOptions(this.parsed, entityKey, witnessTime), signal, verifyMigration: migration ? async () => migration : undefined });
@@ -333,13 +335,13 @@ export class C2spTlogReader implements LogReader {
       enforceCheckpointPolicy(evidence.checkpoint, this.parsed.origin, this.options.policy, this.parsed.scope, Date.now(), this.allowedClockSkew());
       assertCompleteScan(evidence);
       const prefix = evidence.entries.slice().sort((a, b) => a.index - b.index).slice(0, Number(history.completeThrough));
-      if (prefix.length !== Number(history.completeThrough) || !Buffer.from(merkleRootFromEntries(prefix.map(entry => entry.bytes))).equals(Buffer.from(parseCheckpoint(new TextDecoder().decode(history.checkpoint)).rootHash))) {
+      if (prefix.length !== Number(history.completeThrough) || !equalBytes(merkleRootFromEntries(prefix.map(entry => entry.bytes)), parseCheckpoint(new TextDecoder().decode(history.checkpoint)).rootHash)) {
         throw new C2spTlogVerificationError('MIGRATION cutoff occurrence does not match completeness checkpoint', 'INVALID_MIGRATION');
       }
       occurrence = prefix.find(entry => entry.index === cutoff.entryIndex);
     }
     const last = history.indexedEvents.at(-1);
-    if (!occurrence || !last || !Buffer.from(signedC2spEntryBytes(occurrence.bytes)).equals(Buffer.from(signedC2spEntryBytes(last.bytes)))) {
+    if (!occurrence || !last || !equalBytes(signedC2spEntryBytes(occurrence.bytes), signedC2spEntryBytes(last.bytes))) {
       throw new C2spTlogVerificationError('MIGRATION cutoff is not the final applied logical event', 'INVALID_MIGRATION');
     }
     const event = await parseC2spEventEntry(occurrence.bytes, this.context());
@@ -382,7 +384,7 @@ export class C2spTlogReader implements LogReader {
         }
         if (seen.has(current) || context.depth + 1 + migrations.length > context.limits.maxDepth) throw new C2spTlogVerificationError('MIGRATION cycle or recursion depth exceeded', 'INVALID_MIGRATION');
         context.budget.events += result.priorHistory.length;
-        context.budget.bytes += Buffer.byteLength(JSON.stringify(result));
+        context.budget.bytes += new TextEncoder().encode(JSON.stringify(result)).length;
         enforceMigrationBudget(context);
         return result;
       }
@@ -622,7 +624,7 @@ function enforceMigrationBudget(context: MigrationContext): void {
 
 function checkpointEvidenceBytes(checkpoint: Checkpoint): Uint8Array {
   const signatures = checkpoint.signatures.map(signature => signature.raw
-    || `— ${signature.name} ${Buffer.concat([signature.keyHash ?? new Uint8Array(), signature.signature]).toString('base64')}`);
+    || `— ${signature.name} ${base64(concatBytes(signature.keyHash ?? new Uint8Array(), signature.signature))}`);
   return new TextEncoder().encode(`${checkpoint.signedText}\n${signatures.join('\n')}\n`);
 }
 
@@ -659,7 +661,7 @@ function assertCompleteScan(evidence: StreamEvidence): void {
     if (entries[index]!.index !== index) throw new C2spTlogVerificationError('complete C2SP scan must contain every index exactly once', 'INVALID_EVIDENCE');
   }
   const root = merkleRootFromEntries(entries.map(entry => entry.bytes));
-  if (!Buffer.from(root).equals(Buffer.from(evidence.checkpoint.rootHash))) throw new C2spTlogVerificationError('scanned C2SP entries do not match checkpoint root', 'INVALID_EVIDENCE');
+  if (!equalBytes(root, evidence.checkpoint.rootHash)) throw new C2spTlogVerificationError('scanned C2SP entries do not match checkpoint root', 'INVALID_EVIDENCE');
 }
 
 /**

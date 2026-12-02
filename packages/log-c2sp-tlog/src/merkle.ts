@@ -1,10 +1,11 @@
-import { createHash } from 'node:crypto';
+import { sha256 as hash } from '@noble/hashes/sha2.js';
+import { equalBytes } from './bytes.ts';
 
 /** SHA-256 over the concatenation of the given chunks. */
 export function sha256(...chunks: Uint8Array[]): Uint8Array {
-  const h = createHash('sha256');
+  const h = hash.create();
   for (const c of chunks) h.update(c);
-  return new Uint8Array(h.digest());
+  return h.digest();
 }
 
 /** RFC 6962 leaf hash: SHA-256(0x00 || entry bytes). */
@@ -42,7 +43,7 @@ export function inclusionRoot(leaf: Uint8Array, index: number, treeSize: number,
 
 /** Checks an RFC 6962 inclusion proof for `entryBytes` at `index` against the expected tree root. */
 export function verifyInclusion(entryBytes: Uint8Array, index: number, treeSize: number, rootHash: Uint8Array, proof: Uint8Array[]): boolean {
-  return Buffer.from(inclusionRoot(leafHash(entryBytes), index, treeSize, proof)).equals(Buffer.from(rootHash));
+  return equalBytes(inclusionRoot(leafHash(entryBytes), index, treeSize, proof), rootHash);
 }
 
 /** Computes the RFC 6962 Merkle root of an ordered list of entries (empty-tree root for no entries). */

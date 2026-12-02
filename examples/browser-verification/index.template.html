@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DNSid browser verification</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__APP_HASH__'; style-src 'unsafe-inline'; connect-src https:; base-uri 'none'; form-action 'none'">
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 850px; margin: 3rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: 1rem; }
+    input { box-sizing: border-box; width: 100%; padding: .6rem; font: inherit; }
+    button { margin: 1rem 0; padding: .6rem 1rem; font: inherit; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: #f0f2f5; }
+    [data-state="verified"] { border-left: 5px solid #167342; }
+    [data-state="rejected"] { border-left: 5px solid #b42318; }
+  </style>
+</head>
+<body>
+  <h1>DNSid browser verification</h1>
+  <p>The browser resolves the identity through DoH and verifies the record signature,
+    entity/operational key binding, witnessed log history, current status, and non-revocation.
+    No server returns a verification result.</p>
+  <form>
+    <label for="domain">Agent domain</label>
+    <input id="domain" value="demo.browser.test" required autocomplete="off">
+    <label for="doh">HTTPS DoH endpoint (RFC 8484)</label>
+    <input id="doh" type="url" value="https://registry.browser.test:18444/dns-query" required autocomplete="off">
+    <p>Independently configured log origin: <code id="log-origin"></code>.</p>
+    <button type="submit">Verify in browser</button>
+  </form>
+  <pre id="result" role="status" aria-live="polite" data-state="idle">Ready.</pre>
+  <p>Open Developer Tools → Network to inspect the DNS, JWKS, status, checkpoint, and tile reads.
+    DNSSEC is delegated to the selected resolver. The local zone is not DNSSEC-validated.</p>
+  <script id="config" type="application/json">{"domain":"demo.browser.test","dohUrl":"https://registry.browser.test:18444/dns-query","logOrigin":"https://registry.browser.test","policy":""}</script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

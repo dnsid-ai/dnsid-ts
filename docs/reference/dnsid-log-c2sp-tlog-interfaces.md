@@ -13,7 +13,7 @@ Part of [Transparency log](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlo
 
 ### C2spBoundedResourceFetcher
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L32)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L34)
 
 Fetches one C2SP resource while enforcing the supplied decoded-byte limit
 during the read. Implementations must require HTTP 200, reject redirects,
@@ -34,7 +34,7 @@ fetchBounded(
 ): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:33](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L33)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:35](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L35)
 
 ###### Parameters
 
@@ -62,7 +62,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:33](https://github.com/
 securityGuarantees(): C2spResourceFetchGuarantees;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L34)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L36)
 
 ###### Returns
 
@@ -251,7 +251,7 @@ Defined in: [packages/log-c2sp-tlog/src/event-codec.ts:18](https://github.com/dn
 
 ### C2spMigrationVerificationLimits
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L41)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:43](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L43)
 
 Cumulative bounds for recursive migration verification. Omitted fields use finite defaults.
 
@@ -265,7 +265,7 @@ Cumulative bounds for recursive migration verification. Omitted fields use finit
 optional maxDepth?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:43](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L43)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L45)
 
 Maximum migration hops (default 8).
 
@@ -277,7 +277,7 @@ Maximum migration hops (default 8).
 optional maxHistoryEvents?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L45)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L47)
 
 Maximum stitched lifecycle events, including the destination (default 10,000).
 
@@ -289,7 +289,7 @@ Maximum stitched lifecycle events, including the destination (default 10,000).
 optional maxResponseBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L47)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L49)
 
 Maximum cumulative evidence response bytes (default 8 MiB).
 
@@ -301,7 +301,7 @@ Maximum cumulative evidence response bytes (default 8 MiB).
 
 Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L9)
 
-Security properties required by the standard-resource verification factory.
+Transport security declarations; browser transport uses an HTTPS-origin allowlist instead of DNS pinning.
 
 #### Properties
 
@@ -314,6 +314,18 @@ boundsResponseDuringRead: boolean;
 ```
 
 Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L14)
+
+<a id="browsermanagednetwork"></a>
+
+##### browserManagedNetwork?
+
+```ts
+optional browserManagedNetwork?: boolean;
+```
+
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:16](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L16)
+
+Explicit browser network model: no connection-time DNS pinning; trusted HTTPS origins must be allowlisted.
 
 <a id="connectstovalidatedaddress"></a>
 
@@ -361,7 +373,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:12](https://github.com/
 
 ### C2spResourceFetchOptions
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L18)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L20)
 
 Cancellation and deadline controls for one bounded resource read.
 
@@ -375,7 +387,7 @@ Cancellation and deadline controls for one bounded resource read.
 optional revalidate?: boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L20)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L22)
 
 Bypass caches and revalidate upstream evidence.
 
@@ -387,7 +399,7 @@ Bypass caches and revalidate upstream evidence.
 optional signal?: AbortSignal;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L21)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L23)
 
 <a id="timeoutms"></a>
 
@@ -397,7 +409,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:21](https://github.com/
 timeoutMs: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L23)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L25)
 
 Finite timeout in milliseconds.
 
@@ -551,7 +563,7 @@ Defined in: [packages/log-c2sp-tlog/src/event-codec.ts:22](https://github.com/dn
 
 ### C2spStreamBundle
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L52)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L53)
 
 Parsed `dnsid-c2sp-stream-bundle` (v1): self-contained, offline-verifiable
 evidence for one agent's lifecycle stream — a witnessed checkpoint, the
@@ -568,7 +580,7 @@ producer's signature.
 bytes: Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L65)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L66)
 
 <a id="checkpoint"></a>
 
@@ -578,7 +590,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:65](https://github.com/
 checkpoint: Checkpoint;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L55)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L56)
 
 <a id="checkpointbytes"></a>
 
@@ -588,7 +600,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:55](https://github.com/
 checkpointBytes: Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L56)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L57)
 
 <a id="completenessmode"></a>
 
@@ -598,7 +610,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:56](https://github.com/
 completenessMode: "trusted-index";
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L59)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L60)
 
 <a id="completethroughsize"></a>
 
@@ -608,7 +620,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:59](https://github.com/
 completeThroughSize: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L58)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L59)
 
 <a id="events"></a>
 
@@ -618,7 +630,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:58](https://github.com/
 events: C2spStreamBundleEvent[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L60)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L61)
 
 <a id="expires"></a>
 
@@ -628,7 +640,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:60](https://github.com/
 expires: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L62)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L63)
 
 <a id="fqdn"></a>
 
@@ -638,7 +650,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:62](https://github.com/
 fqdn: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L53)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L54)
 
 <a id="policyhash"></a>
 
@@ -648,7 +660,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:53](https://github.com/
 policyHash: Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L57)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L58)
 
 <a id="reference"></a>
 
@@ -658,7 +670,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:57](https://github.com/
 reference: ParsedC2spTlogLr;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L54)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L55)
 
 <a id="signature"></a>
 
@@ -668,7 +680,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:54](https://github.com/
 signature: C2spStreamBundleSignature;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L63)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L64)
 
 <a id="signedbytes"></a>
 
@@ -678,7 +690,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:63](https://github.com/
 signedBytes: Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L64)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L65)
 
 <a id="state"></a>
 
@@ -688,7 +700,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:64](https://github.com/
 state: C2spStreamBundleState;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L61)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L62)
 
 ***
 
@@ -696,7 +708,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:61](https://github.com/
 
 ### C2spStreamBundleEvent
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L26)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L27)
 
 One bundled lifecycle event: log index, raw entry bytes, and its inclusion proof path.
 
@@ -710,7 +722,7 @@ One bundled lifecycle event: log index, raw entry bytes, and its inclusion proof
 entryBytes: Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L28)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L29)
 
 <a id="index"></a>
 
@@ -720,7 +732,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:28](https://github.com/
 index: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L27)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L28)
 
 <a id="proof"></a>
 
@@ -730,7 +742,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:27](https://github.com/
 proof: Uint8Array<ArrayBufferLike>[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L29)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L30)
 
 ***
 
@@ -738,7 +750,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:29](https://github.com/
 
 ### C2spStreamBundleReaderOptions
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L29)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:31](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L31)
 
 Independently trusted inputs and limits for preferred stream-bundle reads.
 
@@ -752,7 +764,7 @@ Independently trusted inputs and limits for preferred stream-bundle reads.
 bundleKeys: SignedNoteKey[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:31](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L31)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:33](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L33)
 
 <a id="checkpointfreshnessms"></a>
 
@@ -762,7 +774,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:31](https://github.com/dnsid-a
 checkpointFreshnessMs: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:33](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L33)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:35](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L35)
 
 <a id="maxbundlebytes"></a>
 
@@ -772,7 +784,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:33](https://github.com/dnsid-a
 optional maxBundleBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L34)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L36)
 
 <a id="maxbundlelifetimems"></a>
 
@@ -782,7 +794,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:34](https://github.com/dnsid-a
 maxBundleLifetimeMs: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L32)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L34)
 
 <a id="maxevents"></a>
 
@@ -792,7 +804,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:32](https://github.com/dnsid-a
 optional maxEvents?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:35](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L35)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:37](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L37)
 
 <a id="policydocument"></a>
 
@@ -802,7 +814,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:35](https://github.com/dnsid-a
 policyDocument: Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L30)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L32)
 
 <a id="required"></a>
 
@@ -812,7 +824,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:30](https://github.com/dnsid-a
 optional required?: boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:37](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L37)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L39)
 
 Disables raw-scan fallback when the bundle endpoint is unavailable.
 
@@ -822,7 +834,7 @@ Disables raw-scan fallback when the bundle endpoint is unavailable.
 
 ### C2spStreamBundleSignature
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L40)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L41)
 
 Bundle producer's Ed25519 signature over the bundle's signed bytes.
 
@@ -836,7 +848,7 @@ Bundle producer's Ed25519 signature over the bundle's signed bytes.
 alg: "EdDSA";
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L41)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L42)
 
 <a id="kid-1"></a>
 
@@ -846,7 +858,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:41](https://github.com/
 kid: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L42)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:43](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L43)
 
 <a id="value"></a>
 
@@ -856,7 +868,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:42](https://github.com/
 value: Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:43](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L43)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L44)
 
 ***
 
@@ -864,7 +876,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:43](https://github.com/
 
 ### C2spStreamBundleState
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:33](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L33)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L34)
 
 Bundle-asserted lifecycle summary, checked against the verified history.
 
@@ -878,7 +890,7 @@ Bundle-asserted lifecycle summary, checked against the verified history.
 eventCount: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L34)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:35](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L35)
 
 <a id="lasteventtype"></a>
 
@@ -888,7 +900,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:34](https://github.com/
 lastEventType: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:35](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L35)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L36)
 
 <a id="loggedstate"></a>
 
@@ -898,7 +910,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:35](https://github.com/
 loggedState: "UNKNOWN" | "ACTIVE" | "RETIRED" | "REVOKED";
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L36)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:37](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L37)
 
 ***
 
@@ -1062,7 +1074,7 @@ Required for non-genesis events to validate authoritative prior stream state.
 
 ### C2spTlogOriginPolicy
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:16](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L16)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L18)
 
 Local trust configuration for one checkpoint origin. Keys may be parsed or in signed-note verifier-key text form.
 
@@ -1076,7 +1088,7 @@ Local trust configuration for one checkpoint origin. Keys may be parsed or in si
 logKeys: (string | SignedNoteKey)[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L18)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L20)
 
 Accepted log signing keys; each key name must equal the origin.
 
@@ -1088,7 +1100,7 @@ Accepted log signing keys; each key name must equal the origin.
 optional quorum?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L22)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L24)
 
 Flat witness quorum count; superseded by `quorumRule` when both are set.
 
@@ -1100,7 +1112,7 @@ Flat witness quorum count; superseded by `quorumRule` when both are set.
 optional quorumRule?: C2spTlogQuorumRule;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L23)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L25)
 
 <a id="unchained"></a>
 
@@ -1110,7 +1122,7 @@ Defined in: [packages/log-c2sp-tlog/src/policy.ts:23](https://github.com/dnsid-a
 optional unchained?: boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L25)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L27)
 
 ###### Deprecated
 
@@ -1124,7 +1136,7 @@ Ignored: every scope requires a logical predecessor chain.
 optional witnessKeys?: (string | SignedNoteKey)[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L20)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L22)
 
 Witness cosignature keys used by the flat `quorum` count when no `quorumRule` is given.
 
@@ -1134,7 +1146,7 @@ Witness cosignature keys used by the flat `quorum` count when no `quorumRule` is
 
 ### C2spTlogPolicy
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L29)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:31](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L31)
 
 Local C2SP tlog trust policy: per-origin rules, optionally pinned to one lr scope.
 
@@ -1148,7 +1160,7 @@ Local C2SP tlog trust policy: per-origin rules, optionally pinned to one lr scop
 origins: Record<string, C2spTlogOriginPolicy>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:31](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L31)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:33](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L33)
 
 <a id="scope-1"></a>
 
@@ -1158,7 +1170,7 @@ Defined in: [packages/log-c2sp-tlog/src/policy.ts:31](https://github.com/dnsid-a
 optional scope?: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L30)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L32)
 
 ***
 
@@ -1166,7 +1178,7 @@ Defined in: [packages/log-c2sp-tlog/src/policy.ts:30](https://github.com/dnsid-a
 
 ### C2spTlogReaderOptions
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L58)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L60)
 
 Configuration for [C2spTlogReader](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-classes/#c2sptlogreader); only `policy` is required.
 
@@ -1180,7 +1192,7 @@ Configuration for [C2spTlogReader](https://docs.dnsid.ai/reference/ts/dnsid-log-
 optional allowedClockSkew?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L76)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L78)
 
 Accepted timestamp clock skew in milliseconds (default zero).
 
@@ -1192,7 +1204,7 @@ Accepted timestamp clock skew in milliseconds (default zero).
 optional checkpointMaxAge?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L78)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L80)
 
 Maximum checkpoint age in milliseconds; required by `verifyNonRevocation`.
 
@@ -1204,7 +1216,7 @@ Maximum checkpoint age in milliseconds; required by `verifyNonRevocation`.
 optional consistencyProofSource?: C2spConsistencyProofSource;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L91)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L93)
 
 <a id="entitykey-1"></a>
 
@@ -1214,7 +1226,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:91](https://github.com/dnsid-a
 optional entityKey?: DnsIdJWK;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L74)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L76)
 
 Trusted accountable-entity key for lifecycle verification.
 
@@ -1226,7 +1238,7 @@ Trusted accountable-entity key for lifecycle verification.
 optional maxCheckpointBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L80)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L82)
 
 <a id="maxentrybundlebytes-1"></a>
 
@@ -1236,7 +1248,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:80](https://github.com/dnsid-a
 optional maxEntryBundleBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L81)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L83)
 
 <a id="maxtotalentrybytes-1"></a>
 
@@ -1246,7 +1258,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:81](https://github.com/dnsid-a
 optional maxTotalEntryBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L82)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L84)
 
 <a id="maxtreesize-1"></a>
 
@@ -1256,7 +1268,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:82](https://github.com/dnsid-a
 optional maxTreeSize?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L79)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L81)
 
 <a id="migrationlimits"></a>
 
@@ -1266,7 +1278,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:79](https://github.com/dnsid-a
 optional migrationLimits?: C2spMigrationVerificationLimits;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L89)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L91)
 
 <a id="migrationreaderfactory"></a>
 
@@ -1276,7 +1288,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:89](https://github.com/dnsid-a
 optional migrationReaderFactory?: (lr, options?) => LogReader;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L88)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L90)
 
 Resolves predecessor C2SP readers under independently trusted policy. The caller's signal, refresh request, and cumulative migration budget carry across hops.
 
@@ -1315,7 +1327,7 @@ ParseError if lr is malformed (no colon, empty method, or method violates patter
 policy: C2spTlogPolicy;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L62)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L64)
 
 Local trust policy: accepted log keys and witness quorum per origin.
 
@@ -1327,7 +1339,7 @@ Local trust policy: accepted log keys and witness quorum per origin.
 optional proofs?: Record<string, string | TlogProofV1>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L70)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L72)
 
 Optional inclusion proofs by entry index; otherwise readEvent authenticates the entry with the domain's stream bundle or a complete scan.
 
@@ -1339,7 +1351,7 @@ Optional inclusion proofs by entry index; otherwise readEvent authenticates the 
 optional requestTimeoutMs?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L83)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L85)
 
 <a id="resourcefetcher"></a>
 
@@ -1349,7 +1361,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:83](https://github.com/dnsid-a
 optional resourceFetcher?: C2spBoundedResourceFetcher;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L64)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L66)
 
 Bounded resource fetcher for the default [ScanStreamSource](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-classes/#scanstreamsource) and stream-bundle reads.
 
@@ -1361,7 +1373,7 @@ Bounded resource fetcher for the default [ScanStreamSource](https://docs.dnsid.a
 optional revalidate?: boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L60)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L62)
 
 Revalidate required lifecycle resources instead of reusing HTTP cache entries.
 
@@ -1373,7 +1385,7 @@ Revalidate required lifecycle resources instead of reusing HTTP cache entries.
 optional signal?: AbortSignal;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L84)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L86)
 
 <a id="streambundle"></a>
 
@@ -1383,7 +1395,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:84](https://github.com/dnsid-a
 optional streamBundle?: C2spStreamBundleReaderOptions;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L68)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L70)
 
 Preferred verified per-domain bundles. Built-in readers use hash tiles for consistency; raw scans handle bundle availability only.
 
@@ -1395,7 +1407,7 @@ Preferred verified per-domain bundles. Built-in readers use hash tiles for consi
 optional streamSource?: StreamSource;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L66)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L68)
 
 Alternative raw evidence source; defaults to a complete tlog-tiles scan.
 
@@ -1407,7 +1419,7 @@ Alternative raw evidence source; defaults to a complete tlog-tiles scan.
 optional trustedCheckpointStore?: TrustedC2spCheckpointStore;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L90)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L92)
 
 <a id="unchained-1"></a>
 
@@ -1417,7 +1429,7 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:90](https://github.com/dnsid-a
 optional unchained?: boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L72)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L74)
 
 ###### Deprecated
 
@@ -1431,7 +1443,7 @@ Ignored: all scopes require logical predecessor chains.
 optional verifyMigration?: (event, options?) => Promise<MigrationVerificationResult>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L86)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L88)
 
 Custom prior-history verifier; takes precedence over migrationReaderFactory.
 
@@ -1455,7 +1467,7 @@ Custom prior-history verifier; takes precedence over migrationReaderFactory.
 
 ### C2spTlogTrustProfile
 
-Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L12)
+Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L14)
 
 Independently distributed trust for one exact DNSid C2SP log.
 
@@ -1469,7 +1481,7 @@ Independently distributed trust for one exact DNSid C2SP log.
 bundleVerifierKeys: SignedNoteKey[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:17](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L17)
+Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:19](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L19)
 
 <a id="logprefix"></a>
 
@@ -1479,7 +1491,7 @@ Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:17](https://github.com/
 logPrefix: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:15](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L15)
+Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:17](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L17)
 
 <a id="policydocument-1"></a>
 
@@ -1489,7 +1501,7 @@ Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:15](https://github.com/
 policyDocument: Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:16](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L16)
+Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L18)
 
 <a id="scope-2"></a>
 
@@ -1499,7 +1511,7 @@ Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:16](https://github.com/
 scope: C2spTlogScope;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L14)
+Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:16](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L16)
 
 <a id="version"></a>
 
@@ -1509,7 +1521,7 @@ Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:14](https://github.com/
 version: 1;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:13](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L13)
+Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:15](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/trust-profile.ts#L15)
 
 ***
 
@@ -1850,7 +1862,7 @@ Defined in: [packages/log-c2sp-tlog/src/checkpoint.ts:7](https://github.com/dnsi
 
 ### CheckpointPolicyResult
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:50](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L50)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L52)
 
 Outcome of checkpoint policy enforcement.
 
@@ -1864,7 +1876,7 @@ Outcome of checkpoint policy enforcement.
 acceptedWitnessTimestamps: number[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L52)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L54)
 
 Epoch-second timestamps of the accepted witness cosignatures.
 
@@ -1876,7 +1888,7 @@ Epoch-second timestamps of the accepted witness cosignatures.
 optional checkpointWitnessTime?: Date;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/policy.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L54)
+Defined in: [packages/log-c2sp-tlog/src/policy.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/policy.ts#L56)
 
 Earliest accepted witness timestamp; undefined when the quorum rule required no witnesses.
 
@@ -1946,7 +1958,7 @@ Persistence shared by every managed log reader. The default is restart-ephemeral
 
 ### IndexedEntry
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:38](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L38)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L40)
 
 A raw log entry together with its index in the tree.
 
@@ -1960,7 +1972,7 @@ A raw log entry together with its index in the tree.
 bytes: Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:38](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L38)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L40)
 
 <a id="index-1"></a>
 
@@ -1970,7 +1982,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:38](https://github.com/
 index: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:38](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L38)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L40)
 
 ***
 
@@ -2090,7 +2102,7 @@ Defined in: [packages/log-c2sp-tlog/src/checkpoint.ts:5](https://github.com/dnsi
 
 ### ParseC2spStreamBundleOptions
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L69)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L70)
 
 Size limits applied while parsing an untrusted stream bundle.
 
@@ -2108,7 +2120,7 @@ Size limits applied while parsing an untrusted stream bundle.
 maxBundleBytes: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L70)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L71)
 
 <a id="maxevents-1"></a>
 
@@ -2118,7 +2130,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:70](https://github.com/
 maxEvents: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L71)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L72)
 
 ***
 
@@ -2347,7 +2359,7 @@ Defined in: [packages/log-c2sp-tlog/src/writer.ts:57](https://github.com/dnsid-a
 
 ### ScanStreamSourceOptions
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L53)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L55)
 
 Configuration for [ScanStreamSource](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-classes/#scanstreamsource); the byte/size limits bound untrusted responses.
 
@@ -2361,7 +2373,7 @@ Configuration for [ScanStreamSource](https://docs.dnsid.ai/reference/ts/dnsid-lo
 authenticateCheckpoint: (checkpoint) => void | Promise<void>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L56)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L58)
 
 Called with the parsed checkpoint before any entries are fetched; throw to reject it.
 
@@ -2383,7 +2395,7 @@ Called with the parsed checkpoint before any entries are fetched; throw to rejec
 optional maxCheckpointBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L58)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L60)
 
 <a id="maxentrybundlebytes-2"></a>
 
@@ -2393,7 +2405,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:58](https://github.com/
 optional maxEntryBundleBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L59)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L61)
 
 <a id="maxtotalentrybytes-2"></a>
 
@@ -2403,7 +2415,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:59](https://github.com/
 optional maxTotalEntryBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L60)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L62)
 
 <a id="maxtreesize-2"></a>
 
@@ -2413,7 +2425,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:60](https://github.com/
 optional maxTreeSize?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L57)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L59)
 
 <a id="requesttimeoutms-2"></a>
 
@@ -2423,7 +2435,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:57](https://github.com/
 optional requestTimeoutMs?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L62)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L64)
 
 Finite deadline for each resource read (default 10 seconds).
 
@@ -2435,7 +2447,7 @@ Finite deadline for each resource read (default 10 seconds).
 optional revalidate?: boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L54)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L56)
 
 <a id="signal-4"></a>
 
@@ -2445,7 +2457,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:54](https://github.com/
 optional signal?: AbortSignal;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L64)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L66)
 
 Cancels current and subsequent resource reads.
 
@@ -2455,7 +2467,7 @@ Cancels current and subsequent resource reads.
 
 ### SignedNoteKey
 
-Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L7)
+Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L9)
 
 Trusted C2SP signed-note verifier key: Ed25519 public key with optional 4-byte key ID and signature-type byte.
 
@@ -2469,7 +2481,7 @@ Trusted C2SP signed-note verifier key: Ed25519 public key with optional 4-byte k
 keyBytes: Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L7)
+Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L9)
 
 <a id="keyid"></a>
 
@@ -2479,7 +2491,7 @@ Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:7](https://github.com/dns
 optional keyId?: Uint8Array<ArrayBufferLike>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L7)
+Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L9)
 
 <a id="kind"></a>
 
@@ -2489,7 +2501,7 @@ Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:7](https://github.com/dns
 kind: "ed25519";
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L7)
+Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L9)
 
 <a id="name-8"></a>
 
@@ -2499,7 +2511,7 @@ Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:7](https://github.com/dns
 name: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L7)
+Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L9)
 
 <a id="signaturetype"></a>
 
@@ -2509,7 +2521,7 @@ Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:7](https://github.com/dns
 optional signatureType?: Uint8Array<ArrayBufferLike>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L7)
+Defined in: [packages/log-c2sp-tlog/src/signed-note.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/signed-note.ts#L9)
 
 ***
 
@@ -2623,7 +2635,7 @@ Allow overwriting an existing signature for the same role.
 
 ### StreamEvidence
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L40)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L42)
 
 Log evidence loaded from a source: the checkpoint, entries, and whether every entry up to the tree size is present.
 
@@ -2637,7 +2649,7 @@ Log evidence loaded from a source: the checkpoint, entries, and whether every en
 checkpoint: Checkpoint;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L40)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L42)
 
 <a id="complete"></a>
 
@@ -2647,7 +2659,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/
 complete: boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L40)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L42)
 
 <a id="entries"></a>
 
@@ -2657,7 +2669,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/
 entries: IndexedEntry[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L40)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L42)
 
 ***
 
@@ -2665,7 +2677,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:40](https://github.com/
 
 ### StreamSource
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:43](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L43)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L45)
 
 Supplies checkpoint-plus-entries evidence for a log prefix.
 
@@ -2683,7 +2695,7 @@ optional discoverEntry(
 ): Promise<IndexedEntry>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L49)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L51)
 
 Optionally reads one raw entry without a complete scan. The entry is not authenticated;
 readers use it only to select the evidence that authenticates it.
@@ -2720,7 +2732,7 @@ readers use it only to select the evidence that authenticates it.
 load(prefix, options?): Promise<StreamEvidence>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L44)
+Defined in: [packages/log-c2sp-tlog/src/stream-source.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-source.ts#L46)
 
 ###### Parameters
 
@@ -3144,7 +3156,7 @@ Returns the currently trusted checkpoint for `origin`, if any.
 
 ### VerifiedC2spStreamBundle
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:105](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L105)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L106)
 
 Result of successful stream bundle verification.
 
@@ -3158,7 +3170,7 @@ Result of successful stream bundle verification.
 activeOperationalKeyThumbprint: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:113](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L113)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:114](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L114)
 
 Thumbprint of the agent's operational key after the last verified event.
 
@@ -3170,7 +3182,7 @@ Thumbprint of the agent's operational key after the last verified event.
 bundle: C2spStreamBundle;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L106)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:107](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L107)
 
 <a id="checkpointwitnesstime-1"></a>
 
@@ -3180,7 +3192,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:106](https://github.com
 checkpointWitnessTime: Date;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:114](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L114)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:115](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L115)
 
 <a id="events-1"></a>
 
@@ -3190,7 +3202,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:114](https://github.com
 events: VerifiedLifecycleEvent[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:107](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L107)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L108)
 
 <a id="historyreferences"></a>
 
@@ -3200,7 +3212,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:107](https://github.com
 optional historyReferences?: string[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:111](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L111)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L112)
 
 Verified log reference aligned with each stitched lifecycle event, when prior migration boundaries were supplied.
 
@@ -3212,7 +3224,7 @@ Verified log reference aligned with each stitched lifecycle event, when prior mi
 lifecycle: LogEvent[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:109](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L109)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L110)
 
 The verified lifecycle events in log order.
 
@@ -3274,7 +3286,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-verifier.ts:11](https://github.co
 
 ### VerifyC2spStreamBundleOptions
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L75)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L76)
 
 Trusted inputs and freshness limits for verifying a stream bundle.
 
@@ -3292,7 +3304,7 @@ Trusted inputs and freshness limits for verifying a stream bundle.
 bundleKeys: SignedNoteKey[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L83)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L84)
 
 Trusted bundle-producer keys (with key IDs) accepted for the bundle signature.
 
@@ -3304,7 +3316,7 @@ Trusted bundle-producer keys (with key IDs) accepted for the bundle signature.
 checkpointFreshnessMs: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L89)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L90)
 
 Maximum accepted checkpoint age relative to now.
 
@@ -3316,7 +3328,7 @@ Maximum accepted checkpoint age relative to now.
 optional consistencyProofSource?: C2spConsistencyProofSource;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L96)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:97](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L97)
 
 <a id="entitykey-5"></a>
 
@@ -3326,7 +3338,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:96](https://github.com/
 entityKey: DnsIdJWK;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L85)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L86)
 
 Trusted accountable-entity key for the identity record.
 
@@ -3338,7 +3350,7 @@ Trusted accountable-entity key for the identity record.
 expectedFqdn: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L77)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L78)
 
 DNS name of the agent the bundle must describe.
 
@@ -3350,7 +3362,7 @@ DNS name of the agent the bundle must describe.
 expectedLogReference: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L79)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L80)
 
 Canonical bound c2sp-tlog lr the bundle must reference.
 
@@ -3362,7 +3374,7 @@ Canonical bound c2sp-tlog lr the bundle must reference.
 maxBundleBytes: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L70)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L71)
 
 ###### Inherited from
 
@@ -3376,7 +3388,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:70](https://github.com/
 maxBundleLifetimeMs: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L87)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L88)
 
 Maximum allowed distance between checkpoint witness time and bundle expiry.
 
@@ -3388,7 +3400,7 @@ Maximum allowed distance between checkpoint witness time and bundle expiry.
 optional maxClockSkewMs?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L92)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L93)
 
 <a id="maxevents-2"></a>
 
@@ -3398,7 +3410,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:92](https://github.com/
 maxEvents: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L71)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L72)
 
 ###### Inherited from
 
@@ -3412,7 +3424,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:71](https://github.com/
 optional maxTreeSize?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L91)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L92)
 
 Maximum accepted checkpoint tree size (default 1,000,000).
 
@@ -3424,7 +3436,7 @@ Maximum accepted checkpoint tree size (default 1,000,000).
 optional nowMs?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L93)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L94)
 
 <a id="policybytes"></a>
 
@@ -3434,7 +3446,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:93](https://github.com/
 policyBytes: Uint8Array;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L81)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L82)
 
 Local C2SP policy file bytes; their hash must match the bundle's `policy_hash`.
 
@@ -3476,7 +3488,7 @@ Overall invocation budget, including all discovery and evidence. Default: 30 sec
 trustedCheckpointStore: TrustedC2spCheckpointStore;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L95)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L96)
 
 <a id="verifymigration-2"></a>
 
@@ -3486,7 +3498,7 @@ Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:95](https://github.com/
 optional verifyMigration?: (event, options?) => Promise<MigrationVerificationResult>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L94)
+Defined in: [packages/log-c2sp-tlog/src/stream-bundle.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-bundle.ts#L95)
 
 ###### Parameters
 

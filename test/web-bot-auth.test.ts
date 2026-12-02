@@ -160,7 +160,7 @@ describe('WebBotAuthProfile verification', () => {
     if (outcome === 'unchanged') s.resolver.refreshDomain.mockResolvedValue(stale);
     if (['revoked', 'denied', 'offline'].includes(outcome)) s.resolver.refreshDomain.mockRejectedValue(new VerificationError(outcome, { code: VerificationCode.StatusUnavailable, transient: outcome === 'offline' }));
     if (outcome === 'expired' || outcome === 'ku') s.resolver.refreshDomain.mockImplementation(async () => {
-      if (outcome === 'expired') s.evidence.tlsCert.notAfter = new Date(0);
+      if (outcome === 'expired') s.evidence.tlsCert!.notAfter = new Date(0);
       else s.evidence.record.ku = `https://${domain}/.well-known/http-message-signatures-directory?live=1#keys`;
       return s.evidence;
     });
@@ -400,7 +400,7 @@ describe('WebBotAuthProfile verification', () => {
   });
 
   it('rechecks evidence freshness after discovery and nonce storage', async () => {
-    const s = await setup({ ...policy, consumeNonce: async () => { s.evidence.tlsCert.notAfter = new Date(0); return true; } });
+    const s = await setup({ ...policy, consumeNonce: async () => { s.evidence.tlsCert!.notAfter = new Date(0); return true; } });
     await expect(s.verify()).rejects.toThrow('evidence expired');
   });
 
@@ -509,7 +509,7 @@ describe('WebBotAuthProfile verification', () => {
   it('rejects directory evidence that expires while DNSid verification is running', async () => {
     const s = await setup();
     const expiry = new Date(Date.now() + 60_000);
-    s.evidence.tlsCert.notAfter = expiry;
+    s.evidence.tlsCert!.notAfter = expiry;
     s.resolver.verifyDomain.mockImplementation(async () => {
       vi.spyOn(Date, 'now').mockReturnValue(expiry.getTime() + 600_000);
       return s.evidence;
@@ -569,8 +569,8 @@ describe('WebBotAuthProfile verification', () => {
 
   it.each(['runtime certificate', 'entity certificate', 'key age', 'positive DNS TTL'])('rejects expired %s after replay storage, including zero-TTL evidence', async kind => {
     const s = await setup({ ...policy, consumeNonce: async () => {
-      if (kind === 'runtime certificate') s.evidence.tlsCert.notAfter = new Date(0);
-      if (kind === 'entity certificate') s.evidence.recordSigningTlsCert.notAfter = new Date(0);
+      if (kind === 'runtime certificate') s.evidence.tlsCert!.notAfter = new Date(0);
+      if (kind === 'entity certificate') s.evidence.recordSigningTlsCert!.notAfter = new Date(0);
       if (kind === 'key age') s.evidence.record.ka = '24h';
       if (kind === 'positive DNS TTL') s.evidence.dnsExpiresAt.setTime(0);
       return true;

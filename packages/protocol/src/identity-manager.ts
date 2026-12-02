@@ -21,7 +21,7 @@ interface SharedVerification {
 
 interface IdentityEvidence {
   jwks: JWKS;
-  tlsCert: TLSCertificate;
+  tlsCert: TLSCertificate | null;
   signingKeyThumbprint: string;
   logReader: LogReader;
   keyBoundAt: Date;
@@ -53,7 +53,8 @@ import {
 
 export interface FetchResult {
   data: unknown;
-  tlsCert: TLSCertificate;
+  /** null means HTTPS was validated by the browser, which cannot expose certificates. Disables identity caching. */
+  tlsCert: TLSCertificate | null;
 }
 
 export interface OperationalKeyRotationOptions {
@@ -865,7 +866,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
     }
 
     let recordSigningJwks: JWKS;
-    let recordSigningTlsCert: TLSCertificate;
+    let recordSigningTlsCert: TLSCertificate | null;
     try {
       const result = await this.fetchProtocolJson(record.signatureVerificationKeyURI(), {
         signal, revalidate,
@@ -960,7 +961,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
     domain: string,
     record: DnsIdTxtRecord,
     recordSigningJwks: JWKS,
-    recordSigningTlsCert: TLSCertificate,
+    recordSigningTlsCert: TLSCertificate | null,
     signingKey: DnsIdJWK,
     signal: AbortSignal,
     revalidate: boolean,

@@ -1,0 +1,176 @@
+# Browser-only DNSid verification
+
+Verify a real local identity with the TypeScript SDK in Chrome. The browser
+resolves `_dnsid` through RFC 8484 DoH and verifies the identity record signature,
+entity/operational key separation, bilateral ISSUANCE, operational continuity,
+current status, and witnessed log non-revocation.
+
+Open the generated `dist/index.html` directly from disk. It contains the SDK,
+application script, and pinned public log configuration; it needs no page server
+or adjacent JavaScript/configuration files. `index.template.html` is build input,
+not the runnable page.
+
+The servers provide DNS and identity evidence. They do not run SDK verification
+or return a verification decision. The browser bundle contains no Node transport,
+Node built-ins, or `Buffer` polyfill. No signing keys enter the browser.
+
+## Requirements
+
+- The repository's supported Node.js version and `npm install` at the repo root.
+- Docker with Compose, and a current `dnsid` CLI with `local` and `log issue` commands.
+- Google Chrome for the isolated launcher and automated smoke check.
+- Free loopback ports: `443` for local identity HTTPS, `17755` for the registry,
+  `17753` for DNS, and `18444` for the DoH endpoint.
+
+Use port 443 for identity HTTPS. The local server currently publishes `ek` and
+`ku` URLs without a port even when its proxy uses a nonstandard port.
+
+## Run
+
+From the repository root:
+
+```sh
+npm install
+npm run setup -w @dnsid-ai/example-browser-verification
+npm run smoke -w @dnsid-ai/example-browser-verification
+```
+
+Setup creates a separate `dnsid local` environment under this example's ignored
+`.local/` directory. It registers `demo.browser.test` and countersigns its
+ISSUANCE with the CLI. It also:
+
+- Adds read-only CORS grants for the file page to the generated local Caddy
+  configuration, including the separate entity-key host.
+- Pins the local log policy into `.local/browser-config.json`, then embeds it in
+  the HTML before the browser reads any identity record.
+- Starts a CoreDNS 1.12.0 DoH listener forwarding to the local authoritative DNS
+  server. Caddy terminates HTTPS at `/dns-query`; the internal Docker hop is HTTP.
+- Builds the self-contained `dist/index.html`. Port 18444 serves only DoH.
+
+The smoke command opens a temporary headless Chrome profile. It maps the local
+hostnames to loopback and permits certificate exceptions only for the public-key
+fingerprints of the generated local leaf certificates. It does not change the
+system hosts file or CA trust store, and it does not disable certificate checks
+for other certificates.
+
+The check performs real browser network requests and verifies that:
+
+1. The HTML opens with `file://`, without fetching application scripts or configuration.
+2. The identity and non-revocation checks succeed with `ACTIVE` status.
+3. The page has no Node `Buffer` or `process` globals and makes no API verification calls.
+4. A modified DNS record signature fails with `SignatureInvalid`.
+5. A modified log entry fails with `LogError`.
+
+For the negative checks, Playwright modifies evidence captured from the successful
+browser run. Playwright does not supply a verification result.
+
+To see Chrome during the check:
+
+```sh
+HEADED=1 npm run smoke -w @dnsid-ai/example-browser-verification
+```
+
+## Open without changing hosts or certificate trust
+
+```sh
+npm run open -w @dnsid-ai/example-browser-verification
+```
+
+This opens the local HTML in a separate temporary Chrome profile and keeps the
+window open. Click **Verify in browser**. Close the window to exit. Like the smoke
+check, the launcher maps `*.browser.test` to loopback only in that Chrome session
+and permits certificate exceptions only for the generated local leaf public keys.
+It changes neither your hosts file nor your system certificate trust. It uses no
+page server and does not modify evidence or run verification for you. Keep the
+local evidence services running. Use this temporary profile only for the demo.
+
+## Use your existing browser profile (optional)
+
+Map these hostnames to `127.0.0.1` through your system's hosts file or local DNS:
+
+```text
+127.0.0.1 registry.browser.test demo.browser.test dnsid.browser.test
+```
+
+Trust `.local/certs/root-ca.pem` in the browser for the evidence services. The CA
+is a disposable development CA; remove its trust when finished. Do not import or
+share `root-ca-key.pem`.
+
+Open `examples/browser-verification/dist/index.html` directly in Chrome. On macOS,
+from the repository root:
+
+```sh
+open -a "Google Chrome" examples/browser-verification/dist/index.html
+```
+
+The script and configuration are inline. Rebuild after source changes with
+`npm run build -w @dnsid-ai/example-browser-verification`; rerun setup after
+replacing the local fixture so the embedded trust policy matches it. A build
+without setup leaves verification disabled because it has no trusted log policy.
+
+Click **Verify in browser**. Developer Tools shows direct DoH, JWKS, status,
+checkpoint, and tile requests. The log verifier scans the small local log and
+verifies its completeness against a witnessed checkpoint. It does not depend on
+a server-provided stream bundle.
+
+## Stop
+
+```sh
+npm run down -w @dnsid-ai/example-browser-verification
+```
+
+This stops both sets of containers and preserves the isolated state. Run setup
+again to restart. Local agent changes can regenerate the Caddyfile and remove the
+example's CORS grants; rerun setup after those changes. Keep the services on
+loopback. The local registry has development authentication, not production
+access control.
+
+File pages send `Origin: null`. The disposable local proxies grant anonymous
+read access to that origin for the evidence endpoints, including DoH. Other
+opaque origins, such as sandboxed iframes, can also send `Origin: null`; do not
+copy this CORS policy to production. Requests omit credentials. The generated
+HTML uses a CSP hash for its inline application script.
+
+## Browser transport and trust
+
+`src/doh.ts` sends standard DNS wire messages over HTTPS, preserves TXT chunks and
+remaining TTLs, and checks response IDs, questions, bounds, and CNAME chains. A
+trusted resolver's AD bit maps to `VALID`; without it the result is `UNKNOWN`.
+SERVFAIL rejects the lookup. This is reliance on the resolver's DNSSEC validation,
+not independent validation of a DNSSEC chain in JavaScript. The local unsigned
+zone reports `UNKNOWN`, accepted by the SDK's default `auto` policy.
+
+`src/fetch.ts` requires HTTPS, enforces the JWKS host constraints and response-size
+limits, rejects redirects, omits credentials, and applies a request deadline.
+The browser validates HTTPS but cannot expose certificate expiry or SANs. Its
+fetcher therefore returns `tlsCert: null`, which disables SDK identity caching;
+it does not invent certificate metadata. DNS TTL and key-age checks remain active.
+The `tlsCert` fields in verification results can now be null. Records requiring
+`fl=mtls` still need an actual peer certificate and cannot be verified with this
+ordinary browser transport.
+
+The log resource fetcher accepts only explicitly configured HTTPS origins. It
+uses browser-managed DNS and TLS, not the Node transport's private-address checks
+or connection-time DNS pinning. CORS grants access to a response; it does not make
+that response trustworthy. The SDK still checks signatures, proofs, continuity,
+and checkpoint freshness. This demo accepts checkpoints at most ten minutes old.
+The in-memory checkpoint store protects against rollback only within the current
+verification session; the demo creates a new verifier for each click.
+
+The page's trusted log policy and origin stay pinned to this local fixture.
+Changing the domain input does not add trust in another log.
+
+## Use a public resolver later
+
+The DoH endpoint input accepts a public CORS-enabled RFC 8484 endpoint without
+changing the resolver adapter. A public resolver cannot resolve these private
+`.test` records. To use a public identity, also configure an independently trusted
+log policy and origin, and make the identity's JWKS, status, and log endpoints
+CORS-accessible. Changing the resolver alone does not add trust in a log.
+
+Explicit DoH queries do not configure the browser's DNS for HTTPS connections.
+Local hostname mapping and CA trust are separate requirements for this fixture;
+public endpoints normally use the browser's existing DNS and public CA trust.
+
+This example does not establish DNSSEC validation, durable rollback protection,
+public-service CORS compatibility, or behavior in browsers other than Chrome.

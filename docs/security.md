@@ -92,6 +92,10 @@ The TypeScript SDK is pre-1.0. Package versions are synchronized across this mon
 
 The protocol verifier is runtime-neutral. It only performs network I/O when a caller injects a `JsonFetcher`; the Node helpers wire that to `@dnsid-ai/transport`.
 
+Browser JSON fetchers can return `tlsCert: null` after browser-validated HTTPS because browser APIs do not expose the certificate. Such results are not reusable through the SDK identity cache. The SDK does not synthesize SANs or certificate expiry, and `fl=mtls` still requires a caller-supplied peer certificate. Consumers must handle null certificate fields in verification results.
+
+`createBrowserC2spResourceFetcher` accepts an independently configured HTTPS-origin allowlist and declares browser-managed networking. It bounds reads, requires HTTP 200, omits credentials, rejects redirects, and enforces request deadlines. It cannot perform the Node transport's private-address rejection or connection-time DNS pinning. Do not use this browser network model as a substitute for the default transport's SSRF protections on a server. Browser callers also need CORS access to identity and log resources.
+
 Node `fetchJson()` behavior:
 
 - HTTPS only; plain HTTP URLs are rejected.
