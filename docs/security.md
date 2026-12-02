@@ -145,7 +145,7 @@ const verifier = createIdentityVerifier({}, {
 });
 ```
 
-Endpoints that did not qualify on that date: Quad9 and Mullvad require HTTP/2, which Node's `fetch` does not use; AdGuard, OpenDNS, and Wikimedia DNS send no CORS header, so browsers cannot read their answers; filtering endpoints can turn an agent's `_dnsid` lookup into NXDOMAIN. Providers change these properties, so recheck an endpoint before relying on it. A resolver that returns no AD bit gives `UNKNOWN`, which fails `dnssecMode: required`.
+Endpoints that did not qualify on that date: Quad9 and Mullvad require HTTP/2, which Node's `fetch` does not use; AdGuard, OpenDNS, and Wikimedia DNS send no CORS header, so browsers cannot read their answers; filtering endpoints can turn an agent's `_dnsid` lookup into NXDOMAIN. Providers change these properties, so recheck an endpoint before relying on it: `npm run build && node scripts/check-doh-endpoints.mjs [endpoint ...]` tests HTTP/1.1 from Node, `VALID` on a signed name, rejection of broken DNSSEC, and the CORS header with the SDK's resolver ([script](https://github.com/dnsid-ai/dnsid-ts/blob/main/scripts/check-doh-endpoints.mjs)). Filtering and EDNS Client Subnet come from provider documentation and are not tested. A resolver that returns no AD bit gives `UNKNOWN`, which fails `dnssecMode: required`.
 
 ### Concurrency, async model, and lifecycle
 

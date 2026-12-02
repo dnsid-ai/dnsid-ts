@@ -61,7 +61,7 @@ origin allowlist from an unverified identity record. The endpoints must permit
 CORS reads: the transport sends only CORS-safelisted request headers, so log
 servers need `Access-Control-Allow-Origin` on GET responses but no preflight
 handling. Revalidation uses the Fetch `no-store` cache mode, which makes the
-browser send `Cache-Control: no-cache` itself. See the [browser-verification example](../_media/README.md).
+browser send `Cache-Control: no-cache` itself. See the [browser-verification example](https://github.com/dnsid-ai/dnsid-ts/blob/main/examples/browser-verification/README.md).
 
 ```ts
 import { createC2spTlogVerificationRegistry } from '@dnsid-ai/log-c2sp-tlog';

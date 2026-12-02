@@ -360,7 +360,9 @@ function strictBase64url(value: unknown, name: string, expectedLength?: number):
   // One anchored character class; matching is linear in the encoded length.
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]*$/.test(value)) throw new C2spTlogParseError(`${name} must be unpadded base64url`);
-  const bytes = fromB64url(value);
+  let bytes: Uint8Array;
+  // atob rejects a length of 4n+1; report it as the same parse error as other malformed input.
+  try { bytes = fromB64url(value); } catch { throw new C2spTlogParseError(`${name} must use canonical base64url`); }
   if (b64url(bytes) !== value) throw new C2spTlogParseError(`${name} must use canonical base64url`);
   if (expectedLength !== undefined && bytes.length !== expectedLength) throw new C2spTlogParseError(`${name} has invalid decoded length`);
   return bytes;

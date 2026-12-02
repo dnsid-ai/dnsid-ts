@@ -9,6 +9,8 @@ export default defineConfig({
       '@dnsid-ai/jose': new URL('./packages/jose/src/index.ts', import.meta.url).pathname,
       '@dnsid-ai/oidc': new URL('./packages/oidc/src/index.ts', import.meta.url).pathname,
       '@dnsid-ai/transport': new URL('./packages/transport/src/index.ts', import.meta.url).pathname,
+      // log-c2sp-tlog's package.json `imports` entry for the Node transport; maps to source like the line above.
+      '#dnsid-c2sp-transport': new URL('./packages/transport/src/index.ts', import.meta.url).pathname,
       '@dnsid-ai/registry': new URL('./packages/registry/src/index.ts', import.meta.url).pathname,
       '@dnsid-ai/web-bot-auth': new URL('./packages/web-bot-auth/src/index.ts', import.meta.url).pathname,
       '@dnsid-ai/log-c2sp-tlog/writer': new URL('./packages/log-c2sp-tlog/src/writer.ts', import.meta.url).pathname,
