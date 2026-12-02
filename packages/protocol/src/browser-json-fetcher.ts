@@ -17,7 +17,8 @@ const REQUEST_TIMEOUT_MS = 10_000;
  *
  * It has none of the Node transport's private-address checks, so it throws in server runtimes
  * unless `serverRuntime: 'no-private-network'` asserts that the platform's fetch cannot reach
- * private networks (for example Cloudflare Workers).
+ * private networks (for example Cloudflare Workers). Workers need `compatibility_date` 2024-11-11
+ * or later, which accepts the `cache` request option.
  */
 export function createBrowserJsonFetcher(options: { serverRuntime?: 'no-private-network' } = {}): JsonFetcher {
   if (options.serverRuntime !== 'no-private-network'
@@ -71,6 +72,8 @@ export function createBrowserJsonFetcher(options: { serverRuntime?: 'no-private-
 
 /** Same rule as the Node transport: canonical names, label boundary, IP literals by exact match. */
 function hostAllowed(host: string, allowedHost: string, domainBoundary = false): boolean {
+  // Bounded quantifiers on a URL-parsed hostname; matching is linear.
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos
   if (host.startsWith('[') || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return host === allowedHost;
   if (host.endsWith('.') !== allowedHost.endsWith('.')) return false;
   try {

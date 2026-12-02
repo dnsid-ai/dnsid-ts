@@ -21,7 +21,8 @@ const remainingTtl = (ttl: number) => ttl <= 0x7fffffff ? ttl : 0;
  * validation), and it observes every name looked up. Lookups reject redirects, omit
  * credentials, bypass HTTP caches, bound responses, and have a 10-second deadline.
  * CNAME chains follow the Node wire resolver: at most 8 hops, re-querying a target
- * the answer does not cover, with the smallest TTL in the chain.
+ * the answer does not cover, with the smallest TTL in the chain. On Cloudflare Workers it needs
+ * `compatibility_date` 2024-11-11 or later, which accepts the `cache` request option.
  *
  * There is no default endpoint. For suggested public endpoints, see "Choosing a DoH endpoint"
  * in docs/security.md, for example `createDohResolver('https://cloudflare-dns.com/dns-query')`.
@@ -81,7 +82,8 @@ async function query(base: URL, name: string, signal: AbortSignal): Promise<Repl
   const url = new URL(base);
   url.searchParams.set('dns', toBase64Url(message));
   const response = await fetch(url, {
-    signal, redirect: 'error', credentials: 'omit', cache: 'no-store',
+    // 'manual', not 'error': Cloudflare Workers reject 'error'. A redirect then fails the 200 check below.
+    signal, redirect: 'manual', credentials: 'omit', cache: 'no-store',
     headers: { Accept: 'application/dns-message' },
   });
   if (response.status !== 200) {

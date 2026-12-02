@@ -17,7 +17,7 @@ const reply = (query: packet.Packet, answers: packet.Answer[] = [], flags = 0) =
 
 function stubDoh(...replies: Reply[]) {
   const fetch = vi.fn(async (url: URL, init: RequestInit) => {
-    expect(init).toMatchObject({ redirect: 'error', credentials: 'omit', cache: 'no-store' });
+    expect(init).toMatchObject({ redirect: 'manual', credentials: 'omit', cache: 'no-store' });
     const query = packet.decode(Buffer.from(url.searchParams.get('dns')!, 'base64url'));
     const body = replies.shift()!(query);
     return body instanceof Response ? body : new Response(new Uint8Array(body));
@@ -77,10 +77,11 @@ describe('createDohResolver', () => {
   });
 
   it('rejects SERVFAIL, HTTP errors, and oversized responses', async () => {
-    stubDoh(q => reply(q, [], 2), () => new Response('no', { status: 503 }), () => new Uint8Array(70_000));
+    stubDoh(q => reply(q, [], 2), () => new Response('no', { status: 503 }), () => new Response(null, { status: 302 }), () => new Uint8Array(70_000));
     const resolver = createDohResolver(endpoint);
     await expect(resolver.fetchTXT(name)).rejects.toThrow('RCODE 2');
     await expect(resolver.fetchTXT(name)).rejects.toThrow('HTTP 503');
+    await expect(resolver.fetchTXT(name)).rejects.toThrow('HTTP 302');
     await expect(resolver.fetchTXT(name)).rejects.toThrow('exceeds');
   });
 

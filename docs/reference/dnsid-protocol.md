@@ -738,7 +738,7 @@ Replace with the spec's canonicalization/test vectors once they land.
 function createBrowserJsonFetcher(options?): JsonFetcher;
 ```
 
-Defined in: [packages/protocol/src/browser-json-fetcher.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/browser-json-fetcher.ts#L22)
+Defined in: [packages/protocol/src/browser-json-fetcher.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/browser-json-fetcher.ts#L23)
 
 `fetchJson` for browsers: protocol JSON (JWKS, entity keys, status) over browser-validated HTTPS.
 
@@ -750,7 +750,8 @@ peer certificate, so results carry `tlsCert: null`: create the verifier with
 
 It has none of the Node transport's private-address checks, so it throws in server runtimes
 unless `serverRuntime: 'no-private-network'` asserts that the platform's fetch cannot reach
-private networks (for example Cloudflare Workers).
+private networks (for example Cloudflare Workers). Workers need `compatibility_date` 2024-11-11
+or later, which accepts the `cache` request option.
 
 #### Parameters
 
@@ -774,7 +775,7 @@ private networks (for example Cloudflare Workers).
 function createDohResolver(endpoint): DNSResolver;
 ```
 
-Defined in: [packages/protocol/src/doh-resolver.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/doh-resolver.ts#L29)
+Defined in: [packages/protocol/src/doh-resolver.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/doh-resolver.ts#L30)
 
 RFC 8484 DNS-over-HTTPS TXT resolver using the runtime's `fetch` (browsers, Node, workers).
 
@@ -782,7 +783,8 @@ The endpoint is trusted: its AD bit maps to DNSSEC `VALID` (there is no local DN
 validation), and it observes every name looked up. Lookups reject redirects, omit
 credentials, bypass HTTP caches, bound responses, and have a 10-second deadline.
 CNAME chains follow the Node wire resolver: at most 8 hops, re-querying a target
-the answer does not cover, with the smallest TTL in the chain.
+the answer does not cover, with the smallest TTL in the chain. On Cloudflare Workers it needs
+`compatibility_date` 2024-11-11 or later, which accepts the `cache` request option.
 
 There is no default endpoint. For suggested public endpoints, see "Choosing a DoH endpoint"
 in docs/security.md, for example `createDohResolver('https://cloudflare-dns.com/dns-query')`.
