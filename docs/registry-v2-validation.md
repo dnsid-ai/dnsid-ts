@@ -3,7 +3,7 @@
 ## Baselines
 
 - Design: `dnsid-sdk-compliance`, branch `feat/v2-api`, documents 01, 05, 11, 12 and 13. The management API table and v2 submission outcomes govern the adapter.
-- Server: `main` at `e40d406`; `/openapi.json` reports `info.version: 0.3.0`. The server changes `info.version` with every contract change from 0.3.0 on.
+- Server: `main` at `7984177`; `/openapi.json` reports `info.version: 0.3.0`. The server changes `info.version` with every contract change from 0.3.0 on.
 - SDK: built workspace packages, exercised from Node.js 24.23.0 in a Linux container. The Go server was built with `make build` and ran locally.
 
 ## Local server check
@@ -36,7 +36,7 @@ The final run passed with 37 SDK management requests:
 - DNS TXT, entity/operational JWKS, status, checkpoint, witness and lifecycle verification through the SDK's configured DNS/TLS transport.
 - Operational key rotation, signing pause, verified new publication and continuity, local activation and signing resume.
 - Revocation and retirement, including their log entries and protocol status.
-- Cancellation before issuance, without inventing protocol revocation status.
+- Cancellation before issuance, which deletes the registration; a retried cancel is done.
 - Name reuse: a stale cancellation could not cancel a replacement stream.
 - Exact-byte recovery of an earlier ISSUANCE after a later REVOCATION, and again after the name had a replacement stream, using verified history from the saved stream.
 - No `Idempotency-Key` header on any v2 management request.

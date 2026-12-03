@@ -89,9 +89,10 @@ export class OpenServerApi {
       // Read before sending even on the first call: a crash may have lost the submission result.
       let detail: AgentRegistration | undefined;
       try { detail = await this.getRegistration(domain, options); } catch { return unresolved(); }
-      if (!detail || detail.id !== streamId) return resolve();
+      // Only a registration with nothing submitted is deleted, by a cancel.
+      if (!detail) return { state: 'rejected', entryHash, errorCode: 'cancelled' };
+      if (detail.id !== streamId) return resolve();
       const raw = detail.raw as Record<string, unknown>;
-      if (raw.cancelled === true) return { state: 'rejected', entryHash, errorCode: 'cancelled' };
       const pending = raw.pending_entries as Record<string, unknown>[];
       if (pending.some(entry => entry.entry_hash === entryHash)) return { state: 'submitting', entryHash };
       const head = raw.chain_head as Record<string, unknown> | undefined;
@@ -117,7 +118,7 @@ export class OpenServerApi {
     if (response.status === 422 && ['invalid_entry', 'preparation_mismatch', 'signature_invalid'].includes(code ?? '')) {
       let detail: AgentRegistration | undefined;
       try { detail = await this.getRegistration(domain, options); } catch { return unresolved(code); }
-      if (!detail || detail.id !== streamId) return resolve();
+      if (detail && detail.id !== streamId) return resolve();
       throw new PreparedEventSubmissionError({ code: code!, httpStatus: 422,
         message: typeof raw.message === 'string' ? raw.message : code!, state: 'rejected', retryable: false, retryWithSameBytes: false });
     }
@@ -135,6 +136,8 @@ export class OpenServerApi {
       if (registration.id !== id || registration.domain !== normalizeFQDN(domain, true)) throw new Error('registry lifecycle binding changed');
       return { id, registryStatus: registration.registryStatus, raw: registration.raw };
     } catch (cause) {
+      // A cancel deletes the registration, so a retried cancel of the saved stream is 404.
+      if (operation === 'cancel' && cause instanceof RegistryRequestError && cause.httpStatus === 404) return { id, registryStatus: '' };
       if (cause instanceof RegistryRequestError && cause.httpStatus === 409 && cause.code === 'wrong_state') {
         const current = await this.getRegistration(domain);
         if (current && current.id !== id) throw new RegistryRequestError(409, 'registration_replaced', 'name belongs to another stream');
@@ -148,8 +151,7 @@ export class OpenServerApi {
     if (normalizeFQDN(domain, true) !== domain) throw new Error('registry fqdn is not normalized');
     const state = string(raw, 'state');
     if (!['PROVISIONING', 'ACTIVE', 'REVOKED', 'RETIRED'].includes(state)) throw new Error('invalid registry v2 state');
-    if (typeof raw.cancelled !== 'boolean' || raw.cancelled && state !== 'REVOKED'
-      || !['none', 'pending', 'published', 'withdrawn'].includes(raw.dns as string)
+    if (!['none', 'pending', 'published', 'withdrawn'].includes(raw.dns as string)
       || !Array.isArray(raw.pending_entries)) throw new Error('invalid registry v2 status');
     for (const entry of [...raw.pending_entries, ...(raw.chain_head === undefined ? [] : [raw.chain_head])]) {
       if (!entry || typeof entry !== 'object' || !Number.isSafeInteger(entry.seq) || entry.seq < 0
@@ -171,7 +173,7 @@ export class OpenServerApi {
     if (!publicationConfig.logRef.endsWith(`#${id}`)) throw new Error('registry stream_id does not match record.lr');
     return { id, domain, publicationAuthority: 'registry', registryStatus: state,
       dnsPublished: raw.dns === 'published', registryUrl: this.registryUrl, registryApi: 'v2', publicationConfig,
-      protocolStatus: raw.cancelled === true ? undefined : validateAgentStatus({ state,
+      protocolStatus: validateAgentStatus({ state,
         lastTransitionAt: string(raw, 'last_transition_at'), revocationReason: raw.revocation_reason }), raw };
   }
 

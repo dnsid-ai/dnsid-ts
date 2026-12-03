@@ -13,14 +13,14 @@ const key: DnsIdJWK = { kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', kid: 'op', x: 
 const bytes = new TextEncoder().encode(JSON.stringify({ type: 'ISSUANCE', lr, seq: 0 }));
 const hash = createHash('sha256').update(bytes).digest('hex');
 const agent = (extra: Record<string, unknown> = {}) => ({
-  fqdn: domain, stream_id: id, state: 'PROVISIONING', dns: 'none', cancelled: false,
+  fqdn: domain, stream_id: id, state: 'PROVISIONING', dns: 'none',
   last_transition_at: '2026-12-01T00:00:00Z', pending_entries: [],
   record: { v: 'dnsid-draft-01', gi: 'entity.example', ku: 'https://agent.example/custom-operational', ek: 'https://entity.example/keys',
     lr, su: 'https://status.example/agent', cu: 'https://capabilities.example/agent' }, ...extra,
 });
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
-function client(status: () => Record<string, unknown> = agent, post: () => Response | Promise<Response> = () => json({ state: 'queued', entry_hash: hash }, 202)) {
-  const fetcher = vi.fn(async (url: string, init: RequestInit) => init.method === 'GET' ? json(status()) : post());
+function client(status: () => Record<string, unknown> | Response = agent, post: () => Response | Promise<Response> = () => json({ state: 'queued', entry_hash: hash }, 202)) {
+  const fetcher = vi.fn(async (url: string, init: RequestInit) => init.method === 'GET' ? (s => s instanceof Response ? s : json(s))(status()) : post());
   return { registry: new RegistryClient({ baseUrl: 'http://127.0.0.1:7756', api: 'v2', fetch: fetcher as unknown as typeof fetch }), fetcher };
 }
 
@@ -110,7 +110,7 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
   });
 
   it.each([
-    [agent({ cancelled: true, state: 'REVOKED' }), 'rejected'],
+    [json({ error: 'not_found', message: 'deleted by cancel' }, 404), 'rejected'],
     [agent({ pending_entries: [{ seq: 0, entry_hash: hash }] }), 'submitting'],
     [agent({ chain_head: { seq: 0, entry_hash: hash, index: 3, event_ref: `${lr}@3` } }), 'accepted'],
   ])('follows status before sending exact bytes', async (status, state) => {

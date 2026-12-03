@@ -122,7 +122,9 @@ assert.equal((await registry.getRegistration('retired.test')).protocolStatus.sta
 const provider = await LocalKeyProvider.generate();
 const first = await registry.registerAgent({ domain: 'cancelled.test', publicKeyJwk: await provider.signingKey() });
 await registry.cancelAgent(first.domain, first.id);
-assert.equal((await registry.getRegistration(first.domain)).protocolStatus, undefined);
+// A cancel deletes the registration, and a retried cancel is done.
+assert.equal(await registry.getRegistration(first.domain), undefined);
+await registry.cancelAgent(first.domain, first.id);
 const replacement = await registry.registerAgent({ domain: first.domain, publicKeyJwk: await provider.signingKey() });
 assert.notEqual(first.id, replacement.id);
 await assert.rejects(registry.cancelAgent(first.domain, first.id), error => error.code === 'registration_replaced');
