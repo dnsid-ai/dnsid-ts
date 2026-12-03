@@ -1208,7 +1208,7 @@ quorum W1
     if (parsed.type === 'DELEGATION') expect(parsed.expiry).toEqual(new Date(50_000));
   });
 
-  it('shares one lifecycle snapshot while refreshing non-revocation evidence', async () => {
+  it('shares one lifecycle snapshot with non-revocation while it is fresh', async () => {
     const entity = await es256Key('entity');
     const operational = await es256Key('op');
     const lr = `c2sp-tlog:testnet:https://log.example/tlog#${TEST_STREAM_ID}`;
@@ -1246,10 +1246,11 @@ quorum W1
     const streamSource = { load: vi.fn().mockResolvedValue(evidence) };
     const logKey = { name: origin, kind: 'ed25519' as const, keyBytes: new Uint8Array(logPublicBytes), keyId: new Uint8Array(logKeyId), signatureType: new Uint8Array([0x01]) };
     const witnessKey = { name: witnessName, kind: 'ed25519' as const, keyBytes: new Uint8Array(witnessPublicBytes), keyId: new Uint8Array(witnessKeyId), signatureType: new Uint8Array([0x04]) };
-    const reader = new C2spTlogReader(lr, {
+    const readerOptions = {
       policy: { scope: 'testnet', origins: { [origin]: { logKeys: [logKey], witnessKeys: [witnessKey], quorum: 1 } } },
       streamSource, entityKey: entity.publicJwk, checkpointMaxAge: 60_000, allowedClockSkew: 1000,
-    });
+    };
+    const reader = new C2spTlogReader(lr, readerOptions);
     const record = new DnsIdTxtRecord();
     record.agentFQDN = issuanceEvent.domain;
     record.gi = issuanceEvent.governanceId;
@@ -1273,20 +1274,22 @@ quorum W1
       freshnessTime: new Date(Number(witnessTimestamp) * 1000),
     });
     expect(parseCheckpoint(new TextDecoder().decode(nonRevocation.checkpoint))).toMatchObject({ origin, treeSize: 1 });
+    // A snapshot within checkpointMaxAge is reused instead of fetched again.
+    expect(streamSource.load).toHaveBeenCalledOnce();
     streamSource.load.mockResolvedValueOnce({ ...evidence, complete: false });
-    await expect(reader.verifyNonRevocation(issuanceEvent.domain, new Date()))
+    await expect(new C2spTlogReader(lr, readerOptions).verifyNonRevocation(issuanceEvent.domain, new Date()))
       .rejects.toMatchObject({ message: expect.stringContaining('incomplete'), errorCategory: 'INCOMPLETE_STREAM' });
     streamSource.load.mockResolvedValueOnce({ ...evidence, entries: [{ index: 0, bytes: new TextEncoder().encode('poison') }] });
-    await expect(reader.verifyNonRevocation(issuanceEvent.domain, new Date()))
+    await expect(new C2spTlogReader(lr, readerOptions).verifyNonRevocation(issuanceEvent.domain, new Date()))
       .rejects.toMatchObject({ message: expect.stringContaining('checkpoint root'), errorCategory: 'INVALID_EVIDENCE' });
     const dateNow = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_001);
     await expect(reader.verifyNonRevocation(issuanceEvent.domain, new Date())).rejects.toThrow('too stale');
     dateNow.mockRestore();
     const unavailable = new Error('source offline');
     streamSource.load.mockRejectedValueOnce(unavailable);
-    await expect(reader.verifyNonRevocation(issuanceEvent.domain, new Date()))
+    await expect(new C2spTlogReader(lr, readerOptions).verifyNonRevocation(issuanceEvent.domain, new Date()))
       .rejects.toMatchObject({ code: 'LogError', transient: true, cause: unavailable });
-    expect(streamSource.load).toHaveBeenCalledTimes(6);
+    expect(streamSource.load).toHaveBeenCalledTimes(5);
   });
 
   it('rejects complete terminal histories for binding, continuity, and non-revocation', async () => {

@@ -213,7 +213,13 @@ export class C2spTlogReader implements LogReader {
     if (this.options.checkpointMaxAge === undefined) throw new VerificationError('non-revocation verification requires checkpointMaxAge', { code: VerificationCode.LogError });
     const trustedEntityKey = this.options.entityKey ?? this.trustedEntityKey;
     if (!trustedEntityKey) throw new VerificationError('C2SP lifecycle verification requires a trusted entity key', { code: VerificationCode.LogError });
-    const verified = await withVerificationBudget(signal => this.loadAndVerifyHistory(domain, trustedEntityKey, signal), { signal: this.options.signal });
+    // Reuse this reader's snapshot while checkpointMaxAge still accepts it; a second fetch adds no freshness guarantee.
+    const cached = this.cachedHistory;
+    const kept = cached?.domain === domain && cached.entityKey === trustedEntityKey
+      && cached.validUntilMs !== undefined && Date.now() < cached.validUntilMs ? await cached.promise : undefined;
+    const verified = kept && Date.now() - kept.checkpointWitnessTime.getTime() <= this.options.checkpointMaxAge
+      ? kept
+      : await withVerificationBudget(signal => this.loadAndVerifyHistory(domain, trustedEntityKey, signal), { signal: this.options.signal });
     this.assertFresh(verified.checkpointWitnessTime);
     const snapshot = new DomainLog(domain, verified.events).snapshotAt(at);
     if (snapshot.historicalState === 'REVOKED' || snapshot.historicalState === 'RETIRED') {
