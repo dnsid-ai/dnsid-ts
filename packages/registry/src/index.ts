@@ -68,7 +68,9 @@ export interface SubmissionOptions {
 
 /** Refuses a saved target mismatch before sending a request. Missing API means legacy v1. */
 export function assertRegistryBinding(saved: { registryUrl?: string; registryApi?: RegistryApi }, client: { registryUrl: string; api: RegistryApi }): void {
-  if ((saved.registryApi ?? 'v1') !== client.api || saved.registryUrl !== client.registryUrl) {
+  // A record without registryApi predates v2; without a URL it resumes with the supplied v1 client.
+  const url = saved.registryUrl ?? (saved.registryApi ? undefined : client.registryUrl);
+  if ((saved.registryApi ?? 'v1') !== client.api || url !== client.registryUrl) {
     throw new ArgumentError('saved registration registry URL or API does not match the client');
   }
 }

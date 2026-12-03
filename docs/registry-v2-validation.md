@@ -3,7 +3,7 @@
 ## Baselines
 
 - Design: `dnsid-sdk-compliance`, branch `feat/v2-api`, documents 01, 05, 11, 12 and 13. The management API table and v2 submission outcomes govern the adapter.
-- Server: PR #247, commit `ef58e02`; `/openapi.json` reports `info.version: 0.4.0`. Server main reported 0.3.0 at the start of this work.
+- Server: `main` at `e40d406`; `/openapi.json` reports `info.version: 0.3.0`. The server changes `info.version` with every contract change from 0.3.0 on.
 - SDK: built workspace packages, exercised from Node.js 24.23.0 in a Linux container. The Go server was built with `make build` and ran locally.
 
 ## Local server check
@@ -50,10 +50,10 @@ conditional 422 rejection, pending/head sequence recovery and target mismatch.
 
 ## Gaps and choices
 
-The exercised 0.4.0 routes and fields matched the current design. These recovery
+The exercised 0.3.0 routes and fields matched the current design. These recovery
 and deployment details needed explicit choices:
 
-1. Older SDK managed-operation records have neither a registry URL nor an API selection. The design defaults a missing API to v1 but requires resume to reject a different URL. A missing URL cannot establish that binding. Recovery therefore refuses it before key access or I/O; restore the known original `registryUrl` in the saved record before resuming. Do not copy an arbitrary current deployment URL. Records with a URL but no API remain v1.
+1. Older SDK managed-operation records have neither a registry URL nor an API selection. As the design specifies, they are v1 and resume with the supplied v1 client.
 2. A process can stop after sending bytes but before persisting the response. The v2 adapter reads status on every submission call, including the first, so recovery does not depend on a separate persisted "request sent" flag. It only sends identical bytes when the status rules permit it. There is no proof-confirmation mode or additional polling cache.
 3. The server's zonefile provider reports `dns: published` after writing the file, before CoreDNS reloads it. One repeat run therefore reached SDK publication verification before the TXT record was visible and correctly failed with `RecordNotFound`. The design's publication pseudocode verifies DNS after management readiness without specifying retries for propagation. The SDK retains its fail-closed behavior. The local check explicitly waits until DNS shows the expected stream before asking the SDK to verify publication; production callers must also allow for propagation and retry verification as needed.
 4. The shared `UnsupportedRegistry` error retains Foundry's `category` and `resumable` fields, but no longer inherits from `FoundryError`. Consumers should catch the shared error or inspect its category. Injected registry clients must report both `registryUrl` and `api`.

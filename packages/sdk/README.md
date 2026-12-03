@@ -54,7 +54,7 @@ then fail with `ArgumentError`.
 ### Registry management API selection
 
 `RegistryClient` defaults to Identity Digital v1. Select Open DNSid Server
-contract 0.4.0 with `api: 'v2'` and an explicit `baseUrl`, or set
+contract 0.3.0 with `api: 'v2'` and an explicit `baseUrl`, or set
 `DNSID_REGISTRY_API=v2` and `DNSID_REGISTRY_URL` for
 `createRegistryClientFromEnvironment()`. Deployment files accept `registry.api`.
 Explicit client options override loaded values.
@@ -63,8 +63,8 @@ Managed issuance and rotation use the same common results for both APIs. For v2,
 pass the original `registration` when starting an operation. Saved operations
 retain the registry URL, API, immutable registration ID, stream and exact bytes.
 Resume rejects another URL or API before key access or network requests. A
-missing saved `registryApi` means v1. Older operation records without a URL need
-the known original `registryUrl` restored before recovery; the SDK cannot infer it.
+saved record without `registryApi` predates v2: it is v1, and without a URL it
+resumes with the supplied v1 client.
 
 A matching v2 `logged` response is accepted directly. Queued and indeterminate
 submissions are followed through status, not blindly resubmitted. Supply a

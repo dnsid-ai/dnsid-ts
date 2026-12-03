@@ -8,7 +8,7 @@ import {
 
 type Request = (path: string, init: RequestInit) => Promise<Response>;
 
-/** Open DNSid Server management contract 0.4.0. Public URLs come only from record. */
+/** Open DNSid Server management contract 0.3.0. Public URLs come only from record. */
 export class OpenServerApi {
   constructor(private readonly registryUrl: string, private readonly request: Request) {}
 
@@ -17,7 +17,6 @@ export class OpenServerApi {
       if (input[field as keyof AgentRegistrationInput] !== undefined) throw new UnsupportedRegistry({ operation: `registration ${field}` });
     }
     if (idempotencyKey !== undefined || input.idempotencyKey !== undefined) throw new UnsupportedRegistry({ operation: 'keyed creation' });
-    if (input.managed === false) throw new UnsupportedRegistry({ operation: 'client publication' });
     input = structuredClone(input);
     validateAgentRegistrationInput(input);
     if (!input.publicKeyJwk) throw new ArgumentError('registry v2 registration requires publicKeyJwk');
