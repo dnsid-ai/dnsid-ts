@@ -6,7 +6,7 @@ Durable rules for anyone touching files under `docs/` in this repo.
 
 - Every file in `docs/reference/` (including `index.md` and `nav.json`) is generated from TSDoc comments by `npm run docs:md` (TypeDoc → `typedoc-plugin-markdown` → `scripts/build-docs-reference.mjs`).
 - To change reference content, edit the TSDoc comments in `packages/*/src/` and regenerate with `npm run docs:md`. Commit the regenerated output — it is a committed directory precisely so reference changes show up as reviewable diffs in normal PRs.
-- CI fails if `docs/reference/` is stale (see the docs job in `.github/workflows/compile.yml`): it reruns `docs:md` and diffs. Hand-edits and forgotten regeneration are both caught this way.
+- CI reruns `docs:md`; generation failures fail the docs job. The freshness check in `.github/workflows/compile.yml` warns, but does not fail, if `docs/reference/` is stale. Run `npm run docs:md` and commit the generated output.
 
 ## Export contract with the docs site
 
