@@ -935,6 +935,10 @@ Finds exact submitted bytes in this stream's verified lifecycle history. Absence
 
 ###### options?
 
+###### entityKey?
+
+[`DnsIdJWK`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#dnsidjwk)
+
 ###### signal?
 
 `AbortSignal`
@@ -1513,6 +1517,10 @@ Finds exact submitted bytes in this stream's verified lifecycle history. Absence
 `Uint8Array`
 
 ###### options?
+
+###### entityKey?
+
+[`DnsIdJWK`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#dnsidjwk)
 
 ###### signal?
 
@@ -2806,6 +2814,10 @@ Finds exact submitted bytes in this stream's verified lifecycle history. Absence
 `Uint8Array`
 
 ###### options?
+
+###### entityKey?
+
+[`DnsIdJWK`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#dnsidjwk)
 
 ###### signal?
 

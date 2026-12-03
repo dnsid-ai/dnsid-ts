@@ -125,11 +125,11 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
       : mode === 'later-head' ? { chain_head: { seq: 2, index: 9, event_ref: `${lr}@9` } }
       : { pending_entries: [{ seq: 2, entry_hash: '0'.repeat(64) }] });
     const { registry, fetcher } = client(() => status);
-    const confirmSubmission = vi.fn().mockResolvedValue(undefined);
-    expect(await submit(registry, { confirmSubmission })).toMatchObject({ state: 'indeterminate' });
-    confirmSubmission.mockResolvedValue({ index: 2, logRef: `${lr}@2` });
-    expect(await submit(registry, { confirmSubmission })).toMatchObject({ state: 'accepted', index: 2, logRef: `${lr}@2` });
-    expect(confirmSubmission).toHaveBeenCalledWith(domain, bytes, { signal: undefined });
+    const search = vi.fn().mockResolvedValue(undefined);
+    expect(await submit(registry, { search })).toMatchObject({ state: 'indeterminate' });
+    search.mockResolvedValue({ state: 'accepted', entryHash: hash, index: 2, logRef: `${lr}@2` });
+    expect(await submit(registry, { search })).toMatchObject({ state: 'accepted', index: 2, logRef: `${lr}@2` });
+    expect(search).toHaveBeenCalledWith(bytes);
     expect(fetcher.mock.calls.every(([, init]) => init.method === 'GET')).toBe(true);
   });
 
@@ -149,7 +149,7 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
     await expect(registry.cancelAgent(domain)).rejects.toBeInstanceOf(ArgumentError);
   });
 
-  it('rejects a changed URL or API before key access or network I/O, and treats old state as v1', async () => {
+  it('rejects a missing or changed URL or API before key access or network I/O', async () => {
     const { registry, fetcher } = client();
     const signingKey = vi.fn();
     const options = { registryClient: registry, operationalKeyProvider: { signingKey } as never, entityKey: key,

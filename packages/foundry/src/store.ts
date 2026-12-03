@@ -17,7 +17,7 @@ export interface FoundryOperationKey {
 export interface FoundryOperation extends FoundryOperationKey {
   [member: string]: unknown;
   schemaVersion: 1;
-  registryApi?: 'v1';
+  registryApi: 'v1';
   phase: FoundryPhase;
   governanceId: string;
   keySource: Record<string, unknown>;
@@ -111,7 +111,7 @@ export function parseFoundryOperation(bytes: Uint8Array): FoundryOperation {
     if (typeof raw[member] !== 'string' || !raw[member]) throw new TypeError(`recovery document requires ${member}`);
   }
   validateName(raw.name as string);
-  if (raw.registryApi !== undefined && raw.registryApi !== 'v1') throw new TypeError('Foundry recovery requires registryApi v1');
+  if (raw.registryApi !== 'v1') throw new TypeError('Foundry recovery requires registryApi v1');
   const url = new URL(raw.registryUrl as string);
   if (url.username || url.password || url.search || url.hash) throw new TypeError('invalid recovery registryUrl');
   normalizeFQDN(raw.governanceId as string);

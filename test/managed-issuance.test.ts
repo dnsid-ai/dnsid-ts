@@ -476,6 +476,7 @@ describe('managed ISSUANCE coordination', () => {
     registry.state = 'pending';
     const existing: ManagedIssuanceState = {
       registryUrl: registry.registryUrl,
+      registryApi: registry.api,
       domain: DOMAIN,
       governanceId: GOVERNANCE,
       idempotencyKey: 'issuance-race',

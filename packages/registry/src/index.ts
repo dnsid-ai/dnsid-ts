@@ -44,33 +44,39 @@ export function validateRegistryApi(value: unknown): RegistryApi {
   return value;
 }
 
-/** Unsupported management operation; shared with Foundry. */
+/** Non-transient unsupported contract or operation; shared with Foundry. */
 export class UnsupportedRegistry extends Error {
   readonly category = 'UnsupportedRegistry';
   readonly resumable = false;
+  readonly transient = false;
+  readonly api: RegistryApi;
+  readonly operation: string;
   readonly httpStatus?: number;
   readonly code?: string;
-  constructor(facts: { operation?: string; httpStatus?: number; code?: string; cause?: unknown } = {}) {
-    super(`registry does not support ${facts.operation ?? 'Identity Digital onboarding'}`, { cause: facts.cause });
+  constructor(facts: { api: RegistryApi; operation: string; httpStatus?: number; code?: string; cause?: unknown }) {
+    super(`registry ${facts.api} does not support ${facts.operation}`, { cause: facts.cause });
     this.name = 'UnsupportedRegistry';
+    this.api = facts.api;
+    this.operation = facts.operation;
     this.httpStatus = facts.httpStatus;
     this.code = facts.code;
   }
 }
 
+/** Searches the saved stream's verified history for exact bytes; failures raise. */
+export type SubmissionSearch = (entryBytes: Uint8Array) => Promise<SubmissionResult | undefined>;
+
 export interface SubmissionOptions {
   signal?: AbortSignal;
   /** Original immutable registration ID; required by v2. */
   registrationId?: string;
-  /** Searches verified lifecycle history in the original stream for the exact bytes. */
-  confirmSubmission?: (domain: string, bytes: Uint8Array, options: { signal?: AbortSignal }) => Promise<{ index: number; logRef: string } | undefined>;
+  /** Bound to the original stream and independent log trust, never registry answers. */
+  search?: SubmissionSearch;
 }
 
-/** Refuses a saved target mismatch before sending a request. Missing API means legacy v1. */
+/** Refuses missing or mismatched saved targets before sending a request. */
 export function assertRegistryBinding(saved: { registryUrl?: string; registryApi?: RegistryApi }, client: { registryUrl: string; api: RegistryApi }): void {
-  // A record without registryApi predates v2; without a URL it resumes with the supplied v1 client.
-  const url = saved.registryUrl ?? (saved.registryApi ? undefined : client.registryUrl);
-  if ((saved.registryApi ?? 'v1') !== client.api || url !== client.registryUrl) {
+  if (!saved.registryUrl || !saved.registryApi || saved.registryApi !== client.api || saved.registryUrl !== client.registryUrl) {
     throw new ArgumentError('saved registration registry URL or API does not match the client');
   }
 }
@@ -326,6 +332,9 @@ export interface SubmissionResult {
   index?: number;
   logRef?: string;
   errorCode?: string;
+  /** Read or verification failure that left a history search indeterminate. */
+  cause?: unknown;
+  /** New operational key's kid for an accepted KEY_ROTATION, when reported. */
   keyId?: string;
   raw?: unknown;
 }
@@ -854,7 +863,7 @@ export class RegistryClient {
   }
 
   private requireV1(operation: string): void {
-    if (this.v2) throw new UnsupportedRegistry({ operation });
+    if (this.v2) throw new UnsupportedRegistry({ api: this.api, operation });
   }
 
   private async post(path: string, body?: unknown, idempotencyKey?: string, options: { signal?: AbortSignal } = {}): Promise<Response> {
@@ -980,7 +989,7 @@ export class RegistryWorkflowError extends Error {
 export async function publishClientControlledRecord(
   opts: PublishClientControlledRecordOptions,
 ): Promise<PublishedRecord> {
-  if (opts.registryClient.api === 'v2') throw new UnsupportedRegistry({ operation: 'client signature publication' });
+  if (opts.registryClient.api === 'v2') throw new UnsupportedRegistry({ api: opts.registryClient.api, operation: 'client signature publication' });
   const profile = opts.config.publishProfile ?? DEFAULT_PUBLISH_PROFILE;
   if (!SUPPORTED_PUBLISH_PROFILES.includes(profile as typeof SUPPORTED_PUBLISH_PROFILES[number])) {
     throw new Error(`unsupported DNSid publish profile: ${profile}`);
@@ -1037,7 +1046,8 @@ export async function awaitRegistryManagedPublication(
   const initialRegistration = registration;
   const checkSnapshot = (value: AgentRegistration) => {
     const expected = options.expectedRegistration ?? initialRegistration;
-    if (value.registryUrl !== expected.registryUrl || (value.registryApi ?? 'v1') !== (expected.registryApi ?? 'v1') || value.id !== expected.id || value.domain !== expected.domain || value.publicationAuthority !== expected.publicationAuthority
+    assertRegistryBinding(value, options.registryClient);
+    if (value.registryUrl !== expected.registryUrl || value.registryApi !== expected.registryApi || value.id !== expected.id || value.domain !== expected.domain || value.publicationAuthority !== expected.publicationAuthority
       || value.oidcIssuerUrl !== expected.oidcIssuerUrl
       || Object.keys(expected.publicationConfig ?? {}).some(key => value.publicationConfig?.[key as keyof PublicationConfig] !== expected.publicationConfig?.[key as keyof PublicationConfig])) {
       throw new RegistryWorkflowError('registry publication binding changed', value);

@@ -840,14 +840,14 @@ describe('RegistryClient', () => {
 
   it.each(['initial', 'poll'] as const)('bounds a stalled %s observer by the publication deadline', async stage => {
     const pending = { id: 'agent-1', domain: 'agent.example.com', publicationAuthority: 'registry' as const,
-      registryStatus: 'PENDING', dnsPublished: false };
+      registryUrl: 'https://registry.example', registryApi: 'v1' as const, registryStatus: 'PENDING', dnsPublished: false };
     const getRegistration = vi.fn().mockResolvedValue(pending);
     const onObservation = vi.fn((_registration: unknown, _signal: AbortSignal) => new Promise<void>(() => {}));
     if (stage === 'poll') onObservation.mockResolvedValueOnce(undefined);
     const verifyPublicationEvidence = vi.fn();
     await expect(awaitRegistryManagedPublication({
       domain: pending.domain, intervalMs: 0, timeoutMs: 30, onObservation,
-      registryClient: { getRegistration } as unknown as RegistryClient,
+      registryClient: { registryUrl: pending.registryUrl, api: pending.registryApi, getRegistration } as unknown as RegistryClient,
       identityManager: { verifyPublicationEvidence } as unknown as IdentityManager,
     })).rejects.toThrow(/deadline exceeded or canceled/);
     expect(onObservation.mock.calls[stage === 'initial' ? 0 : 1][1].aborted).toBe(true);
@@ -857,10 +857,10 @@ describe('RegistryClient', () => {
   it('cancels a stalled observer with the caller signal', async () => {
     const controller = new AbortController();
     const registration = { id: 'agent-1', domain: 'agent.example.com', publicationAuthority: 'registry' as const,
-      registryStatus: 'READY', dnsPublished: true };
+      registryUrl: 'https://registry.example', registryApi: 'v1' as const, registryStatus: 'READY', dnsPublished: true };
     await expect(awaitRegistryManagedPublication({
       domain: registration.domain, signal: controller.signal,
-      registryClient: { getRegistration: async () => registration } as unknown as RegistryClient,
+      registryClient: { registryUrl: registration.registryUrl, api: registration.registryApi, getRegistration: async () => registration } as unknown as RegistryClient,
       identityManager: { verifyPublicationEvidence: vi.fn() } as unknown as IdentityManager,
       onObservation: async (_registration, signal) => {
         expect(signal.aborted).toBe(false);

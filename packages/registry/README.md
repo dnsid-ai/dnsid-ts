@@ -48,17 +48,21 @@ v2 has no OIDC issuer.
 v2 supports registration, status, issuance and key-rotation preparation,
 exact-byte event submission, revocation, retirement and cancellation. It rejects
 GI/root/zone/tier/environment selectors, metadata (including an empty object),
-`managed: false`, and keyed creation before network I/O. Supply a public key.
+and keyed creation before network I/O. `managed` is not sent; every v2
+registration is registry-managed. Supply a public key.
 Canonical-record signing, signature publication, unregister, Live/proof,
 onboarding and verification operations throw the shared `UnsupportedRegistry`
-error before I/O.
+error before I/O. It carries `api`, `operation`, and `transient: false`.
 
 Persist the returned `id` (v2's `stream_id`), `registryUrl`, `registryApi` and
 `publicationConfig`. URLs come from the server's `record`, never from a presumed
-path layout. `ACTIVE` is ready; `REVOKED` and `RETIRED` are terminal. A cancelled
-registration has no protocol status because it has no revocation reason.
-Lifecycle calls use the saved ID, including `cancelAgent(domain, id)`. The
-existing revocation reason names are translated to the specification's codes.
+path layout. Recovery refuses missing or different registry URL/API bindings.
+v2 preserves `PENDING`, `PROVISIONING`, `VERIFYING`, `ACTIVE`, `REVOKED` and
+`RETIRED`; `ACTIVE` is ready, and `REVOKED` and `RETIRED` are terminal.
+Lifecycle calls use the saved ID, including `cancelAgent(domain, id)`. Cancel
+only applies before ISSUANCE submission and deletes the registration; a retried
+cancel returning 404 is done. A revoke before submission returns `wrong_state`;
+cancel instead. The existing revocation reason names map to the specification's codes.
 A replacement under the same name is a different registration.
 
 v2 preparation and submission send no `Idempotency-Key`. For direct submission,
@@ -72,9 +76,15 @@ On each v2 submission call, the adapter first reads status. It returns a queued
 or accepted result when the exact hash appears there. It sends the identical
 bytes only when status has no entry at or after their sequence. A replacement or
 later entry requires searching the original stream's verified lifecycle history;
-supply `SubmissionOptions.confirmSubmission` for direct calls. Without a verified
+supply `SubmissionOptions.search` for direct calls. Its `SubmissionSearch` type
+is `(entryBytes: Uint8Array) => Promise<SubmissionResult | undefined>`: return
+an accepted result with the exact hash, index and final reference, or undefined
+when verified history has no match. Read or verification failures raise; the
+adapter returns `indeterminate` with the failure as `cause`. Without a verified
 match the result stays indeterminate. Keep the saved bytes and signing paused;
-do not prepare another event. A lost lifecycle answer also requires reading
+do not resubmit or prepare another event without an explicit application or
+operator recovery decision. A status 404 is terminal rejection with
+`errorCode: 'not_found'`. A lost lifecycle answer also requires reading
 status before deciding what to do. A lost creation answer remains unresolved;
 never create again automatically.
 

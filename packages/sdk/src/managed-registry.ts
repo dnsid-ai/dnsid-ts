@@ -1,4 +1,4 @@
-import { ArgumentError } from '@dnsid-ai/protocol';
+import { ArgumentError, type DnsIdJWK } from '@dnsid-ai/protocol';
 import { assertRegistryBinding, validateRegistryApi, type AgentRegistration, type RegistryApi, type SubmissionOptions } from '@dnsid-ai/registry';
 import type { C2spTlogReader } from '@dnsid-ai/log-c2sp-tlog';
 
@@ -10,15 +10,14 @@ export interface ManagedRegistryTarget {
 export interface ManagedRegistryOptions {
   /** Original registration. Required for v2; do not substitute a replacement with the same name. */
   registration?: Pick<AgentRegistration, 'id' | 'domain' | 'registryUrl' | 'registryApi' | 'publicationConfig'>;
-  /** Trusted reader for the original stream, used only when status cannot resolve the saved bytes. */
+  /** Required for v2. The SDK builds SubmissionSearch from this original stream's verified read. */
   confirmationReader?: Pick<C2spTlogReader, 'lr' | 'confirmSubmission'>;
   signal?: AbortSignal;
 }
 
 export interface ManagedRegistryBinding {
-  /** Absent only on operations saved before management API selection was supported. */
-  readonly registryUrl?: string;
-  readonly registryApi?: RegistryApi;
+  readonly registryUrl: string;
+  readonly registryApi: RegistryApi;
   readonly registrationId?: string;
 }
 
@@ -33,6 +32,7 @@ export function managementBinding(client: ManagedRegistryTarget, options: Manage
       throw new ArgumentError('managed registration instance or stream mismatch');
     }
   }
+  if (client.api === 'v2' && !options.confirmationReader) throw new ArgumentError('managed v2 requires a bound confirmationReader');
   if (options.confirmationReader && options.confirmationReader.lr !== (logReference ?? registration?.publicationConfig?.logRef)) {
     throw new ArgumentError('confirmation reader must bind the original registration stream');
   }
@@ -48,10 +48,20 @@ export function validateManagementBinding(saved: ManagedRegistryBinding, client:
     if (current.registrationId !== saved.registrationId) throw new ArgumentError('saved managed registration instance mismatch');
   }
   if (client.api === 'v2' && (!saved.registryUrl || !saved.registrationId || !logReference)) throw new ArgumentError('saved v2 registry binding is incomplete');
+  if (client.api === 'v2' && !options.confirmationReader) throw new ArgumentError('managed v2 requires a bound confirmationReader');
   if (options.confirmationReader && options.confirmationReader.lr !== logReference) throw new ArgumentError('confirmation reader must bind the saved stream');
 }
 
-export function submissionOptions(saved: ManagedRegistryBinding, options: ManagedRegistryOptions): SubmissionOptions {
-  return { registrationId: saved.registrationId, signal: options.signal,
-    confirmSubmission: options.confirmationReader && ((domain, bytes, context) => options.confirmationReader!.confirmSubmission(domain, bytes, context)) };
+export function submissionOptions(saved: ManagedRegistryBinding & { domain: string }, options: ManagedRegistryOptions, entityKey?: DnsIdJWK): SubmissionOptions {
+  const common = { registrationId: saved.registrationId, signal: options.signal };
+  if (saved.registryApi === 'v1') return common;
+  const reader = options.confirmationReader;
+  if (!reader) throw new ArgumentError('managed v2 requires a bound confirmationReader');
+  return { ...common, search: async bytes => {
+    const entry = await reader.confirmSubmission(saved.domain, bytes, { signal: options.signal, entityKey });
+    if (!entry) return undefined;
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice().buffer));
+    const entryHash = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+    return { state: 'accepted', entryHash, index: entry.index, logRef: entry.logRef };
+  } };
 }

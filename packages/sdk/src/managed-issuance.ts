@@ -238,7 +238,7 @@ async function submit(options: ResumeManagedIssuanceOptions, issuance: ManagedIs
       issuance.domain,
       issuance.entryBytes.slice(),
       issuance.idempotencyKey,
-      submissionOptions(issuance, options),
+      submissionOptions(issuance, options, entityKey),
     );
   } catch (cause) {
     const sameBytes = retryWithSameBytes(cause);
@@ -267,7 +267,7 @@ async function submit(options: ResumeManagedIssuanceOptions, issuance: ManagedIs
     }
     throw new ManagedIssuanceSubmissionError(
       sameBytes
-        ? 'managed ISSUANCE submission is indeterminate; retry the same bytes and idempotency key'
+        ? 'managed ISSUANCE submission is indeterminate; resume the saved operation'
         : 'managed ISSUANCE submission failed terminally',
       recoverable,
       sameBytes,

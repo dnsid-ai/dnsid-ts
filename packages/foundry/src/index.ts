@@ -169,6 +169,7 @@ export class FoundryIdentity {
         this.operation = parseFoundryOperation(canonicalBytes(saved));
         const operation = this.operation;
         try {
+          assertRegistryBinding(operation, context.registry);
           const account = await onboarding(context);
           if (account.organizationId !== operation.organizationId) throw failure('binding', operation, 'credential belongs to a different organization');
           assertBindings(context, operation, account.organizationId, account.governanceId!);
@@ -440,7 +441,7 @@ class ApplicationSigner implements KeyProvider {
 
 async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline: Deadline): Promise<Context> {
   const api = validateRegistryApi(config.registry?.api ?? 'v1');
-  if (api === 'v2' || deps.registryClient?.api === 'v2') throw new UnsupportedRegistry({ operation: 'Foundry' });
+  if (api === 'v2' || deps.registryClient?.api === 'v2') throw new UnsupportedRegistry({ api: 'v2', operation: 'Foundry' });
   const registryUrl = new URL(config.registry?.registryUrl ?? deps.registryClient?.registryUrl ?? DEFAULT_REGISTRY_URL).toString().replace(/\/$/, '');
   if (deps.registryClient) {
     validateRegistryApi(deps.registryClient.api);
@@ -527,13 +528,13 @@ async function onboarding(context: Context) {
   let account;
   try { account = await retry(context, () => context.registry.getOrganizationOnboarding({ signal: context.deadline.signal })); }
   catch (cause) {
-    if (cause instanceof RegistryRequestError && [404, 405].includes(cause.httpStatus)) throw new UnsupportedRegistry({ httpStatus: cause.httpStatus, code: cause.code, cause });
+    if (cause instanceof RegistryRequestError && [404, 405].includes(cause.httpStatus)) throw new UnsupportedRegistry({ api: context.registry.api, operation: 'getOrganizationOnboarding', httpStatus: cause.httpStatus, code: cause.code, cause });
     if (cause instanceof ArgumentError) throw new FoundryError('binding', 'invalid organization onboarding binding', { resumable: false, cause });
-    if (cause instanceof SyntaxError || cause instanceof Error && cause.message.startsWith('invalid organization onboarding response:')) throw new UnsupportedRegistry({ cause });
+    if (cause instanceof SyntaxError || cause instanceof Error && cause.message.startsWith('invalid organization onboarding response:')) throw new UnsupportedRegistry({ api: context.registry.api, operation: 'getOrganizationOnboarding', cause });
     throw cause;
   }
-  if (!account.organizationId || account.entityKeyStatus === undefined) throw new UnsupportedRegistry();
-  if (account.gi && (account.gi.domain === undefined || account.gi.state === undefined || account.gi.gateAuthorized === undefined)) throw new UnsupportedRegistry();
+  if (!account.organizationId || account.entityKeyStatus === undefined) throw new UnsupportedRegistry({ api: context.registry.api, operation: 'getOrganizationOnboarding' });
+  if (account.gi && (account.gi.domain === undefined || account.gi.state === undefined || account.gi.gateAuthorized === undefined)) throw new UnsupportedRegistry({ api: context.registry.api, operation: 'getOrganizationOnboarding' });
   if (!account.governanceId || !account.gi) throw new FoundryError('workflow-outcome', 'organization onboarding is not ready', { resumable: true });
   const expected = context.config.foundry;
   if (expected?.organizationId !== undefined && expected.organizationId !== account.organizationId

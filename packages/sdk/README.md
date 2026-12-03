@@ -62,23 +62,29 @@ Explicit client options override loaded values.
 Managed issuance and rotation use the same common results for both APIs. For v2,
 pass the original `registration` when starting an operation. Saved operations
 retain the registry URL, API, immutable registration ID, stream and exact bytes.
-Resume rejects another URL or API before key access or network requests. A
-saved record without `registryApi` predates v2: it is v1, and without a URL it
-resumes with the supplied v1 client.
+Resume rejects a missing or different registry URL or API before key access or
+network requests. Older records without either binding cannot resume; do not
+infer their target from the current client.
 
 A matching v2 `logged` response is accepted directly. Queued and indeterminate
-submissions are followed through status, not blindly resubmitted. Supply a
-`confirmationReader` bound to the original stream and trusted entity key when
-recovery must search verified history after a later entry or name replacement.
-If those exact bytes cannot be found, the operation stays unresolved and signing
-stays paused. v2 appends a rotation before publishing the new key; activation
-still waits for both verified publication and continuity.
+submissions are followed through status, not blindly resubmitted. v2 requires a
+`confirmationReader` bound to the saved `logReference` on both start and resume.
+The SDK builds a `SubmissionSearch` from its verified stream read and passes it
+on every submission, including recovery. Issuance supplies its trusted entity
+key; a rotation reader needs that trust configured or established by prior
+bilateral verification. The SDK does not derive log trust from registry answers.
+Without a history search or a verified exact-byte match, the result stays
+`indeterminate` and signing stays paused. Do not resubmit or prepare a new event;
+recovery requires an explicit application or operator decision. Search read or
+verification failures return an indeterminate result with the original `cause`.
+v2 appends a rotation before publishing the new key; activation still waits for
+both verified publication and continuity.
 
 Foundry requires v1 and rejects a v2 selection, including an injected client,
 before onboarding or key provisioning. `UnsupportedRegistry` is shared by
 Foundry, registry and SDK exports; it has `category: 'UnsupportedRegistry'` and
-`resumable: false`, but is no longer a subclass of `FoundryError`. Injected
-registry clients and wrappers must report their `registryUrl` and `api`.
+`resumable: false`, `transient: false`, and the selected `api` and `operation`.
+It is not a subclass of `FoundryError`. Injected registry clients and wrappers must report their `registryUrl` and `api`.
 
 ### Registry-managed C2SP key rotation
 

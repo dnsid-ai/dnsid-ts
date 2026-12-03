@@ -14,9 +14,9 @@ export class OpenServerApi {
 
   async registerAgent(input: AgentRegistrationInput, idempotencyKey?: string): Promise<AgentRegistration> {
     for (const field of ['governanceDomain', 'rootDomain', 'zoneId', 'tier', 'environment', 'metadata'] as const) {
-      if (input[field as keyof AgentRegistrationInput] !== undefined) throw new UnsupportedRegistry({ operation: `registration ${field}` });
+      if (input[field as keyof AgentRegistrationInput] !== undefined) throw new UnsupportedRegistry({ api: 'v2', operation: `registration ${field}` });
     }
-    if (idempotencyKey !== undefined || input.idempotencyKey !== undefined) throw new UnsupportedRegistry({ operation: 'keyed creation' });
+    if (idempotencyKey !== undefined || input.idempotencyKey !== undefined) throw new UnsupportedRegistry({ api: 'v2', operation: 'keyed creation' });
     input = structuredClone(input);
     validateAgentRegistrationInput(input);
     if (!input.publicKeyJwk) throw new ArgumentError('registry v2 registration requires publicKeyJwk');
@@ -67,7 +67,8 @@ export class OpenServerApi {
   async submitPreparedEvent(domain: string, bytes: Uint8Array, options: SubmissionOptions): Promise<SubmissionResult> {
     bytes = bytes.slice();
     const entryHash = await hash(bytes);
-    const unresolved = (errorCode?: string): SubmissionResult => ({ state: 'indeterminate', entryHash, errorCode });
+    const unresolved = (errorCode?: string, cause?: unknown): SubmissionResult => ({ state: 'indeterminate', entryHash, errorCode,
+      ...(cause === undefined ? {} : { cause }) });
     const envelope = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     const streamId = options.registrationId;
     if (!streamId || typeof envelope.lr !== 'string' || !envelope.lr.endsWith(`#${streamId}`) || !Number.isSafeInteger(envelope.seq) || envelope.seq < 0) {
@@ -81,16 +82,23 @@ export class OpenServerApi {
       return { state: 'accepted', entryHash, index: raw.index as number, logRef: raw.event_ref,
         keyId: typeof keyId === 'string' ? keyId : undefined, raw };
     };
-    const resolve = async (): Promise<SubmissionResult> => {
-      const occurrence = await options.confirmSubmission?.(domain, bytes.slice(), { signal: options.signal });
-      return occurrence ? accepted({ index: occurrence.index, event_ref: occurrence.logRef }, true) : unresolved();
+    const resolve = async (errorCode?: string): Promise<SubmissionResult> => {
+      try {
+        const result = await options.search?.(bytes.slice());
+        if (!result) return unresolved(errorCode);
+        if (result.state !== 'accepted' || result.entryHash !== entryHash) return unresolved('invalid_response');
+        return accepted({ index: result.index, event_ref: result.logRef }, true);
+      } catch (cause) {
+        // Unverified history cannot establish rejection of the submitted bytes.
+        return unresolved(errorCode, cause);
+      }
     };
     {
       // Read before sending even on the first call: a crash may have lost the submission result.
       let detail: AgentRegistration | undefined;
       try { detail = await this.getRegistration(domain, options); } catch { return unresolved(); }
       // Only a registration with nothing submitted is deleted, by a cancel.
-      if (!detail) return { state: 'rejected', entryHash, errorCode: 'cancelled' };
+      if (!detail) return { state: 'rejected', entryHash, errorCode: 'not_found' };
       if (detail.id !== streamId) return resolve();
       const raw = detail.raw as Record<string, unknown>;
       const pending = raw.pending_entries as Record<string, unknown>[];
@@ -118,7 +126,8 @@ export class OpenServerApi {
     if (response.status === 422 && ['invalid_entry', 'preparation_mismatch', 'signature_invalid'].includes(code ?? '')) {
       let detail: AgentRegistration | undefined;
       try { detail = await this.getRegistration(domain, options); } catch { return unresolved(code); }
-      if (detail && detail.id !== streamId) return resolve();
+      if (!detail) return { state: 'rejected', entryHash, errorCode: 'not_found' };
+      if (detail.id !== streamId) return resolve(code);
       throw new PreparedEventSubmissionError({ code: code!, httpStatus: 422,
         message: typeof raw.message === 'string' ? raw.message : code!, state: 'rejected', retryable: false, retryWithSameBytes: false });
     }
@@ -150,7 +159,6 @@ export class OpenServerApi {
     const domain = string(raw, 'fqdn');
     if (normalizeFQDN(domain, true) !== domain) throw new Error('registry fqdn is not normalized');
     const state = string(raw, 'state');
-    if (!['PROVISIONING', 'ACTIVE', 'REVOKED', 'RETIRED'].includes(state)) throw new Error('invalid registry v2 state');
     if (!['none', 'pending', 'published', 'withdrawn'].includes(raw.dns as string)
       || !Array.isArray(raw.pending_entries)) throw new Error('invalid registry v2 status');
     for (const entry of [...raw.pending_entries, ...(raw.chain_head === undefined ? [] : [raw.chain_head])]) {

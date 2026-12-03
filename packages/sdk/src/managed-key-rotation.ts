@@ -214,7 +214,7 @@ export async function rotateManagedOperationalKey(
 
 /**
  * Continues a persisted rotation from its saved state:
- * - not accepted: pause signing and resubmit the exact saved bytes with the same idempotency key;
+ * - not accepted: pause signing and reconcile the exact saved bytes through the registry adapter;
  * - accepted, not activated: pause signing, verify the new publication, activate, and resume signing;
  * - activated, signing paused: restore the signer and resume signing without network calls;
  * - activated, signing resumed: restore the signer only. This state is terminal: archive it, and
@@ -268,7 +268,7 @@ async function submitManagedRotation(
     const retryWithSameBytes = structuredRetryWithSameBytes(cause);
     throw new ManagedKeyRotationSubmissionError(
       retryWithSameBytes
-        ? 'managed key rotation submission is unresolved; retry the same bytes and idempotency key'
+        ? 'managed key rotation submission is unresolved; resume the saved operation'
         : 'managed key rotation submission failed terminally',
       rotation,
       retryWithSameBytes,

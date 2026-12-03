@@ -305,11 +305,11 @@ export class C2spTlogReader implements LogReader {
   }
 
   /** Finds exact submitted bytes in this stream's verified lifecycle history. Absence is unresolved. */
-  async confirmSubmission(domain: string, bytes: Uint8Array, options: { signal?: AbortSignal } = {}): Promise<{ index: number; logRef: string } | undefined> {
+  async confirmSubmission(domain: string, bytes: Uint8Array, options: { signal?: AbortSignal; entityKey?: DnsIdJWK } = {}): Promise<{ index: number; logRef: string } | undefined> {
     bytes = bytes.slice();
     const signal = options.signal && this.options.signal ? AbortSignal.any([options.signal, this.options.signal]) : options.signal ?? this.options.signal;
     return withVerificationBudget(async child => {
-      const entity = this.options.entityKey ?? this.trustedEntityKey;
+      const entity = options.entityKey ?? this.options.entityKey ?? this.trustedEntityKey;
       if (!entity) throw new C2spTlogVerificationError('submission confirmation requires a trusted entity key');
       const history = await this.loadAndVerifyHistory(domain, entity, child);
       const entry = history.authenticatedEntries.find(entry => equalBytes(entry.bytes, bytes));

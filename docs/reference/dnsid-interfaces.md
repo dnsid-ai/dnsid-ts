@@ -1563,7 +1563,7 @@ optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 
 Defined in: [packages/sdk/src/managed-registry.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L14)
 
-Trusted reader for the original stream, used only when status cannot resolve the saved bytes.
+Required for v2. The SDK builds SubmissionSearch from this original stream's verified read.
 
 ###### Inherited from
 
@@ -2974,7 +2974,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:32](https://github.com/dnsid-a
 readonly optional registrationId?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
+Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
 
 ###### Inherited from
 
@@ -2982,13 +2982,13 @@ Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-a
 
 <a id="registryapi"></a>
 
-##### registryApi?
+##### registryApi
 
 ```ts
-readonly optional registryApi?: RegistryApi;
+readonly registryApi: RegistryApi;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
+Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
 
 ###### Inherited from
 
@@ -2996,15 +2996,13 @@ Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-a
 
 <a id="registryurl-1"></a>
 
-##### registryUrl?
+##### registryUrl
 
 ```ts
-readonly optional registryUrl?: string;
+readonly registryUrl: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
-
-Absent only on operations saved before management API selection was supported.
+Defined in: [packages/sdk/src/managed-registry.ts:19](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L19)
 
 ###### Inherited from
 
@@ -3039,7 +3037,7 @@ readonly optional errorCode?: string;
 ###### stage
 
 ```ts
-readonly stage: "submission" | "preparation";
+readonly stage: "preparation" | "submission";
 ```
 
 ***
@@ -3419,7 +3417,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:79](https://github.com/dns
 readonly optional registrationId?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
+Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
 
 ###### Inherited from
 
@@ -3427,13 +3425,13 @@ Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-a
 
 <a id="registryapi-1"></a>
 
-##### registryApi?
+##### registryApi
 
 ```ts
-readonly optional registryApi?: RegistryApi;
+readonly registryApi: RegistryApi;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
+Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
 
 ###### Inherited from
 
@@ -3441,15 +3439,13 @@ Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-a
 
 <a id="registryurl-3"></a>
 
-##### registryUrl?
+##### registryUrl
 
 ```ts
-readonly optional registryUrl?: string;
+readonly registryUrl: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
-
-Absent only on operations saved before management API selection was supported.
+Defined in: [packages/sdk/src/managed-registry.ts:19](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L19)
 
 ###### Inherited from
 
@@ -3488,29 +3484,27 @@ Defined in: [packages/sdk/src/managed-registry.ts:18](https://github.com/dnsid-a
 readonly optional registrationId?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
+Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
 
 <a id="registryapi-2"></a>
 
-##### registryApi?
+##### registryApi
 
 ```ts
-readonly optional registryApi?: RegistryApi;
-```
-
-Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
-
-<a id="registryurl-4"></a>
-
-##### registryUrl?
-
-```ts
-readonly optional registryUrl?: string;
+readonly registryApi: RegistryApi;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
 
-Absent only on operations saved before management API selection was supported.
+<a id="registryurl-4"></a>
+
+##### registryUrl
+
+```ts
+readonly registryUrl: string;
+```
+
+Defined in: [packages/sdk/src/managed-registry.ts:19](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L19)
 
 ***
 
@@ -3539,7 +3533,7 @@ optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 
 Defined in: [packages/sdk/src/managed-registry.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L14)
 
-Trusted reader for the original stream, used only when status cannot resolve the saved bytes.
+Required for v2. The SDK builds SubmissionSearch from this original stream's verified read.
 
 <a id="registration-1"></a>
 
@@ -3959,7 +3953,7 @@ optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 
 Defined in: [packages/sdk/src/managed-registry.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L14)
 
-Trusted reader for the original stream, used only when status cannot resolve the saved bytes.
+Required for v2. The SDK builds SubmissionSearch from this original stream's verified read.
 
 ###### Inherited from
 
@@ -4121,7 +4115,7 @@ optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 
 Defined in: [packages/sdk/src/managed-registry.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L14)
 
-Trusted reader for the original stream, used only when status cannot resolve the saved bytes.
+Required for v2. The SDK builds SubmissionSearch from this original stream's verified read.
 
 ###### Inherited from
 
@@ -4687,7 +4681,7 @@ optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 
 Defined in: [packages/sdk/src/managed-registry.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L14)
 
-Trusted reader for the original stream, used only when status cannot resolve the saved bytes.
+Required for v2. The SDK builds SubmissionSearch from this original stream's verified read.
 
 ###### Inherited from
 

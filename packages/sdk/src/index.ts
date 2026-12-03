@@ -71,7 +71,7 @@ export {
   publishToRegistry,
   DEFAULT_REGISTRY_URL,
 } from '@dnsid-ai/registry';
-export type { RegistryApi, SubmissionOptions } from '@dnsid-ai/registry';
+export type { RegistryApi, SubmissionOptions, SubmissionSearch } from '@dnsid-ai/registry';
 export type { ManagedRegistryBinding, ManagedRegistryOptions, ManagedRegistryTarget } from './managed-registry.ts';
 export {
   ManagedKeyRotationActivationError,

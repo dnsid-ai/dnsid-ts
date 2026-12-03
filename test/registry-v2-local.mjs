@@ -25,6 +25,13 @@ const registry = new RegistryClient({ baseUrl, api: 'v2', fetch: async (url, ini
   }
   return response;
 } });
+let issuedSearch;
+const submitPreparedEvent = registry.submitPreparedEvent.bind(registry);
+registry.submitPreparedEvent = (domain, bytes, key, options) => {
+  assert.equal(typeof options?.search, 'function', 'every v2 submission must have SubmissionSearch');
+  issuedSearch ??= options.search;
+  return submitPreparedEvent(domain, bytes, key, options);
+};
 assert.equal((await (await fetch(`${baseUrl}/openapi.json`)).json()).info.version, '0.3.0');
 // This policy URL is supplied by the local operator, not inferred from a registration.
 const policyDocument = new Uint8Array(await (await fetch(`${baseUrl}/tlog/dnsid-policy`)).arrayBuffer());
@@ -52,6 +59,7 @@ async function issue(domain) {
   let saved;
   const coordination = {
     entityKey, operationalKeyProvider: provider, registryClient: registry, registration,
+    confirmationReader: logRegistry.newReader(pub.logRef),
     loadIssuance: async () => saved,
     createIssuance: async intent => { saved = structuredClone(intent); },
     persistIssuance: async state => { saved = structuredClone(state); },
@@ -74,7 +82,7 @@ let rotation;
 let paused = false;
 let signer;
 const coordination = {
-  registryClient: registry, identityManager: issued.manager,
+  registryClient: registry, identityManager: issued.manager, confirmationReader: issued.reader,
   persistRotation: async state => { rotation = structuredClone(state); },
   setApplicationSigningPaused: async value => { paused = value; },
   setApplicationSigner: async (_provider, kid) => { signer = kid; },
@@ -99,9 +107,11 @@ console.log('rotated and verified the new operational key');
 // Once another event is the head, recover the ISSUANCE from its original verified stream.
 await registry.revokeAgent('issued.test', issued.registration.id, 'key_compromise');
 await until(async () => (await registry.getRegistration('issued.test')).raw.chain_head?.type === 'REVOCATION');
+// Reuse the SDK-built search from issuance, still bound to the original stream.
+const search = issuedSearch;
+assert.equal(typeof search, 'function');
 const historical = await registry.submitPreparedEvent('issued.test', issued.issuance.entryBytes, undefined, {
-  registrationId: issued.registration.id,
-  confirmSubmission: (...args) => issued.reader.confirmSubmission(...args),
+  registrationId: issued.registration.id, search,
 });
 assert.equal(historical.state, 'accepted');
 assert.equal((await registry.getRegistration('issued.test')).protocolStatus.revocationReason, 'keyCompromise');
@@ -109,7 +119,7 @@ const replacementKey = await LocalKeyProvider.generate();
 const replacementIssued = await registry.registerAgent({ domain: 'issued.test', publicKeyJwk: await replacementKey.signingKey() });
 assert.notEqual(replacementIssued.id, issued.registration.id);
 assert.equal((await registry.submitPreparedEvent('issued.test', issued.issuance.entryBytes, undefined, {
-  registrationId: issued.registration.id, confirmSubmission: (...args) => issued.reader.confirmSubmission(...args),
+  registrationId: issued.registration.id, search,
 })).state, 'accepted');
 await registry.cancelAgent(replacementIssued.domain, replacementIssued.id);
 console.log('revoked and recovered the earlier ISSUANCE from verified history');
