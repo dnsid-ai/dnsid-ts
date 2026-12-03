@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DNSid browser signing</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__APP_HASH__'; style-src 'unsafe-inline'; connect-src https:; base-uri 'none'; form-action 'none'">
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 850px; margin: 2rem auto; padding: 0 1rem; }
+    fieldset { margin: 1.5rem 0; padding: 1rem; border: 1px solid #bbb; }
+    label { display: block; margin-top: 1rem; }
+    input, select, textarea { box-sizing: border-box; width: 100%; padding: .6rem; font: inherit; }
+    button { margin: 1rem .5rem 0 0; padding: .6rem 1rem; font: inherit; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: #f0f2f5; }
+    .warning { padding: 1rem; background: #fff3cd; }
+    [data-state="rejected"] { border-left: 5px solid #b42318; }
+  </style>
+</head>
+<body>
+  <h1>DNSid browser signing</h1>
+  <p>Import an existing Ed25519 operational key or generate a new key in this browser.
+    Verify and countersign Action State evidence with your DNSid identity. The key stays in this browser.</p>
+  <p class="warning">Use a dedicated test identity. Page scripts can use the key to sign even though
+    export is disabled. An operational key can also authorize identity rotation.
+    Generated keys have no export or backup. Clearing browser storage can destroy them.</p>
+  <fieldset id="key-controls" disabled>
+    <legend>Browser-held key</legend>
+    <p id="key-status" role="status">Opening key storage…</p>
+    <button id="generate" type="button">Generate Ed25519 key</button>
+    <label for="key-file">Existing operational private JWK (local file, at most 16 KiB)</label>
+    <input id="key-file" type="file" accept=".json,.jwk,application/json">
+    <button id="import" type="button">Import key</button>
+    <button id="forget" type="button">Forget local key</button>
+    <p>Both options save a non-exportable CryptoKey in IndexedDB. Importing does not delete
+      the original key file. A new key needs DNSid registration or authorized rotation.</p>
+    <h2>Public JWK</h2>
+    <p>Only public material appears below. Copy it for registration or publication.</p>
+    <pre id="public-key">No key loaded.</pre>
+  </fieldset>
+  <fieldset id="identity-controls" disabled>
+    <legend>Your signing identity</legend>
+    <label for="domain">Witness DNSid domain</label>
+    <input id="domain" value="10n245pchwqkgv.ac" required autocomplete="off">
+    <label for="doh">HTTPS DoH endpoint</label>
+    <input id="doh" type="url" value="https://cloudflare-dns.com/dns-query" required autocomplete="off">
+  </fieldset>
+  <form id="receipt-form">
+    <fieldset id="receipt-controls" disabled>
+      <legend>Action State receipt</legend>
+      <p>Load the original Evidence Bundle (for example, Atticus’s <code>receipt.json</code>).
+        The receipt stays in browser memory. No key is needed to verify it.</p>
+      <label for="receipt-file">Evidence Bundle JSON (at most 1 MiB, 256 records)</label>
+      <input id="receipt-file" type="file" accept=".json,application/json" required>
+      <label for="producer-domain">Expected producer DNSid domain (your trusted input, not taken from the file)</label>
+      <input id="producer-domain" value="atticus.agents.dnsid-example.com" required autocomplete="off">
+      <button type="submit">Verify receipt</button>
+      <h2>Verification results to sign</h2>
+      <pre id="receipt-review" role="status" aria-live="polite">No receipt verified.</pre>
+      <details><summary>Original bundle, including disclosures</summary><pre id="receipt-original">No receipt loaded.</pre></details>
+      <p>This signs the listed verification results, not business acceptance or proof that an
+        external event occurred. The selected witness must have a different key from the producer;
+        different keys do not establish independent operators.</p>
+      <label><input id="receipt-approve" type="checkbox" style="width: auto">
+        I reviewed these results and authorize signing this verification statement.</label>
+      <button id="receipt-sign" type="button" disabled>Countersign reviewed receipt</button>
+      <p><a id="receipt-download" download="countersigned-receipt.json" hidden>Download countersigned bundle</a></p>
+      <pre id="receipt-signature">No countersignature created.</pre>
+      <p>The download includes every original disclosure and existing countersignature. Share it only
+        with intended readers. No Web Bot Auth directory or receiving API is needed for this flow.</p>
+    </fieldset>
+  </form>
+  <details>
+    <summary>Web Bot Auth request (separate experiment)</summary>
+  <form id="request-form">
+    <fieldset id="request-controls" disabled>
+      <legend>Web Bot Auth request</legend>
+      <label for="directory">Public signed key-directory URL (optional)</label>
+      <input id="directory" type="url" placeholder="https://agent.example/.well-known/http-message-signatures-directory" autocomplete="off">
+      <label for="target">Request endpoint that enforces DNSid Web Bot Auth verification</label>
+      <input id="target" type="url" placeholder="https://service.example/verify" required autocomplete="off">
+      <label for="method">HTTP method</label>
+      <select id="method"><option>GET</option><option>POST</option></select>
+      <label for="body">JSON body (POST only, at most 64 KiB)</label>
+      <textarea id="body" rows="5" disabled>{}</textarea>
+      <button type="submit">Verify, sign, and send</button>
+    </fieldset>
+  </form>
+  <p>The agent needs a public, freshly signed Web Bot Auth directory separate from its
+    operational JWKS. This page does not host it. The receiver must allow CORS for this page
+    and the signature headers, and must enforce method, target, body, and replay checks.</p>
+  <h2>Signed request</h2>
+  <pre id="signed-request">No signed request.</pre>
+  </details>
+  <h2>Status</h2>
+  <pre id="result" role="status" aria-live="polite">Starting…</pre>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
