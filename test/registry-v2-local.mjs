@@ -1,4 +1,4 @@
-// Run against an isolated Open DNSid Server 0.3.0 with DNS and trusted TLS configured.
+// Run against an isolated Open DNSid Server 0.4.0 with DNS and trusted TLS configured.
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { RegistryClient, awaitRegistryManagedPublication } from '@dnsid-ai/registry';
@@ -25,7 +25,7 @@ const registry = new RegistryClient({ baseUrl, api: 'v2', fetch: async (url, ini
   }
   return response;
 } });
-assert.equal((await (await fetch(`${baseUrl}/openapi.json`)).json()).info.version, '0.3.0');
+assert.equal((await (await fetch(`${baseUrl}/openapi.json`)).json()).info.version, '0.4.0');
 // This policy URL is supplied by the local operator, not inferred from a registration.
 const policyDocument = new Uint8Array(await (await fetch(`${baseUrl}/tlog/dnsid-policy`)).arrayBuffer());
 const logRegistry = await createC2spTlogVerificationRegistry({ policyDocument, transport, checkpointMaxAge: 60_000, allowedClockSkew: 2_000 });

@@ -28,7 +28,7 @@ function submit(registry: RegistryClient, options: SubmissionOptions = {}) {
   return registry.submitPreparedEvent(domain, bytes, 'local-operation-key', { registrationId: id, ...options });
 }
 
-describe('Open DNSid Server 0.3.0 adapter', () => {
+describe('Open DNSid Server 0.4.0 adapter', () => {
   it('selects explicitly, requires a v2 URL and bearer auth away from loopback, and loads environment selection', async () => {
     expect(new RegistryClient().api).toBe('v1');
     expect(() => new RegistryClient({ api: 'v3' as 'v2' })).toThrow(ArgumentError);

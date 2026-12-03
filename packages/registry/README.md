@@ -32,7 +32,7 @@ await publishClientControlledRecord({
 
 The default `api: 'v1'` selects the Identity Digital API under `/api/v1`,
 including `dnsid local`. Select `api: 'v2'` for Open DNSid Server contract
-**0.3.0** under `/v2`:
+**0.4.0** under `/v2`:
 
 ```ts
 const registry = new RegistryClient({ api: 'v2', baseUrl: 'http://127.0.0.1:8080' });

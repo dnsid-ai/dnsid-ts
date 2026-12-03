@@ -59,7 +59,7 @@ then fail with `ArgumentError`.
 ### Registry management API selection
 
 `RegistryClient` defaults to Identity Digital v1. Select Open DNSid Server
-contract 0.3.0 with `api: 'v2'` and an explicit `baseUrl`, or set
+contract 0.4.0 with `api: 'v2'` and an explicit `baseUrl`, or set
 `DNSID_REGISTRY_API=v2` and `DNSID_REGISTRY_URL` for
 `createRegistryClientFromEnvironment()`. Deployment files accept `registry.api`.
 Explicit client options override loaded values.

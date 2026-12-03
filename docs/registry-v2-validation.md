@@ -3,7 +3,7 @@
 ## Baselines
 
 - Design: `dnsid-sdk-compliance`, branch `feat/v2-api`, documents 01, 05, 11, 12 and 13. The management API table and v2 submission outcomes govern the adapter.
-- Server: `main` at `7984177`; `/openapi.json` reports `info.version: 0.3.0`. The server changes `info.version` with every contract change from 0.3.0 on.
+- Server: PR #251 (on `main` at `7984177`); `/openapi.json` reports `info.version: 0.4.0`. The server changes `info.version` with every contract change from 0.3.0 on.
 - SDK: built workspace packages, exercised from Node.js 24.23.0 in a Linux container. The Go server was built with `make build` and ran locally.
 
 ## Local server check
@@ -50,7 +50,7 @@ conditional 422 rejection, pending/head sequence recovery and target mismatch.
 
 ## Gaps and choices
 
-The exercised 0.3.0 routes and fields matched the current design. These recovery
+The exercised 0.4.0 routes and fields matched the current design. These recovery
 and deployment details needed explicit choices:
 
 1. Older SDK managed-operation records have neither a registry URL nor an API selection. As the design specifies, they are v1 and resume with the supplied v1 client.
