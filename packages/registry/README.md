@@ -56,7 +56,8 @@ error before I/O. It carries `api`, `operation`, and `transient: false`.
 
 Persist the returned `id` (v2's `stream_id`), `registryUrl`, `registryApi` and
 `publicationConfig`. URLs come from the server's `record`, never from a presumed
-path layout. Recovery refuses missing or different registry URL/API bindings.
+path layout. Recovery requires the saved URL and refuses a different URL or API.
+A missing saved `registryApi` means v1; new registrations always include it.
 v2 preserves `PENDING`, `PROVISIONING`, `VERIFYING`, `ACTIVE`, `REVOKED` and
 `RETIRED`; `ACTIVE` is ready, and `REVOKED` and `RETIRED` are terminal.
 Lifecycle calls use the saved ID, including `cancelAgent(domain, id)`. Cancel

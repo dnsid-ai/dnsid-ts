@@ -74,9 +74,10 @@ export interface SubmissionOptions {
   search?: SubmissionSearch;
 }
 
-/** Refuses missing or mismatched saved targets before sending a request. */
+/** Refuses missing URLs or target mismatches before I/O. A missing saved API means v1. */
 export function assertRegistryBinding(saved: { registryUrl?: string; registryApi?: RegistryApi }, client: { registryUrl: string; api: RegistryApi }): void {
-  if (!saved.registryUrl || !saved.registryApi || saved.registryApi !== client.api || saved.registryUrl !== client.registryUrl) {
+  const api = saved.registryApi === undefined ? 'v1' : saved.registryApi;
+  if (!saved.registryUrl || api !== client.api || saved.registryUrl !== client.registryUrl) {
     throw new ArgumentError('saved registration registry URL or API does not match the client');
   }
 }
@@ -970,8 +971,8 @@ export interface AwaitRegistryManagedPublicationOptions {
   intervalMs?: number;
   timeoutMs?: number;
   signal?: AbortSignal;
-  /** Immutable creation facts to check on every authenticated observation. */
-  expectedRegistration?: AgentRegistration;
+  /** Immutable creation facts checked on every observation. A missing saved registryApi means v1. */
+  expectedRegistration?: Omit<AgentRegistration, 'registryApi'> & { registryApi?: RegistryApi };
   /** Progress observer shares the deadline. Callers must settle outstanding writes before releasing storage locks. */
   onObservation?: (registration: AgentRegistration, signal: AbortSignal) => Promise<void>;
 }
@@ -1047,7 +1048,7 @@ export async function awaitRegistryManagedPublication(
   const checkSnapshot = (value: AgentRegistration) => {
     const expected = options.expectedRegistration ?? initialRegistration;
     assertRegistryBinding(value, options.registryClient);
-    if (value.registryUrl !== expected.registryUrl || value.registryApi !== expected.registryApi || value.id !== expected.id || value.domain !== expected.domain || value.publicationAuthority !== expected.publicationAuthority
+    if (value.registryUrl !== expected.registryUrl || (value.registryApi ?? 'v1') !== (expected.registryApi ?? 'v1') || value.id !== expected.id || value.domain !== expected.domain || value.publicationAuthority !== expected.publicationAuthority
       || value.oidcIssuerUrl !== expected.oidcIssuerUrl
       || Object.keys(expected.publicationConfig ?? {}).some(key => value.publicationConfig?.[key as keyof PublicationConfig] !== expected.publicationConfig?.[key as keyof PublicationConfig])) {
       throw new RegistryWorkflowError('registry publication binding changed', value);

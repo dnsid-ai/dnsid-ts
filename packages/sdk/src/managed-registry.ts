@@ -9,7 +9,7 @@ export interface ManagedRegistryTarget {
 
 export interface ManagedRegistryOptions {
   /** Original registration. Required for v2; do not substitute a replacement with the same name. */
-  registration?: Pick<AgentRegistration, 'id' | 'domain' | 'registryUrl' | 'registryApi' | 'publicationConfig'>;
+  registration?: Pick<AgentRegistration, 'id' | 'domain' | 'registryUrl' | 'publicationConfig'> & { registryApi?: RegistryApi };
   /** Required for v2. The SDK builds SubmissionSearch from this original stream's verified read. */
   confirmationReader?: Pick<C2spTlogReader, 'lr' | 'confirmSubmission'>;
   signal?: AbortSignal;
@@ -17,7 +17,8 @@ export interface ManagedRegistryOptions {
 
 export interface ManagedRegistryBinding {
   readonly registryUrl: string;
-  readonly registryApi: RegistryApi;
+  /** Missing on pre-v2 records; read as v1. New operations always store it. */
+  readonly registryApi?: RegistryApi;
   readonly registrationId?: string;
 }
 
@@ -54,7 +55,7 @@ export function validateManagementBinding(saved: ManagedRegistryBinding, client:
 
 export function submissionOptions(saved: ManagedRegistryBinding & { domain: string }, options: ManagedRegistryOptions, entityKey?: DnsIdJWK): SubmissionOptions {
   const common = { registrationId: saved.registrationId, signal: options.signal };
-  if (saved.registryApi === 'v1') return common;
+  if (saved.registryApi === undefined || saved.registryApi === 'v1') return common;
   const reader = options.confirmationReader;
   if (!reader) throw new ArgumentError('managed v2 requires a bound confirmationReader');
   return { ...common, search: async bytes => {

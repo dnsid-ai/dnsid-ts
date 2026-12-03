@@ -62,9 +62,9 @@ Explicit client options override loaded values.
 Managed issuance and rotation use the same common results for both APIs. For v2,
 pass the original `registration` when starting an operation. Saved operations
 retain the registry URL, API, immutable registration ID, stream and exact bytes.
-Resume rejects a missing or different registry URL or API before key access or
-network requests. Older records without either binding cannot resume; do not
-infer their target from the current client.
+Resume requires the saved registry URL and rejects a different URL or API before
+key access or network requests. A missing saved `registryApi` means v1; new
+operations always store it. Records without a saved URL still cannot resume.
 
 A matching v2 `logged` response is accepted directly. Queued and indeterminate
 submissions are followed through status, not blindly resubmitted. v2 requires a
@@ -113,7 +113,7 @@ Supply stable `previousProviderReference` and `newProviderReference` values;
 `targetKeyProvider` optionally selects another provider. Recovery uses
 `resolveKeyProvider(reference)` to restore the saved providers, not current
 deployment settings. It restores the saved new signer before unpausing.
-Old rotation records without the new bindings must not be resumed automatically.
+Old rotation records without saved provider references must not be resumed automatically.
 Recovery rejects unrelated active source keys. A removed previous key is accepted
 only with saved acceptance and the exact saved target key already active; for
 cross-provider recovery, the source must have no active key. Provider lookup

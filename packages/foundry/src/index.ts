@@ -379,7 +379,8 @@ export class FoundryIdentity {
             },
           },
           idempotencyKey: deriveIssuanceKey(await registrationId(operation)), logReference: publication.logRef,
-          loadIssuance: async () => operation.issuance?.domain ? issuanceState(operation.issuance) : undefined,
+          // Older nested issuance records keep the URL only on their enclosing operation.
+          loadIssuance: async () => operation.issuance?.domain ? issuanceState({ registryUrl: operation.registryUrl, ...operation.issuance }) : undefined,
           createIssuance: async intent => { await persist(intent); return undefined; },
           persistIssuance: persist,
           activateAcceptedIssuance: async () => {},

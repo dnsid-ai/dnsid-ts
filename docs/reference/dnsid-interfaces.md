@@ -1710,12 +1710,20 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl" | "registryApi">;
+optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
 
 Original registration. Required for v2; do not substitute a replacement with the same name.
+
+###### Type Declaration
+
+###### registryApi?
+
+```ts
+optional registryApi?: RegistryApi;
+```
 
 ###### Inherited from
 
@@ -2974,7 +2982,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:32](https://github.com/dnsid-a
 readonly optional registrationId?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
+Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
 
 ###### Inherited from
 
@@ -2982,13 +2990,15 @@ Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-a
 
 <a id="registryapi"></a>
 
-##### registryApi
+##### registryApi?
 
 ```ts
-readonly registryApi: RegistryApi;
+readonly optional registryApi?: RegistryApi;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
+Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
+
+Missing on pre-v2 records; read as v1. New operations always store it.
 
 ###### Inherited from
 
@@ -3417,7 +3427,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:79](https://github.com/dns
 readonly optional registrationId?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
+Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
 
 ###### Inherited from
 
@@ -3425,13 +3435,15 @@ Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-a
 
 <a id="registryapi-1"></a>
 
-##### registryApi
+##### registryApi?
 
 ```ts
-readonly registryApi: RegistryApi;
+readonly optional registryApi?: RegistryApi;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
+Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
+
+Missing on pre-v2 records; read as v1. New operations always store it.
 
 ###### Inherited from
 
@@ -3484,17 +3496,19 @@ Defined in: [packages/sdk/src/managed-registry.ts:18](https://github.com/dnsid-a
 readonly optional registrationId?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
+Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
 
 <a id="registryapi-2"></a>
 
-##### registryApi
+##### registryApi?
 
 ```ts
-readonly registryApi: RegistryApi;
+readonly optional registryApi?: RegistryApi;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
+Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
+
+Missing on pre-v2 records; read as v1. New operations always store it.
 
 <a id="registryurl-4"></a>
 
@@ -3540,12 +3554,20 @@ Required for v2. The SDK builds SubmissionSearch from this original stream's ver
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl" | "registryApi">;
+optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
 
 Original registration. Required for v2; do not substitute a replacement with the same name.
+
+###### Type Declaration
+
+###### registryApi?
+
+```ts
+optional registryApi?: RegistryApi;
+```
 
 <a id="signal-2"></a>
 
@@ -4056,12 +4078,20 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl" | "registryApi">;
+optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
 
 Original registration. Required for v2; do not substitute a replacement with the same name.
+
+###### Type Declaration
+
+###### registryApi?
+
+```ts
+optional registryApi?: RegistryApi;
+```
 
 ###### Inherited from
 
@@ -4169,12 +4199,20 @@ Durably persists exact bytes and every subsequent reconciliation state.
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl" | "registryApi">;
+optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
 
 Original registration. Required for v2; do not substitute a replacement with the same name.
+
+###### Type Declaration
+
+###### registryApi?
+
+```ts
+optional registryApi?: RegistryApi;
+```
 
 ###### Inherited from
 
@@ -4797,12 +4835,20 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:61](https://github.com/dns
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl" | "registryApi">;
+optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
 
 Original registration. Required for v2; do not substitute a replacement with the same name.
+
+###### Type Declaration
+
+###### registryApi?
+
+```ts
+optional registryApi?: RegistryApi;
+```
 
 ###### Inherited from
 
