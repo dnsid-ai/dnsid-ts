@@ -1,4 +1,11 @@
 
+## [0.39.1] - 2026-12-03
+
+### Bug Fixes
+
+- fix: reuse fresh lifecycle snapshot for non-revocation ([#180](https://github.com/dnsid-ai/dnsid-ts/pull/180))
+
+
 ## [0.39.0] - 2026-12-02
 
 ### Bug Fixes
