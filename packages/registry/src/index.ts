@@ -18,7 +18,6 @@ import {
   SUPPORTED_PUBLISH_PROFILES,
   DnsIdTxtRecord,
   fromBase64Url,
-  jwkThumbprint,
   JWKS,
   normalizeFQDN,
   ParseError,
@@ -90,25 +89,12 @@ export interface LiveAgentRegistrationInput {
   capabilitiesUrl?: string;
 }
 
-export interface LiveChallengeTranscript {
-  protocol: 'dnsid-live-provisioning-pop/v1';
-  orgId: string;
-  agentId: string;
-  fqdn: string;
-  keyId: string;
-  nonce: string;
-  expiresAt: Date;
-}
-
 export interface LiveProvisioningResponse {
   requestId: string;
   agentId: string;
   status: string;
-  challenge: string;
-  challengeMessage: string;
-  /** Assigned domain from the validated challenge, or the replay response's domain member. */
+  /** Absent while the registry has accepted the request but not yet assigned a domain. */
   domain?: string;
-  challengeTranscript?: LiveChallengeTranscript;
   raw?: unknown;
 }
 
@@ -177,27 +163,6 @@ export interface SubmitIdentityRecordSignatureInput {
 export interface ChallengeSignatureInput {
   nonce: string;
   signature: Uint8Array | string;
-}
-
-export interface LiveProofInput {
-  requestId: string;
-  challenge: string;
-  publicKeyJwk: DnsIdJWK;
-  signature: Uint8Array | string;
-}
-
-export interface LiveProofResponse {
-  requestId: string;
-  agentId: string;
-  status: string;
-  raw?: unknown;
-}
-
-export interface LiveProofReissueResponse extends LiveProofResponse {
-  challenge: string;
-  challengeMessage: string;
-  domain: string;
-  challengeTranscript: LiveChallengeTranscript;
 }
 
 export interface LifecycleResult {
@@ -412,32 +377,25 @@ export class RegistryClient {
     if (input.environment !== undefined && input.environment !== 'production') throw new ArgumentError('live registration environment must be "production" or omitted');
     validateIdempotencyKey(idempotencyKey);
     assertManagedLivePublicJwk(input.publicKeyJwk);
-    const publicKeyJwk = { ...input.publicKeyJwk };
-    const expectedKeyId = await jwkThumbprint(publicKeyJwk);
     const resp = await this.post('/api/v1/agent', {
       name: input.name,
-      public_key: publicKeyJwk,
+      public_key: { ...input.publicKeyJwk },
       tier: 'live',
       environment: input.environment ?? 'production',
       managed: true,
       capabilities_url: input.capabilitiesUrl,
     }, idempotencyKey, options);
-    if (resp.status !== 202) throw new Error(`invalid registry live registration response: expected HTTP 202, received ${resp.status}`);
-    const raw = await readJsonObject(resp, 'registry live registration response');
-    const requestId = requiredString(raw, 'request_id', 'registry live registration response');
-    if (requestId !== idempotencyKey) throw new Error('invalid registry live registration response: request_id does not match Idempotency-Key');
-    const agentId = requiredString(raw, 'agent_id', 'registry live registration response');
-    const status = requiredString(raw, 'status', 'registry live registration response');
-    const challenge = wireString(raw, 'challenge', 'registry live registration response');
-    const challengeMessage = wireString(raw, 'challenge_message', 'registry live registration response');
-    if (raw.domain !== undefined && raw.domain !== null && typeof raw.domain !== 'string') throw new Error('invalid registry live registration response: domain must be a string');
-    const wireDomain = optionalString(raw, 'domain');
-    const domain = wireDomain === undefined ? undefined : normalizeFQDN(wireDomain, true);
-    const response: LiveProvisioningResponse = { requestId, agentId, status, challenge, challengeMessage, ...(domain === undefined ? {} : { domain }), raw };
-    if (normalizeRegistryStatus(status) !== 'CHALLENGE_PENDING') return response;
-    const parsed = parseLiveChallenge(challenge, challengeMessage, agentId, expectedKeyId);
-    if (domain !== undefined && domain !== parsed.domain) throw new Error('invalid registry live registration response: domain does not match challenge');
-    return { ...response, ...parsed };
+    // 202 carries a deprecated nonce transcript (dnsid#3638); it is not a proof gate, so it is ignored.
+    if (resp.status !== 201 && resp.status !== 202) throw new Error(`invalid registry live registration response: expected HTTP 201 or 202, received ${resp.status}`);
+    const label = 'registry live registration response';
+    const raw = await readJsonObject(resp, label);
+    const requestId = optionalString(raw, 'request_id') ?? resp.headers.get('Idempotency-Key') ?? undefined;
+    if (requestId !== idempotencyKey) throw new Error(`invalid ${label}: request_id does not match Idempotency-Key`);
+    const agentId = optionalString(raw, 'agent_id') ?? requiredString(raw, 'id', label);
+    if (raw.id !== undefined && raw.id !== agentId) throw new Error(`invalid ${label}: id does not match agent_id`);
+    if (raw.domain !== undefined && raw.domain !== null && typeof raw.domain !== 'string') throw new Error(`invalid ${label}: domain must be a string`);
+    const domain = optionalString(raw, 'domain');
+    return { requestId, agentId, status: requiredString(raw, 'status', label), ...(domain === undefined ? {} : { domain: normalizeFQDN(domain, true) }), raw };
   }
 
   async registerSelfManagedAgent(input: Omit<AgentRegistrationInput, 'managed' | 'zoneId'> & { domain: string }): Promise<AgentRegistration> {
@@ -465,52 +423,6 @@ export class RegistryClient {
       signature: signatureText(input.signature),
     });
     return lifecycleResultFromResponse(await readJsonObject(resp, 'registry challenge response'));
-  }
-
-  async submitLiveProof(domain: string, input: LiveProofInput, options: { signal?: AbortSignal } = {}): Promise<LiveProofResponse> {
-    validateIdempotencyKey(input.requestId);
-    assertManagedLivePublicJwk(input.publicKeyJwk);
-    const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/proof`, {
-      request_id: input.requestId,
-      challenge: input.challenge,
-      public_key: input.publicKeyJwk,
-      signature: signatureText(input.signature),
-    }, input.requestId, options);
-    if (resp.status !== 202) throw new Error(`invalid registry live proof response: expected HTTP 202, received ${resp.status}`);
-    const raw = await readJsonObject(resp, 'registry live proof response');
-    const requestId = requiredString(raw, 'request_id', 'registry live proof response');
-    if (requestId !== input.requestId) throw new Error('invalid registry live proof response: request_id does not match Idempotency-Key');
-    return {
-      requestId,
-      agentId: requiredString(raw, 'agent_id', 'registry live proof response'),
-      status: requiredString(raw, 'status', 'registry live proof response'),
-      raw,
-    };
-  }
-
-  async reissueLiveProof(domain: string, requestId: string, publicKeyJwk: DnsIdJWK, options: { signal?: AbortSignal } = {}): Promise<LiveProofReissueResponse> {
-    validateIdempotencyKey(requestId);
-    assertManagedLivePublicJwk(publicKeyJwk);
-    const expectedKeyId = await jwkThumbprint({ ...publicKeyJwk });
-    const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/proof/reissue`, {
-      request_id: requestId,
-    }, requestId, options);
-    if (resp.status !== 202) throw new Error(`invalid registry live proof reissue response: expected HTTP 202, received ${resp.status}`);
-    const raw = await readJsonObject(resp, 'registry live proof reissue response');
-    const responseRequestId = requiredString(raw, 'request_id', 'registry live proof reissue response');
-    if (responseRequestId !== requestId) throw new Error('invalid registry live proof reissue response: request_id does not match Idempotency-Key');
-    const agentId = requiredString(raw, 'agent_id', 'registry live proof reissue response');
-    const challenge = requiredString(raw, 'challenge', 'registry live proof reissue response');
-    const challengeMessage = requiredString(raw, 'challenge_message', 'registry live proof reissue response');
-    return {
-      requestId: responseRequestId,
-      agentId,
-      status: requiredString(raw, 'status', 'registry live proof reissue response'),
-      challenge,
-      challengeMessage,
-      ...parseLiveChallenge(challenge, challengeMessage, agentId, expectedKeyId, domain),
-      raw,
-    };
   }
 
   async getAgent(domain: string): Promise<AgentRegistration | undefined> {
@@ -1123,11 +1035,6 @@ function requiredString(raw: Record<string, unknown>, field: string, label: stri
   if (typeof value !== 'string' || value.length === 0) throw new Error(`invalid ${label}: ${field} must be a non-empty string`);
   return value;
 }
-function wireString(raw: Record<string, unknown>, field: string, label: string): string {
-  const value = raw[field];
-  if (typeof value !== 'string') throw new Error(`invalid ${label}: ${field} must be a string`);
-  return value;
-}
 function optionalString(raw: Record<string, unknown>, field: string): string | undefined {
   const value = raw[field];
   return typeof value === 'string' && value.length > 0 ? value : undefined;
@@ -1200,54 +1107,6 @@ function lifecycleResultFromResponse(raw: Record<string, unknown>): LifecycleRes
     registryStatus: requiredString(raw, 'status', 'registry lifecycle response'),
     statusNote: optionalString(raw, 'status_note'),
     raw,
-  };
-}
-
-function parseLiveChallenge(
-  challenge: string,
-  challengeMessage: string,
-  agentId: string,
-  expectedKeyId: string,
-  expectedDomain?: string,
-): { domain: string; challengeTranscript: LiveChallengeTranscript } {
-  const label = 'registry Live challenge transcript';
-  // Each anchored character-class match is linear in its input length.
-  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos
-  if (!/^[A-Za-z0-9_-]+$/.test(challenge) || !/^[A-Za-z0-9_-]+$/.test(challengeMessage)) {
-    throw new Error(`invalid ${label}: challenge and challenge_message must be non-empty unpadded base64url strings`);
-  }
-  let raw: unknown;
-  try {
-    raw = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(fromBase64Url(challengeMessage)));
-  } catch {
-    throw new Error(`invalid ${label}: challenge_message must encode a UTF-8 JSON object`);
-  }
-  if (!isObject(raw)) throw new Error(`invalid ${label}: expected JSON object`);
-  const protocol = requiredString(raw, 'protocol', label);
-  const orgId = requiredString(raw, 'org_id', label);
-  const transcriptAgentId = requiredString(raw, 'agent_id', label);
-  const fqdn = requiredString(raw, 'fqdn', label);
-  const keyId = requiredString(raw, 'key_id', label);
-  const nonce = requiredString(raw, 'nonce', label);
-  const expires = requiredString(raw, 'expires_at', label);
-  if (protocol !== 'dnsid-live-provisioning-pop/v1') throw new Error(`invalid ${label}: unsupported protocol`);
-  if (transcriptAgentId !== agentId || nonce !== challenge) throw new Error(`invalid ${label}: outer response binding mismatch`);
-  if (keyId !== expectedKeyId) throw new Error(`invalid ${label}: public key binding mismatch`);
-  let domain: string;
-  try {
-    domain = normalizeFQDN(fqdn, true);
-    if (expectedDomain && domain !== normalizeFQDN(expectedDomain, true)) throw new Error('mismatch');
-  } catch {
-    throw new Error(`invalid ${label}: fqdn is invalid or does not match the proof route`);
-  }
-  const expiresAt = new Date(expires);
-  if (Number.isNaN(expiresAt.getTime())) throw new Error(`invalid ${label}: expires_at must be a timestamp`);
-  return {
-    domain,
-    challengeTranscript: {
-      protocol: 'dnsid-live-provisioning-pop/v1', orgId, agentId: transcriptAgentId,
-      fqdn: domain, keyId, nonce, expiresAt,
-    },
   };
 }
 

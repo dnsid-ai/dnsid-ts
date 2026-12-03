@@ -6,7 +6,7 @@ import { JWKS, normalizeFQDN, type DnsIdJWK } from '@dnsid-ai/sdk';
 import { canonicalBytes, canonicalJson, parseJsonNoDuplicateMembers } from '@dnsid-ai/log-c2sp-tlog';
 import { Deadline, FoundryError } from './errors.ts';
 
-export type FoundryPhase = 'creation-pending' | 'identity-known' | 'proof-pending' | 'issuance-accepted' | 'complete';
+export type FoundryPhase = 'creation-pending' | 'identity-known' | 'issuance-accepted' | 'complete';
 export interface FoundryOperationKey {
   registryUrl: string;
   organizationId: string;
@@ -36,7 +36,6 @@ export interface FoundryOperation extends FoundryOperationKey {
   requestId?: string;
   registryStatus?: string;
   signingPaused?: boolean;
-  proof?: Record<string, unknown>;
   publicationConfig?: Record<string, unknown>;
   entityPublicKey?: DnsIdJWK;
   issuance?: Record<string, unknown>;
@@ -103,7 +102,10 @@ export function parseFoundryOperation(bytes: Uint8Array): FoundryOperation {
   const raw = object(parseJsonNoDuplicateMembers(bytes), 'Foundry recovery document');
   canonicalBytes(raw); // Includes Unicode validation for unknown members.
   if (raw.schemaVersion !== 1) throw new TypeError('unsupported Foundry recovery schemaVersion');
-  if (!['creation-pending', 'identity-known', 'proof-pending', 'issuance-accepted', 'complete'].includes(String(raw.phase))) {
+  // Documents saved before the Live nonce exchange was retired continue from the assigned identity.
+  delete raw.proof;
+  if (raw.phase === 'proof-pending') raw.phase = 'identity-known';
+  if (!['creation-pending', 'identity-known', 'issuance-accepted', 'complete'].includes(String(raw.phase))) {
     throw new TypeError('unsupported Foundry recovery phase');
   }
   for (const member of ['registryUrl', 'organizationId', 'governanceId']) {
@@ -132,20 +134,6 @@ export function parseFoundryOperation(bytes: Uint8Array): FoundryOperation {
   }
   if (raw.domain !== undefined) normalizeFQDN(raw.domain as string, true);
   if (raw.phase !== 'creation-pending' && (!raw.identityId || !raw.domain || !raw.requestId)) throw new TypeError('known identity requires ID, domain, and requestId');
-  if (raw.phase === 'proof-pending' && !raw.proof) throw new TypeError('proof-pending requires proof');
-  if (raw.proof !== undefined) {
-    const proof = object(raw.proof, 'proof');
-    if (typeof proof.challenge !== 'string' || !proof.challenge || typeof proof.challengeMessage !== 'string'
-      || typeof proof.expiresAt !== 'string' || !Number.isFinite(Date.parse(proof.expiresAt))) throw new TypeError('invalid saved proof');
-    decodeBytes(proof.challengeMessage);
-    if (proof.submissionState !== undefined && !['prepared', 'submitting'].includes(String(proof.submissionState))) throw new TypeError('unknown proof submission state');
-    if (proof.request !== undefined) {
-      const request = object(proof.request, 'proof.request');
-      if (request.requestId !== raw.requestId || request.challenge !== proof.challenge
-        || canonicalJson(publicKey(request.publicKeyJwk)) !== canonicalJson(creationKey)) throw new TypeError('conflicting proof signature request');
-      if (decodeBytes(request.signature).length !== 64) throw new TypeError('invalid proof signature');
-    }
-  }
   if (raw.publicationConfig !== undefined) {
     const publication = object(raw.publicationConfig, 'publicationConfig');
     for (const member of ['publishProfile', 'governanceId', 'kuUrl', 'ekUrl', 'logRef', 'statusUrl']) {
