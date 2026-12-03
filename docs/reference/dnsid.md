@@ -118,7 +118,7 @@ Supply stable `previousProviderReference` and `newProviderReference` values;
 `targetKeyProvider` optionally selects another provider. Recovery uses
 `resolveKeyProvider(reference)` to restore the saved providers, not current
 deployment settings. It restores the saved new signer before unpausing.
-Old rotation records without the new bindings must not be resumed automatically.
+Old rotation records without saved provider references must not be resumed automatically.
 Recovery rejects unrelated active source keys. A removed previous key is accepted
 only with saved acceptance and the exact saved target key already active; for
 cross-provider recovery, the source must have no active key. Provider lookup
