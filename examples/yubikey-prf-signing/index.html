@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3Y4ZP+0WLakpeelMlTfT0Px0LvspVkmEohWUa3YXyJk='; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>YubiKey PRF-gated Ed25519 signing</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+    label, textarea, button { display: block; margin-top: 1rem; }
+    textarea { width: 100%; box-sizing: border-box; font: inherit; }
+    button { padding: .5rem 1rem; }
+    pre { padding: 1rem; background: #eee; white-space: pre-wrap; overflow-wrap: anywhere; }
+    fieldset { border: 0; padding: 0; }
+    .warning { border-left: 4px solid #b50; padding-left: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>YubiKey PRF-gated Ed25519 signing</h1>
+  <p class="warning">Experimental software signing gated by a security key. After authorization,
+    the PRF secret and Ed25519 seed enter browser memory. Malicious page code can copy them
+    and sign later without the YubiKey. This does not provide hardware-isolated Ed25519 signing.</p>
+  <p>Use a trusted page at a fixed <code>http://localhost</code> or HTTPS origin. Each signing
+    action requests the security key again, with user verification (usually the FIDO2 PIN) and touch. Nothing is uploaded.</p>
+  <p>Only the credential ID, random PRF input salt, and public key are saved in localStorage.
+    Losing that metadata can make this signing identity unrecoverable, even with the same YubiKey.
+    This demo creates a new key; it does not register or rotate your DNSid identity.</p>
+  <fieldset id="controls" disabled>
+    <legend>Signing controls</legend>
+    <button id="register" type="button">Register YubiKey</button>
+    <h2>Saved public key</h2>
+    <pre id="public-key">No key registered.</pre>
+    <label for="message">Message (UTF-8, at most 65,536 characters)</label>
+    <textarea id="message" rows="4" maxlength="65536">Hello from my YubiKey-gated Ed25519 key.</textarea>
+    <button id="sign" type="button" disabled>Sign with YubiKey</button>
+    <label for="signature">Ed25519 signature (hex; editable for verification)</label>
+    <textarea id="signature" rows="3" spellcheck="false"></textarea>
+    <h2>Signature (base64)</h2>
+    <pre id="signature-base64">No signature.</pre>
+    <button id="verify" type="button" disabled>Verify current message and signature</button>
+    <button id="reset" type="button">Reset local metadata</button>
+  </fieldset>
+  <h2>Status</h2>
+  <pre id="status" role="status" aria-live="polite" data-state="starting">Starting…</pre>
+  <p>Reset removes only this demo's metadata at this origin. It does not delete the credential
+    from the authenticator, revoke an identity, or erase any previously copied secret.</p>
+  <script type="module">
+const STORAGE_KEY = 'dnsid-yubikey-prf-v1';
+const PKCS8_PREFIX = Uint8Array.of(0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20);
+const encoder = new TextEncoder();
+const controls = document.querySelector('#controls');
+const status = document.querySelector('#status');
+const register = document.querySelector('#register');
+const sign = document.querySelector('#sign');
+const verify = document.querySelector('#verify');
+const message = document.querySelector('#message');
+const signature = document.querySelector('#signature');
+const signatureBase64 = document.querySelector('#signature-base64');
+let metadata;
+let stored;
+let ready = false;
+let metadataValid = true;
+
+const base64 = bytes => btoa(String.fromCharCode(...bytes));
+const base64url = bytes => base64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function decode(value, size) {
+  if (typeof value !== 'string' || value.length > 1366 || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('Invalid saved key metadata.');
+  const bytes = Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
+  if (base64url(bytes) !== value || (size ? bytes.length !== size : bytes.length < 1 || bytes.length > 1024)) {
+    throw new Error('Invalid saved key metadata.');
+  }
+  return bytes;
+}
+function load() {
+  metadata = undefined;
+  stored = localStorage.getItem(STORAGE_KEY);
+  metadataValid = stored === null;
+  if (stored === null) return;
+  const data = JSON.parse(stored);
+  if (!data || typeof data !== 'object' || Array.isArray(data)
+    || Object.keys(data).some(key => !['credentialId', 'salt', 'publicKeyX'].includes(key))) throw new Error('Invalid saved key metadata.');
+  decode(data.credentialId);
+  decode(data.salt, 32);
+  if (data.publicKeyX !== undefined) decode(data.publicKeyX, 32);
+  metadata = data;
+  metadataValid = true;
+}
+function assertUnchanged() {
+  if (!metadataValid) throw new Error('Saved metadata is invalid. Reset explicitly before creating a replacement.');
+  if (localStorage.getItem(STORAGE_KEY) !== stored) throw new Error('Metadata changed in another tab. Reload before continuing.');
+}
+function save(data) {
+  assertUnchanged();
+  const json = JSON.stringify(data);
+  localStorage.setItem(STORAGE_KEY, json);
+  stored = json;
+  metadata = data;
+}
+function render() {
+  register.disabled = !ready || !metadataValid || !!metadata?.publicKeyX;
+  register.textContent = metadata ? 'Complete YubiKey setup' : 'Register YubiKey';
+  sign.disabled = !ready || !metadata?.publicKeyX;
+  verify.disabled = !ready || !metadata?.publicKeyX || !signature.value.trim();
+  document.querySelector('#public-key').textContent = metadata?.publicKeyX
+    ? JSON.stringify({ kty: 'OKP', crv: 'Ed25519', x: metadata.publicKeyX }, null, 2)
+    : metadata ? 'Credential saved. Complete setup with another authorization.' : 'No key registered.';
+}
+async function run(action) {
+  controls.disabled = true;
+  status.dataset.state = 'running';
+  status.textContent = 'Working. Follow any browser security-key prompt…';
+  try {
+    await action();
+    status.dataset.state = 'done';
+  } catch (error) {
+    status.dataset.state = 'rejected';
+    status.textContent = `${error.name}: ${error.message}`;
+  } finally {
+    controls.disabled = !ready;
+    render();
+  }
+}
+async function prf() {
+  assertUnchanged();
+  const assertion = await navigator.credentials.get({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)),
+    allowCredentials: [{ type: 'public-key', id: decode(metadata.credentialId) }],
+    userVerification: 'required', timeout: 60000,
+    extensions: { prf: { eval: { first: decode(metadata.salt, 32) } } },
+  } });
+  if (!assertion || assertion.type !== 'public-key' || base64url(new Uint8Array(assertion.rawId)) !== metadata.credentialId) {
+    throw new Error('The browser returned an unexpected credential.');
+  }
+  const secret = assertion.getClientExtensionResults()?.prf?.results?.first;
+  if (!(secret instanceof ArrayBuffer) || secret.byteLength !== 32) {
+    throw new Error('No 32-byte PRF result. This browser/authenticator path does not support the required PRF operation. No software fallback is used.');
+  }
+  return new Uint8Array(secret);
+}
+async function withKey(secret, extractable, action) {
+  let seed, pkcs8;
+  try {
+    const hkdf = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveBits']);
+    seed = new Uint8Array(await crypto.subtle.deriveBits({
+      name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: encoder.encode('ed25519-signing-key-v1'),
+    }, hkdf, 256));
+    pkcs8 = new Uint8Array(48);
+    pkcs8.set(PKCS8_PREFIX);
+    pkcs8.set(seed, 16);
+    const key = await crypto.subtle.importKey('pkcs8', pkcs8, 'Ed25519', extractable, ['sign']);
+    return await action(key);
+  } finally {
+    secret.fill(0);
+    seed?.fill(0);
+    pkcs8?.fill(0);
+  }
+}
+function publicKey() {
+  return crypto.subtle.importKey('jwk', { kty: 'OKP', crv: 'Ed25519', x: metadata.publicKeyX }, 'Ed25519', false, ['verify']);
+}
+register.addEventListener('click', () => void run(async () => {
+  if (metadata?.publicKeyX) throw new Error('A signing identity is already saved. Reset explicitly to replace it.');
+  assertUnchanged();
+  if (!metadata) {
+    const credential = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: { name: 'DNSid PRF signing demo' },
+      user: { id: crypto.getRandomValues(new Uint8Array(32)), name: 'local-demo', displayName: 'Local signing demo' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+      authenticatorSelection: { authenticatorAttachment: 'cross-platform', residentKey: 'discouraged', userVerification: 'preferred' },
+      attestation: 'none', timeout: 60000, extensions: { prf: {} },
+    } });
+    if (!credential || credential.type !== 'public-key' || credential.getClientExtensionResults()?.prf?.enabled !== true) {
+      throw new Error('PRF was not enabled. The browser may have created a credential, but no signing identity was saved.');
+    }
+    save({ credentialId: base64url(new Uint8Array(credential.rawId)), salt: base64url(crypto.getRandomValues(new Uint8Array(32))) });
+    render();
+  }
+  // Save pending metadata before the second prompt so cancellation can be retried without re-registering.
+  const x = await withKey(await prf(), true, async key => {
+    const jwk = await crypto.subtle.exportKey('jwk', key);
+    const x = jwk.x;
+    delete jwk.d;
+    decode(x, 32);
+    return x;
+  });
+  save({ ...metadata, publicKeyX: x });
+  status.textContent = 'Ready. Each Sign operation requests a new YubiKey authorization. No private key was saved.';
+}));
+sign.addEventListener('click', () => void run(async () => {
+  signature.value = '';
+  signatureBase64.textContent = 'No signature.';
+  if (!metadata?.publicKeyX) throw new Error('Complete setup first.');
+  if (message.value.length > 65536) throw new Error('Message exceeds 65,536 characters.');
+  const bytes = encoder.encode(message.value);
+  const result = await withKey(await prf(), false, key => crypto.subtle.sign('Ed25519', key, bytes));
+  assertUnchanged();
+  if (!await crypto.subtle.verify('Ed25519', await publicKey(), result, bytes)) {
+    throw new Error('Derived key does not match the saved public key. No signature will be shown.');
+  }
+  const signed = new Uint8Array(result);
+  signature.value = Array.from(signed, byte => byte.toString(16).padStart(2, '0')).join('');
+  signatureBase64.textContent = base64(signed);
+  status.textContent = 'Signed the UTF-8 message. The 64-byte Ed25519 signature also verified against the saved public key.';
+}));
+verify.addEventListener('click', () => void run(async () => {
+  assertUnchanged();
+  const hex = signature.value.trim();
+  if (!/^[0-9a-fA-F]{128}$/.test(hex)) throw new Error('Enter exactly 128 hexadecimal characters (64 signature bytes).');
+  if (message.value.length > 65536) throw new Error('Message exceeds 65,536 characters.');
+  const bytes = Uint8Array.from(hex.match(/../g), pair => Number.parseInt(pair, 16));
+  if (!await crypto.subtle.verify('Ed25519', await publicKey(), bytes, encoder.encode(message.value))) {
+    throw new Error('Signature is INVALID for the current message and saved public key.');
+  }
+  status.textContent = 'Signature is VALID for the current UTF-8 message and saved public key. Verification did not use the YubiKey.';
+}));
+message.addEventListener('input', () => {
+  status.dataset.state = 'idle';
+  status.textContent = 'Message changed. Sign it or verify the existing signature against this text.';
+});
+signature.addEventListener('input', () => {
+  signatureBase64.textContent = 'No base64 output for edited hex.';
+  status.dataset.state = 'idle';
+  status.textContent = 'Signature changed. Verify the current message and hex signature.';
+  render();
+});
+document.querySelector('#reset').addEventListener('click', () => void run(async () => {
+  if (!confirm('Forget the metadata needed to recover this signing key? This does not delete the credential or revoke an identity.')) {
+    status.textContent = 'Reset cancelled.';
+    return;
+  }
+  localStorage.removeItem(STORAGE_KEY);
+  metadata = undefined;
+  stored = null;
+  metadataValid = true;
+  signature.value = '';
+  signatureBase64.textContent = 'No signature.';
+  status.textContent = 'Local metadata removed. No authenticator settings or credentials were changed.';
+}));
+void run(async () => {
+  if (window.top !== window.self || !isSecureContext || (location.protocol !== 'https:' && !(location.protocol === 'http:' && location.hostname === 'localhost'))) {
+    throw new Error('Open this page directly at http://localhost or HTTPS, not file:// or an embedded frame.');
+  }
+  if (!navigator.credentials?.create || !navigator.credentials?.get || !window.PublicKeyCredential) throw new Error('WebAuthn is unavailable.');
+  // Check native Ed25519 before asking the user to create a hardware credential.
+  await withKey(new Uint8Array(32), false, key => crypto.subtle.sign('Ed25519', key, new Uint8Array()));
+  ready = true;
+  load();
+  status.textContent = metadata ? 'Saved metadata loaded. Complete setup or authorize a new signature.' : 'Ready to register an external security key. PRF support is checked during registration.';
+});
+  </script>
+</body>
+</html>

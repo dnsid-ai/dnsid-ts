@@ -1,0 +1,26 @@
+{
+  "name": "@dnsid-ai/example-browser-signing",
+  "author": "Known Systems AI, Inc.",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && node serve.mjs",
+    "smoke": "node build.mjs && node smoke.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@action-state-group/agent-action-capsule": "0.17.1",
+    "@action-state-group/cll": "0.4.0",
+    "@dnsid-ai/log-c2sp-tlog": "^0.39.0",
+    "@dnsid-ai/protocol": "^0.39.0",
+    "@dnsid-ai/sdk": "^0.39.0",
+    "@dnsid-ai/web-bot-auth": "^0.39.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.2",
+    "typescript": "^6.0.3"
+  }
+}
