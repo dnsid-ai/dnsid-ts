@@ -122,6 +122,8 @@ class RotationKeyProvider implements KeyProvider {
 }
 
 class RotationRegistry implements ManagedKeyRotationRegistry {
+  readonly registryUrl = 'https://registry.example';
+  readonly api = 'v1' as const;
   readonly submissions: Array<{ bytes: Uint8Array; idempotencyKey: string }> = [];
   request?: KeyRotationPreparationRequest;
   state: SubmissionResult['state'] = 'accepted';

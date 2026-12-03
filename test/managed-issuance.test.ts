@@ -54,6 +54,8 @@ function provider(value: Awaited<ReturnType<typeof key>>): KeyProvider {
 }
 
 class IssuanceRegistry implements ManagedIssuanceRegistry {
+  readonly registryUrl = 'https://registry.example';
+  readonly api = 'v1' as const;
   state: SubmissionResult['state'] = 'accepted';
   preparationError?: unknown;
   submissionError?: unknown;
@@ -126,8 +128,9 @@ describe('managed ISSUANCE coordination', () => {
       domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
       operationalKeyProvider: provider(operational),
       registryClient: {
+        registryUrl: registry.registryUrl, api: registry.api,
         prepareIssuance: (domain, idempotencyKey) => transport.prepareIssuance(domain, idempotencyKey),
-        submitPreparedEvent: (...args) => registry.submitPreparedEvent(...args),
+        submitPreparedEvent: (domain, bytes, key) => registry.submitPreparedEvent(domain, bytes, key),
       },
       idempotencyKey: 'issuance-1',
       loadIssuance: async () => undefined,
@@ -472,6 +475,7 @@ describe('managed ISSUANCE coordination', () => {
     const registry = new IssuanceRegistry(entity, operational.publicJwk);
     registry.state = 'pending';
     const existing: ManagedIssuanceState = {
+      registryUrl: registry.registryUrl,
       domain: DOMAIN,
       governanceId: GOVERNANCE,
       idempotencyKey: 'issuance-race',

@@ -825,14 +825,14 @@ describe('RegistryClient', () => {
 
   it.each(['initial', 'poll'] as const)('rejects a missing saved issuer on the %s observation', async stage => {
     const expected = { id: 'agent-1', domain: 'agent.example.com', publicationAuthority: 'registry' as const,
-      registryStatus: 'PENDING', dnsPublished: false, oidcIssuerUrl: 'https://issuer.example', registryUrl: 'https://registry.example' };
+      registryStatus: 'PENDING', dnsPublished: false, oidcIssuerUrl: 'https://issuer.example', registryUrl: 'https://registry.example', registryApi: 'v1' as const };
     const observed = { ...expected, registryStatus: 'READY', dnsPublished: true, oidcIssuerUrl: undefined };
     const getRegistration = vi.fn().mockResolvedValue(observed);
     if (stage === 'poll') getRegistration.mockResolvedValueOnce(expected);
     const verifyPublicationEvidence = vi.fn();
     await expect(awaitRegistryManagedPublication({
       domain: expected.domain, expectedRegistration: expected, intervalMs: 0,
-      registryClient: { getRegistration } as unknown as RegistryClient,
+      registryClient: { registryUrl: expected.registryUrl, api: 'v1', getRegistration } as unknown as RegistryClient,
       identityManager: { verifyPublicationEvidence } as unknown as IdentityManager,
     })).rejects.toThrow('registry publication binding changed');
     expect(verifyPublicationEvidence).not.toHaveBeenCalled();

@@ -51,6 +51,35 @@ JOSE, HTTP Message Signature, and OIDC profiles may use this verifier as their
 `identityResolver` while omitting `keyProvider`. Their signing or minting methods
 then fail with `ArgumentError`.
 
+### Registry management API selection
+
+`RegistryClient` defaults to Identity Digital v1. Select Open DNSid Server
+contract 0.4.0 with `api: 'v2'` and an explicit `baseUrl`, or set
+`DNSID_REGISTRY_API=v2` and `DNSID_REGISTRY_URL` for
+`createRegistryClientFromEnvironment()`. Deployment files accept `registry.api`.
+Explicit client options override loaded values.
+
+Managed issuance and rotation use the same common results for both APIs. For v2,
+pass the original `registration` when starting an operation. Saved operations
+retain the registry URL, API, immutable registration ID, stream and exact bytes.
+Resume rejects another URL or API before key access or network requests. A
+missing saved `registryApi` means v1. Older operation records without a URL need
+the known original `registryUrl` restored before recovery; the SDK cannot infer it.
+
+A matching v2 `logged` response is accepted directly. Queued and indeterminate
+submissions are followed through status, not blindly resubmitted. Supply a
+`confirmationReader` bound to the original stream and trusted entity key when
+recovery must search verified history after a later entry or name replacement.
+If those exact bytes cannot be found, the operation stays unresolved and signing
+stays paused. v2 appends a rotation before publishing the new key; activation
+still waits for both verified publication and continuity.
+
+Foundry requires v1 and rejects a v2 selection, including an injected client,
+before onboarding or key provisioning. `UnsupportedRegistry` is shared by
+Foundry, registry and SDK exports; it has `category: 'UnsupportedRegistry'` and
+`resumable: false`, but is no longer a subclass of `FoundryError`. Injected
+registry clients and wrappers must report their `registryUrl` and `api`.
+
 ### Registry-managed C2SP key rotation
 
 `rotateManagedOperationalKey()` composes the registry client, C2SP prepared-event
@@ -69,7 +98,7 @@ but local key-state reconciliation is incomplete. Resume with the error's exact
 rotation state; already-completed activation or supersession is not repeated.
 
 Rotation requires `persistRotation`, `setApplicationSigningPaused`,
-`setApplicationSigner`, and `verifyPublicationEvidence`. The verifier must return
+`setApplicationSigner`, and `identityManager`. The verifier must return
 fresh protocol-verified signed TXT/ku evidence; evict old publication evidence
 before verification. Acceptance is checked against the saved bytes/hash, new
 key, and indexed log reference before publication and continuity checks.

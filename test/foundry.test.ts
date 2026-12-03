@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { create, SigningPaused, deriveRegistrationKey, deriveIssuanceKey, validateName, FoundryError } from '@dnsid-ai/foundry';
 import { ArgumentError, IdentityManager, JoseProfile, LogRegistry, VerificationCode, VerificationError, jwkThumbprint } from '@dnsid-ai/sdk';
 import { LocalKeyProvider } from '@dnsid-ai/sdk/node';
-import { RegistryRequestError } from '@dnsid-ai/registry';
+import { RegistryRequestError, UnsupportedRegistry } from '@dnsid-ai/registry';
 import { withTemp } from './helpers/cli-directory.ts';
 import { DOMAIN, GI, ORG, foundryFixture } from './helpers/foundry.ts';
 
@@ -247,7 +247,7 @@ describe('Known Foundry create', () => {
         config: { ...f.options.config, keySource: { [source]: source === 'cliDirectory' ? root : join(root, 'missing.json') } },
       })).rejects.toMatchObject({ category: 'KEY_MISSING', resumable: true, cause: { cause: { code: 'ENOENT' } },
         message: expect.stringContaining('create the key first') });
-      for (const method of Object.values(f.registry)) expect(method).not.toHaveBeenCalled();
+      for (const method of Object.values(f.registry).filter(value => typeof value === 'function')) expect(method).not.toHaveBeenCalled();
     });
   });
 
@@ -401,7 +401,7 @@ describe('Known Foundry create', () => {
       await expect(create('agent', { ...f.options, config: undefined })).rejects.toMatchObject({
         cause: expect.any(ArgumentError), message: 'Foundry create does not accept ordinary identity selectors',
       });
-      for (const method of Object.values(f.registry)) expect(method).not.toHaveBeenCalled();
+      for (const method of Object.values(f.registry).filter(value => typeof value === 'function')) expect(method).not.toHaveBeenCalled();
     });
   });
 
@@ -414,7 +414,7 @@ describe('Known Foundry create', () => {
       if (fault === 'algorithm') f.options.keyProvider = await LocalKeyProvider.generate('ES256');
       if (fault === 'selectors') f.options.config!.dnsid = { identity: { domain: DOMAIN } };
       if (fault === 'no-trust') f.options.logRegistry = undefined;
-      await expect(create('agent', f.options)).rejects.toBeInstanceOf(FoundryError);
+      await expect(create('agent', f.options)).rejects.toBeInstanceOf(fault === 'missing-fields' ? UnsupportedRegistry : FoundryError);
       expect(f.registry.registerLiveAgent).not.toHaveBeenCalled();
     });
   });

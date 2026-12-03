@@ -1290,6 +1290,12 @@ quorum W1
     await expect(new C2spTlogReader(lr, readerOptions).verifyNonRevocation(issuanceEvent.domain, new Date()))
       .rejects.toMatchObject({ code: 'LogError', transient: true, cause: unavailable });
     expect(streamSource.load).toHaveBeenCalledTimes(5);
+    await expect(reader.confirmSubmission(issuanceEvent.domain, entryBytes)).resolves.toEqual({ index: 0, logRef: `${lr}@0` });
+    await expect(reader.confirmSubmission(issuanceEvent.domain, new Uint8Array([...entryBytes, 0]))).resolves.toBeUndefined();
+    streamSource.load.mockResolvedValueOnce({ ...evidence, entries: [{ index: 0, bytes: new TextEncoder().encode('poison') }] });
+    await expect(reader.confirmSubmission(issuanceEvent.domain, entryBytes)).rejects.toThrow('checkpoint root');
+    await expect(new C2spTlogReader(lr, { ...readerOptions, entityKey: undefined }).confirmSubmission(issuanceEvent.domain, entryBytes))
+      .rejects.toThrow('trusted entity key');
   });
 
   it('rejects complete terminal histories for binding, continuity, and non-revocation', async () => {

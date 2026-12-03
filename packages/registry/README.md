@@ -28,7 +28,57 @@ await publishClientControlledRecord({
 });
 ```
 
-## Notes
+## Management APIs
+
+The default `api: 'v1'` selects the Identity Digital API under `/api/v1`,
+including `dnsid local`. Select `api: 'v2'` for Open DNSid Server contract
+**0.4.0** under `/v2`:
+
+```ts
+const registry = new RegistryClient({ api: 'v2', baseUrl: 'http://127.0.0.1:8080' });
+const registration = await registry.registerAgent({ publicKeyJwk, domain: 'agent.test' });
+```
+
+v2 requires an explicit URL and bearer authentication outside loopback. Anonymous
+access is only for a loopback server explicitly configured to permit it. The
+client does not probe routes, retry creation, or fall back to v1. Public
+verification, log trust and OIDC settings do not change with the API selection.
+v2 has no OIDC issuer.
+
+v2 supports registration, status, issuance and key-rotation preparation,
+exact-byte event submission, revocation, retirement and cancellation. It rejects
+GI/root/zone/tier/environment selectors, metadata (including an empty object),
+`managed: false`, and keyed creation before network I/O. Supply a public key.
+Canonical-record signing, signature publication, unregister, Live/proof,
+onboarding and verification operations throw the shared `UnsupportedRegistry`
+error before I/O.
+
+Persist the returned `id` (v2's `stream_id`), `registryUrl`, `registryApi` and
+`publicationConfig`. URLs come from the server's `record`, never from a presumed
+path layout. `ACTIVE` is ready; `REVOKED` and `RETIRED` are terminal. A cancelled
+registration has no protocol status because it has no revocation reason.
+Lifecycle calls use the saved ID, including `cancelAgent(domain, id)`. The
+existing revocation reason names are translated to the specification's codes.
+A replacement under the same name is a different registration.
+
+v2 preparation and submission send no `Idempotency-Key`. For direct submission,
+pass `{ registrationId: registration.id }` as the fourth argument; the third,
+optional key is used only by v1. A matching 200 `logged` is accepted; a matching
+202 `queued` is submitting. Lost, malformed, busy, 5xx and `wrong_state`
+answers are indeterminate. A 422 validation refusal rejects those bytes only
+while the saved stream still owns the name.
+
+On each v2 submission call, the adapter first reads status. It returns a queued
+or accepted result when the exact hash appears there. It sends the identical
+bytes only when status has no entry at or after their sequence. A replacement or
+later entry requires searching the original stream's verified lifecycle history;
+supply `SubmissionOptions.confirmSubmission` for direct calls. Without a verified
+match the result stays indeterminate. Keep the saved bytes and signing paused;
+do not prepare another event. A lost lifecycle answer also requires reading
+status before deciding what to do. A lost creation answer remains unresolved;
+never create again automatically.
+
+## v1 notes
 
 Registry workflow status is kept separate from protocol `AgentStatus`. Client-controlled identities publish with `publishClientControlledRecord()`; registry-managed identities use `awaitRegistryManagedPublication()`, which requires an observed and verified DNS record before succeeding. `publishToRegistry()` remains as a deprecated compatibility alias.
 

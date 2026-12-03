@@ -2891,7 +2891,7 @@ Defined in: [packages/protocol/src/verification-budget.ts:6](https://github.com/
 
 ###### Inherited from
 
-[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`signal`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#signal-1)
+[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`signal`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#signal-6)
 
 <a id="signerkey"></a>
 
@@ -3475,7 +3475,7 @@ Defined in: [packages/protocol/src/verification-budget.ts:6](https://github.com/
 
 ###### Inherited from
 
-[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`signal`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#signal-1)
+[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`signal`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#signal-6)
 
 <a id="timeoutms-2"></a>
 
