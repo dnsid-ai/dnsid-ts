@@ -1568,7 +1568,7 @@ unregisterAgent(domain): Promise<void>;
 
 Defined in: [packages/registry/src/index.ts:857](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L857)
 
-Best-effort unregister; unsupported and already-absent agents are successful no-ops.
+Best-effort v1 unregister; HTTP 404 and 405 are successful no-ops. v2 throws UnsupportedRegistry before I/O.
 
 ###### Parameters
 
@@ -4288,9 +4288,9 @@ const DEFAULT_REGISTRY_URL: "http://127.0.0.1:7755" = 'http://127.0.0.1:7755';
 
 Defined in: [packages/registry/src/index.ts:168](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L168)
 
-Default registry base URL: the local registry started by `dnsid local up`.
-Hosted use requires an explicit `baseUrl` (see `createRegistryClientFromEnvironment()` in
-`@dnsid-ai/sdk/node`, which reads `DNSID_REGISTRY_URL`).
+Default v1 base URL: the local registry started by `dnsid local up`.
+Hosted v1 and all v2 clients require an explicit `baseUrl`. The environment factory in
+`@dnsid-ai/sdk/node` reads `DNSID_REGISTRY_URL`, `DNSID_REGISTRY_API` and `DNSID_API_KEY`.
 
 ## Functions
 

@@ -523,7 +523,7 @@ export function createNodeIdentityManagerFromFile(filePath: string, overlay?: Lo
   return loadFile(filePath).then(loaded => constructIdentityManager(mergeLoadedConfig(loaded, top({ dnsid: overlay })), deps));
 }
 
-/** `RegistryClient` from `DNSID_REGISTRY_URL` and `DNSID_API_KEY`; explicit options win, including transport overrides. The constructor defaults to the local registry. */
+/** `RegistryClient` from `DNSID_REGISTRY_URL`, `DNSID_REGISTRY_API` and `DNSID_API_KEY`; explicit options win, including transport overrides. v1 defaults to the local registry; v2 requires an explicit URL. */
 export async function createRegistryClientFromEnvironment(env?: EnvironmentSource, options: RegistryClientOptions = {}): Promise<RegistryClient> {
   const source = env ?? process.env;
   const loaded = await loadEnvironment(source);

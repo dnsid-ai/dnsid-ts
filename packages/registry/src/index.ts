@@ -161,9 +161,9 @@ export interface LiveProvisioningResponse {
 }
 
 /**
- * Default registry base URL: the local registry started by `dnsid local up`.
- * Hosted use requires an explicit `baseUrl` (see `createRegistryClientFromEnvironment()` in
- * `@dnsid-ai/sdk/node`, which reads `DNSID_REGISTRY_URL`).
+ * Default v1 base URL: the local registry started by `dnsid local up`.
+ * Hosted v1 and all v2 clients require an explicit `baseUrl`. The environment factory in
+ * `@dnsid-ai/sdk/node` reads `DNSID_REGISTRY_URL`, `DNSID_REGISTRY_API` and `DNSID_API_KEY`.
  */
 export const DEFAULT_REGISTRY_URL = 'http://127.0.0.1:7755';
 
@@ -853,7 +853,7 @@ export class RegistryClient {
     return lifecycleResultFromResponse(await readJsonObject(resp, 'registry cancel response'));
   }
 
-  /** Best-effort unregister; unsupported and already-absent agents are successful no-ops. */
+  /** Best-effort v1 unregister; HTTP 404 and 405 are successful no-ops. v2 throws UnsupportedRegistry before I/O. */
   async unregisterAgent(domain: string): Promise<void> {
     this.requireV1('unregisterAgent');
     const resp = await this.request(`/api/v1/agent/${encodeURIComponent(domain)}`, { method: 'DELETE' });

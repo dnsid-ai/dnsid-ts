@@ -1107,7 +1107,7 @@ function createRegistryClientFromEnvironment(env?, options?): Promise<RegistryCl
 
 Defined in: [packages/sdk/src/config-loading.ts:527](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L527)
 
-`RegistryClient` from `DNSID_REGISTRY_URL` and `DNSID_API_KEY`; explicit options win, including transport overrides. The constructor defaults to the local registry.
+`RegistryClient` from `DNSID_REGISTRY_URL`, `DNSID_REGISTRY_API` and `DNSID_API_KEY`; explicit options win, including transport overrides. v1 defaults to the local registry; v2 requires an explicit URL.
 
 #### Parameters
 
