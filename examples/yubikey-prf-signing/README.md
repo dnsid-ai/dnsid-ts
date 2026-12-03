@@ -5,6 +5,10 @@ third-party JavaScript or crypto dependencies, and uploads nothing. It is separa
 from `examples/browser-signing`; it does not yet countersign Action State bundles
 or register or rotate a DNSid identity.
 
+For signing that keeps the private key on the authenticator, see the separate
+[native WebAuthn/P-256 demo](../yubikey-webauthn-signing/README.md). It produces a
+WebAuthn assertion instead of a raw Ed25519 signature and requires no PRF support.
+
 ## Run
 
 From the repository root:
