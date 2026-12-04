@@ -85,6 +85,7 @@ export function assertRegistryBinding(saved: { registryUrl?: string; registryApi
 export type PublicationAuthority = 'client' | 'registry';
 
 export interface AgentRegistrationInput {
+  /** Exact FQDN; required by v2, optional on v1 for assigned names. */
   domain?: string;
   /** Expected accountable GI; without a domain, selects an authorized root. */
   governanceDomain?: string;
@@ -101,7 +102,7 @@ export interface AgentRegistrationInput {
   managed?: boolean;
   zoneId?: string;
   capabilitiesUrl?: string;
-  /** Persist before registration; reuse with the same input when reconciling a failed attempt. */
+  /** v1 only. Persist before registration; reuse with the same input for recovery. */
   idempotencyKey?: string;
 }
 
@@ -282,6 +283,31 @@ export interface AgentRegistration {
   raw?: unknown;
 }
 
+export interface ListAgentsOptions {
+  /** Omit to use the server's default page size. */
+  limit?: number;
+  /** Previous nextCursor, passed unchanged. */
+  cursor?: string;
+}
+
+export interface AgentListItem {
+  /** Immutable registration ID; a stream ID on v2. Do not identify rows by domain. */
+  id: string;
+  domain: string;
+  domainDisplay?: string;
+  status: string;
+  createdAt: Date;
+  /** Unset on v2, which does not supply this field. */
+  environment?: string;
+  /** Unset on v2, which does not supply this field. */
+  updatedAt?: Date;
+}
+
+export interface AgentListResponse {
+  agents: AgentListItem[];
+  nextCursor?: string;
+}
+
 /** Authoritative profile-known values used by the registry to prepare an identity record. */
 export interface PublicationConfig {
   publishProfile: string;
@@ -412,11 +438,14 @@ export class RegistryClient {
   }
 
   /**
-   * Unified creation. Persist input and an optional replay key before calling; no automatic retries.
-   * Automatic managed recovery requires the server to permanently and atomically bind each
-   * organization-scoped key to the complete request and immutable registration. Named setup
-   * derives keys from organization/name/key thumbprint; the server must validate that binding
-   * before allocation. Retirement and deletion must not release claims.
+   * Unified creation without automatic retries. Persist the exact input and registry target.
+   * v1 accepts HTTP 201; recovery requires the same input and original idempotency key.
+   * v2 requires domain and publicKeyJwk, rejects nonempty keys, and accepts HTTP 201 or 200.
+   * v2 identical-request replay works only before ISSUANCE submission; read status afterward.
+   * Compare any known stream ID before accepting recovery: a POST after cancellation or name
+   * reuse can create a replacement. Without a known ID, replay cannot prove original identity.
+   * v1 automatic managed recovery requires permanent, atomic organization-scoped claims bound
+   * to the complete request and immutable registration, retained after retirement and deletion.
    */
   async registerAgent(input: AgentRegistrationInput, idempotencyKey = input.idempotencyKey): Promise<AgentRegistration> {
     if (this.v2) return this.v2.registerAgent(input, idempotencyKey);
@@ -706,6 +735,49 @@ export class RegistryClient {
         gateAuthorized: typeof proof.gate_authorized === 'boolean' ? proof.gate_authorized : undefined,
       },
       entityKeyStatus,
+    };
+  }
+
+  /**
+   * Lists registrations; omitted options use the server's default first page.
+   * v2 defaults to registrations that have not ended. Each page is a fresh query, not a snapshot.
+   * Pass nextCursor back as cursor without decoding it. Identify rows by their immutable IDs.
+   */
+  async listAgents(options: ListAgentsOptions = {}): Promise<AgentListResponse> {
+    const v2 = this.api === 'v2';
+    const params = new URLSearchParams();
+    if (options.limit !== undefined) {
+      if (!Number.isSafeInteger(options.limit) || options.limit <= 0) throw new ArgumentError('listing limit must be a positive integer');
+      params.set('limit', String(options.limit));
+    }
+    if (options.cursor !== undefined) params.set(v2 ? 'next' : 'cursor', options.cursor);
+    const query = params.size ? `?${params}` : '';
+    const response = await this.request(`${v2 ? '/v2' : '/api/v1'}/agent${query}`, { method: 'GET' });
+    if (!response.ok) {
+      const error = await readErrorResponse(response);
+      throw new RegistryRequestError(response.status, error.code, error.message ?? response.statusText);
+    }
+    const label = 'registry agent list response';
+    const raw = await readJsonObject(response, label);
+    if (!Array.isArray(raw.agents)) throw new Error(`invalid ${label}: agents must be an array`);
+    const cursorField = v2 ? 'next_token' : 'next_cursor';
+    if (raw[cursorField] !== undefined) wireString(raw, cursorField, label);
+    return {
+      agents: raw.agents.map((agent: unknown): AgentListItem => {
+        if (!isObject(agent)) throw new Error(`invalid ${label}: agent must be an object`);
+        const createdAt = optionalDate(agent, 'created_at');
+        if (!createdAt) throw new Error(`invalid ${label}: created_at is required`);
+        return {
+          id: requiredString(agent, v2 ? 'stream_id' : 'id', label),
+          domain: requiredString(agent, v2 ? 'fqdn' : 'domain', label),
+          domainDisplay: optionalString(agent, v2 ? 'fqdn_display' : 'domain_display'),
+          status: requiredString(agent, v2 ? 'state' : 'status', label),
+          createdAt,
+          environment: v2 ? undefined : optionalString(agent, 'environment'),
+          updatedAt: v2 ? undefined : optionalDate(agent, 'updated_at'),
+        };
+      }),
+      nextCursor: optionalString(raw, cursorField),
     };
   }
 

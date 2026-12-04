@@ -16,8 +16,10 @@ export class OpenServerApi {
     for (const field of ['governanceDomain', 'rootDomain', 'zoneId', 'tier', 'environment', 'metadata'] as const) {
       if (input[field as keyof AgentRegistrationInput] !== undefined) throw new UnsupportedRegistry({ api: 'v2', operation: `registration ${field}` });
     }
-    if (idempotencyKey !== undefined || input.idempotencyKey !== undefined) throw new UnsupportedRegistry({ api: 'v2', operation: 'keyed creation' });
-    input = structuredClone(input);
+    if (idempotencyKey || input.idempotencyKey) throw new UnsupportedRegistry({ api: 'v2', operation: 'keyed creation' });
+    const originalInput = structuredClone(input);
+    input = { ...originalInput };
+    if (!input.domain) throw new ArgumentError('registry v2 registration requires domain');
     validateAgentRegistrationInput(input);
     if (!input.publicKeyJwk) throw new ArgumentError('registry v2 registration requires publicKeyJwk');
     let creation: Record<string, unknown> | undefined;
@@ -29,12 +31,12 @@ export class OpenServerApi {
       httpStatus = response.status;
       creation = await object(response);
       domain = string(creation, 'fqdn');
-      if (response.status !== 201) throw new Error('registry v2 creation requires HTTP 201');
+      if (response.status !== 201 && response.status !== 200) throw new Error('registry v2 creation requires HTTP 201 or 200');
       const registration = this.registration(creation);
       if (input.domain && input.domain !== registration.domain) throw new Error('registry returned a different domain');
       return registration;
     } catch (cause) {
-      throw new RegistrationError(undefined, domain, cause, input, creation,
+      throw new RegistrationError(undefined, domain, cause, originalInput, creation,
         cause instanceof RegistryRequestError ? cause.httpStatus : httpStatus,
         cause instanceof RegistryRequestError ? cause.code : undefined, this.registryUrl, 'v2');
     }

@@ -45,11 +45,14 @@ client does not probe routes, retry creation, or fall back to v1. Public
 verification, log trust and OIDC settings do not change with the API selection.
 v2 has no OIDC issuer.
 
-v2 supports registration, status, issuance and key-rotation preparation,
-exact-byte event submission, revocation, retirement and cancellation. It rejects
-GI/root/zone/tier/environment selectors, metadata (including an empty object),
-and keyed creation before network I/O. `managed` is not sent; every v2
-registration is registry-managed. Supply a public key.
+v2 supports registration, agent listing, status, issuance and key-rotation
+preparation, exact-byte event submission, revocation, retirement and cancellation.
+It rejects GI/root/zone/tier/environment selectors, metadata (including an empty
+object), and keyed creation before network I/O. `managed` is not sent; every v2
+registration is registry-managed. Supply an explicit `domain` and `publicKeyJwk`;
+the client rejects omission before network I/O and sends them as `fqdn` and
+`public_key`. Optional `name` and `capabilitiesUrl` become `display_name` and
+`capabilities_url`.
 Canonical-record signing, signature publication, unregister, Live/proof,
 onboarding and verification operations throw the shared `UnsupportedRegistry`
 error before I/O. It carries `api`, `operation`, and `transient: false`.
@@ -86,8 +89,47 @@ match the result stays indeterminate. Keep the saved bytes and signing paused;
 do not resubmit or prepare another event without an explicit application or
 operator recovery decision. A status 404 is terminal rejection with
 `errorCode: 'not_found'`. A lost lifecycle answer also requires reading
-status before deciding what to do. A lost creation answer remains unresolved;
-never create again automatically.
+status before deciding what to do.
+
+### v2 registration replay and recovery
+
+Creation accepts HTTP 201 or HTTP 200 for an identical-request replay while the
+registration is `PROVISIONING` with no chain head or pending entries, before
+ISSUANCE submission. Retain the same FQDN, public key JWK (including `kid`),
+display name, and capabilities URL. No idempotency key is sent, and the client
+does not retry creation automatically. After ISSUANCE submission, read status
+instead.
+
+`RegistrationError` retains the exact input, registry target, and any decoded
+creation facts. Preserve any known `stream_id` and compare it with replay and
+status results before accepting recovery. A POST after cancellation or name
+reuse can create a new registration; a different ID must not overwrite the saved
+registration. Without a known ID, replay cannot prove it recovered the original.
+
+### Agent listing
+
+`listAgents({ limit?, cursor? })` reads `/api/v1/agent` on v1 or `/v2/agent` on
+v2. Omit options for the first page with the server's default limit. The result
+contains `agents` and an optional `nextCursor`. Pass `nextCursor` back as
+`cursor` without decoding or changing it.
+
+| Common field | v1 wire name | v2 wire name |
+|---|---|---|
+| Option `limit` | `limit` | `limit` |
+| Option `cursor` | `cursor` | `next` |
+| Response `nextCursor` | `next_cursor` | `next_token` |
+| Item `id` | `id` | `stream_id` |
+| Item `domain` | `domain` | `fqdn` |
+| Item `domainDisplay` | `domain_display` | `fqdn_display` |
+| Item `status` | `status` | `state` |
+| Item `createdAt` | `created_at` | `created_at` |
+| Item `environment` | `environment` | Unset |
+| Item `updatedAt` | `updated_at` | Unset |
+
+Timestamps are `Date` values. v2 defaults to registrations that have not ended.
+Identify rows by stream ID, not domain: a reused name is a different
+registration. Each v2 page is a fresh query, not a snapshot; registrations can
+change between pages. The client does not infer environment or update time.
 
 ## v1 notes
 
@@ -114,7 +156,7 @@ Ordinary registration permits an omitted key. For retry safety, generate and per
 key **and registration input before the first attempt**, then reuse both for
 reconciliation. Existing `input.idempotencyKey` remains supported. Do not generate a fresh key on each retry: the POST may have
 created an agent even when its response or the subsequent status GET fails.
-Matching ordinary registration replays still require HTTP 201.
+Matching v1 ordinary registration replays still require HTTP 201.
 
 Request/response failures throw `RegistrationError` with `idempotencyKey`, the
 original `input` and `cause`, `httpStatus` and registry `code` when available,
