@@ -1,0 +1,57 @@
+import { createHash } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { create, SigningPaused } from '@dnsid-ai/foundry';
+import { jwkThumbprint, VerificationError, VerificationCode } from '@dnsid-ai/sdk';
+import { canonicalBytes, parseC2spEventEntry, prepareC2spTlogEventForSigning } from '@dnsid-ai/log-c2sp-tlog';
+import { Deadline } from '../packages/foundry/src/errors.ts';
+import { DOMAIN, LR, foundryFixture } from './helpers/foundry.ts';
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('Foundry rotation', () => {
+  it.each(['ku', 'log', 'submission'] as const)('waits for %s and resumes the same rotation', async lag => {
+    const directory = await mkdtemp(join(tmpdir(), 'foundry-rotation-'));
+    try {
+      const f = await foundryFixture(directory);
+      const id = await create('agent', f.options).then(id => id.active());
+      const oldKid = f.operationalKey.kid;
+      const generate = vi.spyOn(f.provider, 'generateKey');
+      let visible = false;
+      let entry: Awaited<ReturnType<typeof parseC2spEventEntry>>;
+      f.registry.prepareKeyRotation = vi.fn(async (domain, request) => ({ entryBytes: canonicalBytes(prepareC2spTlogEventForSigning({
+        type: 'KEY_ROTATION', domain, previousOperationalKid: oldKid, previousOperationalThumbprint: request.previousKeyId,
+        newOperationalKid: request.publicKey.kid, newOperationalAlg: request.publicKey.alg!,
+        newOperationalPublicKey: request.publicKey, newOperationalThumbprint: await jwkThumbprint(request.publicKey), timestamp: new Date('2026-07-27T12:00:00Z'),
+      }, LR, { sequence: 1, previousEventId: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', previousStateHash: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' }).envelope) }));
+      const submissions: Uint8Array[] = [];
+      f.registry.submitPreparedEvent = vi.fn<NonNullable<typeof f.registry.submitPreparedEvent>>(async (_domain, bytes) => {
+        submissions.push(bytes.slice());
+        entry = await parseC2spEventEntry(bytes);
+        if (lag !== 'ku' || visible) f.publicKey = JSON.parse(Buffer.from(bytes).toString()).new_ku;
+        return { state: lag === 'submission' && !visible ? 'pending' : 'accepted', index: 1, logRef: `${LR}@1`,
+          keyId: JSON.parse(Buffer.from(bytes).toString()).new_ku.kid, entryHash: createHash('sha256').update(bytes).digest('hex') };
+      });
+      vi.mocked(f.reader.readEvent).mockImplementation(async () => {
+        if (lag === 'log' && !visible) throw new VerificationError('not integrated', { code: VerificationCode.LogError, transient: true });
+        return entry;
+      });
+      vi.spyOn(Deadline.prototype, 'wait').mockImplementation(async () => {
+        await expect(id.sign(new Uint8Array([1]))).rejects.toBeInstanceOf(SigningPaused);
+        visible = true;
+        if (entry) f.publicKey = JSON.parse(Buffer.from(submissions[0]!).toString()).new_ku;
+      });
+      const result = await id.rotate();
+      expect(result).toEqual({ success: true, newKid: (await f.provider.signingKey()).kid, oldKid });
+      expect(result.newKid).not.toBe(oldKid);
+      expect(generate).toHaveBeenCalledOnce();
+      for (const bytes of submissions) expect(bytes).toEqual(submissions[0]);
+      expect(await f.provider.jwk(oldKid)).toEqual(f.operationalKey);
+      expect(await id.sign(new Uint8Array([1]))).toBeInstanceOf(Uint8Array);
+      const reopened = await create('agent', f.options);
+      expect(await reopened.sign(new Uint8Array([1]))).toBeInstanceOf(Uint8Array);
+    } finally { await rm(directory, { recursive: true, force: true }); }
+  });
+});

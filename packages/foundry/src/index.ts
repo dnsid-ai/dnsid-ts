@@ -1,7 +1,10 @@
 /** Known Foundry named Live creation. Requires the server gates documented at compliance 56d0e77. */
+import { randomUUID } from 'node:crypto';
 import {
   ArgumentError, IdentityManager, JWKS, VerificationCode, VerificationError,
   issueManagedIdentity, jwkThumbprint, normalizeFQDN, validateDnsidConfig, verifyWithKey, ValidationError,
+  rotateManagedOperationalKey, resumeManagedOperationalKeyRotation,
+  ManagedKeyRotationActivationError, ManagedKeyRotationSubmissionError, type ManagedKeyRotationResult,
   type AgentStatusState, type DnsIdJWK, type IdentityManagerDependencies,
   type KeyProvider, type LogEvent, type LogRegistry, type ManagedIssuanceState, type VerifiedDomain,
 } from '@dnsid-ai/sdk';
@@ -29,7 +32,7 @@ export { FileFoundryStore, deriveIssuanceKey, deriveRegistrationKey, parseFoundr
 export type { FoundryOperation, FoundryOperationKey, FoundryPhase, FoundryStore, FoundryTransaction } from './store.ts';
 
 export type FoundryRegistry = Pick<RegistryClient, 'getOrganizationOnboarding' | 'registerLiveAgent' |
-  'getRegistration' | 'submitLiveProof' | 'reissueLiveProof' | 'prepareIssuance' | 'submitPreparedEvent'>;
+  'getRegistration' | 'submitLiveProof' | 'reissueLiveProof' | 'prepareIssuance' | 'submitPreparedEvent'> & Partial<Pick<RegistryClient, 'prepareKeyRotation'>>;
 
 export interface FoundryDependencies extends Pick<IdentityManagerDependencies, 'keyProvider' | 'logRegistry' | 'dnsResolver' | 'fetchJson'> {
   registryClient?: FoundryRegistry;
@@ -43,6 +46,11 @@ export interface FoundryCallOptions {
   signal?: AbortSignal;
   /** Whole-call timeout in milliseconds. Defaults to 30 seconds for create and 10 minutes for active. */
   timeoutMs?: number;
+}
+export interface RotationResult {
+  success: true;
+  newKid: string;
+  oldKid: string;
 }
 export interface CreateOptions extends FoundryCallOptions, FoundryDependencies {
   /** Explicit merged configuration. When supplied, no environment is read. */
@@ -159,6 +167,95 @@ export class FoundryIdentity {
   /** Signs raw bytes under the same pause controller used by profile helpers. */
   sign(data: Uint8Array): Promise<Uint8Array> { return this.signer.sign(data); }
 
+  /** Rotate in the configured provider; keep the old key for operator-controlled disablement. */
+  async rotate(options: FoundryCallOptions = {}): Promise<RotationResult> {
+    const deadline = new Deadline(options.timeoutMs ?? 600_000, options.signal);
+    const context = { ...this.context, deadline };
+    try {
+      return await context.store.withLock(this.operation, deadline, async transaction => {
+        const saved = await transaction.load();
+        if (!saved) throw failure('storage', this.operation, 'named recovery state is missing');
+        const operation = this.operation = parseFoundryOperation(canonicalBytes(saved));
+        if (operation.domain !== this.domain || operation.phase !== 'complete') throw failure('binding', operation, 'call active() before rotate()');
+        const account = await onboarding(context);
+        assertBindings(context, operation, account.organizationId, account.governanceId!);
+        await validateSavedOperation(operation);
+        registryOutcome(operation);
+        if (!context.registry.prepareKeyRotation) throw failure('unsupported-contract', operation, 'registry does not support key rotation');
+        let rotation = operation.rotation as Record<string, unknown> | undefined;
+        if (!rotation) await assertKey(operation.currentPublicKey ?? operation.initialPublicKey, await signingKey(context), operation);
+        operation.signingPaused = true;
+        this.signer.pause();
+        await transaction.save(operation);
+        const provider = new Proxy(boundedProvider(context), { get: (target, property) => property === 'supersede'
+          ? async () => {} // Retain old key material; the operator disables it after confirmation.
+          : typeof Reflect.get(target, property) === 'function' ? Reflect.get(target, property).bind(target) : Reflect.get(target, property) });
+        const reference = canonicalJson(context.providerReference);
+        let selected: DnsIdJWK | undefined;
+        const coordination = {
+          identityManager: makeManager(context, operation, this.signer, true),
+          registryClient: {
+            prepareKeyRotation: (domain: string, request: Parameters<RegistryClient['prepareKeyRotation']>[1], id: string) =>
+              deadline.call(() => context.registry.prepareKeyRotation!(domain, request, id, { signal: deadline.signal })),
+            submitPreparedEvent: (domain: string, bytes: Uint8Array, id: string) =>
+              deadline.call(() => context.registry.submitPreparedEvent(domain, bytes, id, { signal: deadline.signal })),
+          },
+          persistRotation: async (state: ManagedKeyRotationResult) => {
+            operation.rotation = rotation = portable(state) as Record<string, unknown>;
+            await transaction.save(operation);
+          },
+          setApplicationSigner: async (_provider: KeyProvider, kid: string) => { selected = publicKey(await provider.jwk(kid)); },
+          setApplicationSigningPaused: async (paused: boolean) => {
+            operation.signingPaused = paused;
+            if (!paused) operation.currentPublicKey = selected ?? publicKey(await provider.signingKey());
+            await transaction.save(operation);
+            if (paused) this.signer.pause(); else this.signer.enable(operation.currentPublicKey!);
+          },
+        };
+        // Persist the pending key before preparation so pre-submission retries never generate a replacement.
+        const intent = operation.rotationIntent as { id: string; kid?: string } | undefined ?? { id: randomUUID() };
+        operation.rotationIntent = intent;
+        await transaction.save(operation);
+        const generatingProvider = new Proxy(provider, { get: (target, property) => property === 'generateKey'
+          ? async (algorithm: string) => {
+            if (!intent.kid) {
+              intent.kid = await target.generateKey(algorithm);
+              await transaction.save(operation);
+            }
+            return intent.kid;
+          } : typeof Reflect.get(target, property) === 'function' ? Reflect.get(target, property).bind(target) : Reflect.get(target, property) });
+        for (let delay = 1000; ; delay = Math.min(delay * 2, 15_000)) {
+          deadline.check();
+          try {
+            const result = rotation
+              ? await deadline.call(() => resumeManagedOperationalKeyRotation({ ...coordination,
+                rotation: { ...rotation, entryBytes: decodeBytes(rotation!.entryBytes) } as unknown as ManagedKeyRotationResult,
+                resolveKeyProvider: async savedReference => {
+                  if (savedReference !== reference) throw failure('binding', operation, 'rotation provider changed');
+                  return provider;
+                } }))
+              : await deadline.call(() => rotateManagedOperationalKey({ ...coordination, domain: this.domain,
+                logReference: String(operation.publicationConfig!.logRef), keyProvider: generatingProvider,
+                previousProviderReference: reference, newProviderReference: reference, idempotencyKey: intent.id }));
+            if (result.activated && !result.applicationSigningPaused) {
+              operation.lastRotation = portable(result);
+              delete operation.rotation;
+              delete operation.rotationIntent;
+              await transaction.save(operation);
+              return { success: true, newKid: result.newKid, oldKid: result.previousKid };
+            }
+          } catch (cause) {
+            deadline.check();
+            if (!(cause instanceof ManagedKeyRotationActivationError)
+              && !(cause instanceof ManagedKeyRotationSubmissionError && cause.retryWithSameBytes)
+              && !transient(cause)) throw cause;
+          }
+          await deadline.wait(delay);
+        }
+      });
+    } catch (cause) { throw normalizeError(cause, this.operation, deadline); }
+  }
+
   async active(options: FoundryCallOptions = {}): Promise<this> {
     const deadline = new Deadline(options.timeoutMs ?? 600_000, options.signal);
     const context = { ...this.context, deadline };
@@ -168,6 +265,7 @@ export class FoundryIdentity {
         if (!saved) throw failure('storage', this.operation, 'named recovery state is missing');
         this.operation = parseFoundryOperation(canonicalBytes(saved));
         const operation = this.operation;
+        if (operation.rotation || operation.rotationIntent) throw failure('resumable', operation, 'rotation is pending; call rotate() to resume', true);
         try {
           const account = await onboarding(context);
           if (account.organizationId !== operation.organizationId) throw failure('binding', operation, 'credential belongs to a different organization');
