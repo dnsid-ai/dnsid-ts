@@ -28,4 +28,23 @@ Create never generates, provisions, or selects a key. An empty provider (`listKe
 
 `foundry.organizationId` and `foundry.governanceId` come only from the deployment file or code. Foundry create rejects configuration that contains ordinary identity fields, including the DNSID_DOMAIN and DNSID_GOVERNANCE_ID environment variables. Foundry's expected GI is foundry.governanceId.
 
-CLI, hosted cross-SDK scenarios, key-provider provisioning internals, rotation, and retirement/revocation workflows are not implemented here. Same-name replacement is disabled and returns a terminal error.
+## Operational key rotation
+
+After `active()`, call `const result = await id.rotate({ signal, timeoutMs })`.
+It generates a pending key in the configured provider and wraps the existing
+transaction that signs KEY_ROTATION with both the previous and new key. Success
+requires fresh signed `ku` publication and verified inclusion of the exact accepted
+rotation, not just registry acceptance.
+
+The result is `{ success: true, newKid, oldKid }`. The old key is retained for
+operator-controlled disablement after confirmation; rotation does not disable or
+destroy cloud keys. Signing through the handle and its manager is paused during
+cutover and restored only after confirmation.
+
+The default deadline is ten minutes. Submission and visibility checks retry from
+one second up to fifteen seconds. Cancellation or failure retains recovery state;
+reopen with `create()` and call `rotate()` again to resume the same pending key,
+signed bytes, and idempotency key. `active()` refuses to bypass a pending rotation.
+Preserve the provider's key state as well as the Foundry recovery store.
+
+CLI, hosted cross-SDK scenarios, key-provider provisioning internals, and retirement/revocation workflows are not implemented here. Same-name replacement is disabled and returns a terminal error.

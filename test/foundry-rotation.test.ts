@@ -12,11 +12,15 @@ import { DOMAIN, LR, foundryFixture } from './helpers/foundry.ts';
 afterEach(() => vi.restoreAllMocks());
 
 describe('Foundry rotation', () => {
-  it.each(['ku', 'log', 'submission'] as const)('waits for %s and resumes the same rotation', async lag => {
+  it.each(['ku', 'log', 'submission', 'activation-crash'] as const)('waits for %s and resumes the same rotation', async lag => {
     const directory = await mkdtemp(join(tmpdir(), 'foundry-rotation-'));
     try {
       const f = await foundryFixture(directory);
-      const id = await create('agent', f.options).then(id => id.active());
+      let id = await create('agent', f.options).then(id => id.active());
+      if (lag === 'activation-crash') {
+        const activate = f.provider.activate.bind(f.provider);
+        vi.spyOn(f.provider, 'activate').mockImplementationOnce(async kid => { await activate(kid); throw new Error('process stopped after activation'); });
+      }
       const oldKid = f.operationalKey.kid;
       const generate = vi.spyOn(f.provider, 'generateKey');
       let visible = false;
@@ -40,9 +44,15 @@ describe('Foundry rotation', () => {
       });
       vi.spyOn(Deadline.prototype, 'wait').mockImplementation(async () => {
         await expect(id.sign(new Uint8Array([1]))).rejects.toBeInstanceOf(SigningPaused);
+        if (lag === 'activation-crash' && !visible) { visible = true; throw new Error('process stopped'); }
         visible = true;
         if (entry) f.publicKey = JSON.parse(Buffer.from(submissions[0]!).toString()).new_ku;
       });
+      if (lag === 'activation-crash') {
+        await expect(id.rotate()).rejects.toThrow('process stopped');
+        id = await create('agent', f.options);
+        await expect(id.sign(new Uint8Array([1]))).rejects.toBeInstanceOf(SigningPaused);
+      }
       const result = await id.rotate();
       expect(result).toEqual({ success: true, newKid: (await f.provider.signingKey()).kid, oldKid });
       expect(result.newKid).not.toBe(oldKid);

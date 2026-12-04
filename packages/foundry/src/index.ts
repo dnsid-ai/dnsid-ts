@@ -90,7 +90,7 @@ export async function create(name: string, options: CreateOptions = {}): Promise
         registryOutcome(operation);
       }
       const key = await signingKey(context);
-      if (operation) await assertKey(operation.currentPublicKey ?? operation.initialPublicKey, key, operation);
+      if (operation) await assertReopenedKey(operation, key);
       else {
         operation = {
           schemaVersion: 1, phase: 'creation-pending', registryUrl: context.registryUrl,
@@ -101,7 +101,7 @@ export async function create(name: string, options: CreateOptions = {}): Promise
         };
         await transaction.save(operation);
       }
-      if (operation.phase === 'complete') return FoundryIdentity.open(context, operation, key, operation.signingPaused !== true);
+      if (operation.phase === 'complete') return FoundryIdentity.open(context, operation, key, operation.signingPaused !== true && !operation.rotation && !operation.rotationIntent);
       if (!operation.identityId || !operation.domain) {
         const registrationKey = await registrationId(operation);
         const frozen = operation.creationInput;
@@ -185,7 +185,7 @@ export class FoundryIdentity {
         let rotation = operation.rotation as Record<string, unknown> | undefined;
         if (!rotation) await assertKey(operation.currentPublicKey ?? operation.initialPublicKey, await signingKey(context), operation);
         operation.signingPaused = true;
-        this.signer.pause();
+        await deadline.call(() => this.signer.pauseAndDrain());
         await transaction.save(operation);
         const provider = new Proxy(boundedProvider(context), { get: (target, property) => property === 'supersede'
           ? async () => {} // Retain old key material; the operator disables it after confirmation.
@@ -209,7 +209,7 @@ export class FoundryIdentity {
             operation.signingPaused = paused;
             if (!paused) operation.currentPublicKey = selected ?? publicKey(await provider.signingKey());
             await transaction.save(operation);
-            if (paused) this.signer.pause(); else this.signer.enable(operation.currentPublicKey!);
+            if (paused) await deadline.call(() => this.signer.pauseAndDrain()); else this.signer.enable(operation.currentPublicKey!);
           },
         };
         // Persist the pending key before preparation so pre-submission retries never generate a replacement.
@@ -238,10 +238,13 @@ export class FoundryIdentity {
                 logReference: String(operation.publicationConfig!.logRef), keyProvider: generatingProvider,
                 previousProviderReference: reference, newProviderReference: reference, idempotencyKey: intent.id }));
             if (result.activated && !result.applicationSigningPaused) {
+              operation.currentPublicKey = publicKey(await provider.signingKey());
+              operation.signingPaused = false;
               operation.lastRotation = portable(result);
               delete operation.rotation;
               delete operation.rotationIntent;
               await transaction.save(operation);
+              this.signer.enable(operation.currentPublicKey);
               return { success: true, newKid: result.newKid, oldKid: result.previousKid };
             }
           } catch (cause) {
@@ -519,6 +522,8 @@ export class FoundryIdentity {
 }
 
 class ApplicationSigner implements KeyProvider {
+  private readonly inFlight = new Set<Promise<Uint8Array>>();
+  async pauseAndDrain(): Promise<void> { this.pause(); await Promise.allSettled(this.inFlight); }
   constructor(private readonly provider: KeyProvider, private key: DnsIdJWK, private paused: boolean) {}
   pause(): void { this.paused = true; }
   enable(key: DnsIdJWK): void { this.key = key; this.paused = false; }
@@ -528,7 +533,9 @@ class ApplicationSigner implements KeyProvider {
   async sign(bytes: Uint8Array): Promise<Uint8Array> { return this.signKey(this.key.kid, bytes); }
   async signKey(kid: string, bytes: Uint8Array): Promise<Uint8Array> {
     if (this.paused || kid !== this.key.kid) throw new SigningPaused();
-    return this.provider.signKey(kid, bytes);
+    const pending = this.provider.signKey(kid, bytes);
+    this.inFlight.add(pending);
+    try { return await pending; } finally { this.inFlight.delete(pending); }
   }
   async generateKey(): Promise<string> { throw new FoundryError('unsupported-contract', 'key rotation is not supported by this facade', { resumable: false }); }
   async activate(): Promise<void> { this.pause(); throw new SigningPaused(); }
@@ -653,6 +660,15 @@ async function providerCall(context: Context, method: keyof KeyProvider, ...args
 function boundedProvider(context: Context): KeyProvider {
   return new Proxy(context.provider, { get: (target, property) => typeof Reflect.get(target, property) === 'function'
     ? (...args: unknown[]) => providerCall(context, property as keyof KeyProvider, ...args) : Reflect.get(target, property) });
+}
+async function assertReopenedKey(operation: FoundryOperation, actual: DnsIdJWK): Promise<void> {
+  const rotation = operation.rotation as Record<string, unknown> | undefined;
+  const submission = rotation?.submission as { state?: string } | undefined;
+  // A crash after provider activation must still permit a paused handle to resume.
+  if (rotation && submission?.state === 'accepted' && rotation.domain === operation.domain
+    && rotation.logReference === operation.publicationConfig?.logRef
+    && actual.kid === rotation.newKid && await jwkThumbprint(actual) === rotation.newThumbprint) return;
+  await assertKey(operation.currentPublicKey ?? operation.initialPublicKey, actual, operation);
 }
 async function assertKey(expected: DnsIdJWK, actual: DnsIdJWK, operation: FoundryOperation): Promise<void> {
   if (expected.kid !== actual.kid || expected.alg !== actual.alg || await jwkThumbprint(expected) !== await jwkThumbprint(actual)) throw failure('KEY_MISMATCH', operation, 'use the provider key this identity was created with; run one identity per cloud provider');
