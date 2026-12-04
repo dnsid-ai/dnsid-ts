@@ -28,7 +28,110 @@ await publishClientControlledRecord({
 });
 ```
 
-## Notes
+## Management APIs
+
+The default `api: 'v1'` selects the Identity Digital API under `/api/v1`,
+including `dnsid local`. Select `api: 'v2'` for Open DNSid Server contract
+**0.3.0** under `/v2`:
+
+```ts
+const registry = new RegistryClient({ api: 'v2', baseUrl: 'http://127.0.0.1:8080' });
+const registration = await registry.registerAgent({ publicKeyJwk, domain: 'agent.test' });
+```
+
+v2 requires an explicit URL and bearer authentication outside loopback. Anonymous
+access is only for a loopback server explicitly configured to permit it. The
+client does not probe routes, retry creation, or fall back to v1. Public
+verification, log trust and OIDC settings do not change with the API selection.
+v2 has no OIDC issuer.
+
+v2 supports registration, agent listing, status, issuance and key-rotation
+preparation, exact-byte event submission, revocation, retirement and cancellation.
+It rejects GI/root/zone/tier/environment selectors, metadata (including an empty
+object), and keyed creation before network I/O. `managed` is not sent; every v2
+registration is registry-managed. Supply an explicit `domain` and `publicKeyJwk`;
+the client rejects omission before network I/O and sends them as `fqdn` and
+`public_key`. Optional `name` and `capabilitiesUrl` become `display_name` and
+`capabilities_url`.
+Canonical-record signing, signature publication, unregister, Live/proof,
+onboarding and verification operations throw the shared `UnsupportedRegistry`
+error before I/O. It carries `api`, `operation`, and `transient: false`.
+
+Persist the returned `id` (v2's `stream_id`), `registryUrl`, `registryApi` and
+`publicationConfig`. URLs come from the server's `record`, never from a presumed
+path layout. Recovery requires the saved URL and refuses a different URL or API.
+A missing saved `registryApi` means v1; new registrations always include it.
+v2 preserves `PENDING`, `PROVISIONING`, `VERIFYING`, `ACTIVE`, `REVOKED` and
+`RETIRED`; `ACTIVE` is ready, and `REVOKED` and `RETIRED` are terminal.
+Lifecycle calls use the saved ID, including `cancelAgent(domain, id)`. Cancel
+only applies before ISSUANCE submission and deletes the registration; a retried
+cancel returning 404 is done. A revoke before submission returns `wrong_state`;
+cancel instead. The existing revocation reason names map to the specification's codes.
+A replacement under the same name is a different registration.
+
+v2 preparation and submission send no `Idempotency-Key`. For direct submission,
+pass `{ registrationId: registration.id }` as the fourth argument; the third,
+optional key is used only by v1. A matching 200 `logged` is accepted; a matching
+202 `queued` is submitting. Lost, malformed, busy, 5xx and `wrong_state`
+answers are indeterminate. A 422 validation refusal rejects those bytes only
+while the saved stream still owns the name.
+
+On each v2 submission call, the adapter first reads status. It returns a queued
+or accepted result when the exact hash appears there. It sends the identical
+bytes only when status has no entry at or after their sequence. A replacement or
+later entry requires searching the original stream's verified lifecycle history;
+supply `SubmissionOptions.search` for direct calls. Its `SubmissionSearch` type
+is `(entryBytes: Uint8Array) => Promise<SubmissionResult | undefined>`: return
+an accepted result with the exact hash, index and final reference, or undefined
+when verified history has no match. Read or verification failures raise; the
+adapter returns `indeterminate` with the failure as `cause`. Without a verified
+match the result stays indeterminate. Keep the saved bytes and signing paused;
+do not resubmit or prepare another event without an explicit application or
+operator recovery decision. A status 404 is terminal rejection with
+`errorCode: 'not_found'`. A lost lifecycle answer also requires reading
+status before deciding what to do.
+
+### v2 registration replay and recovery
+
+Creation accepts HTTP 201 or HTTP 200 for an identical-request replay while the
+registration is `PROVISIONING` with no chain head or pending entries, before
+ISSUANCE submission. Retain the same FQDN, public key JWK (including `kid`),
+display name, and capabilities URL. No idempotency key is sent, and the client
+does not retry creation automatically. After ISSUANCE submission, read status
+instead.
+
+`RegistrationError` retains the exact input, registry target, and any decoded
+creation facts. Preserve any known `stream_id` and compare it with replay and
+status results before accepting recovery. A POST after cancellation or name
+reuse can create a new registration; a different ID must not overwrite the saved
+registration. Without a known ID, replay cannot prove it recovered the original.
+
+### Agent listing
+
+`listAgents({ limit?, cursor? })` reads `/api/v1/agent` on v1 or `/v2/agent` on
+v2. Omit options for the first page with the server's default limit. The result
+contains `agents` and an optional `nextCursor`. Pass `nextCursor` back as
+`cursor` without decoding or changing it.
+
+| Common field | v1 wire name | v2 wire name |
+|---|---|---|
+| Option `limit` | `limit` | `limit` |
+| Option `cursor` | `cursor` | `next` |
+| Response `nextCursor` | `next_cursor` | `next_token` |
+| Item `id` | `id` | `stream_id` |
+| Item `domain` | `domain` | `fqdn` |
+| Item `domainDisplay` | `domain_display` | `fqdn_display` |
+| Item `status` | `status` | `state` |
+| Item `createdAt` | `created_at` | `created_at` |
+| Item `environment` | `environment` | Unset |
+| Item `updatedAt` | `updated_at` | Unset |
+
+Timestamps are `Date` values. v2 defaults to registrations that have not ended.
+Identify rows by stream ID, not domain: a reused name is a different
+registration. Each v2 page is a fresh query, not a snapshot; registrations can
+change between pages. The client does not infer environment or update time.
+
+## v1 notes
 
 Registry workflow status is kept separate from protocol `AgentStatus`. Client-controlled identities publish with `publishClientControlledRecord()`; registry-managed identities use `awaitRegistryManagedPublication()`, which requires an observed and verified DNS record before succeeding. `publishToRegistry()` remains as a deprecated compatibility alias.
 
@@ -53,7 +156,7 @@ Ordinary registration permits an omitted key. For retry safety, generate and per
 key **and registration input before the first attempt**, then reuse both for
 reconciliation. Existing `input.idempotencyKey` remains supported. Do not generate a fresh key on each retry: the POST may have
 created an agent even when its response or the subsequent status GET fails.
-Matching ordinary registration replays still require HTTP 201.
+Matching v1 ordinary registration replays still require HTTP 201.
 
 Request/response failures throw `RegistrationError` with `idempotencyKey`, the
 original `input` and `cause`, `httpStatus` and registry `code` when available,

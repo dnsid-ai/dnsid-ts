@@ -14,6 +14,7 @@ entrypoint is also safe to bundle for browsers.
 | Node.js | Node.js 22.23.4 in CI; Node-bound package metadata requires `^22.23.4 \|\| ^24.22.1 \|\| >=26.12.1`. | `@dnsid-ai/transport`, `@dnsid-ai/oidc`, `@dnsid-ai/foundry`, `@dnsid-ai/key-aws`, `@dnsid-ai/key-gcp`, the `@dnsid-ai/sdk/node` subpath, examples, and development tooling are Node-oriented. |
 | Browser and non-Node runtimes | Root `@dnsid-ai/sdk` entrypoint and runtime-neutral packages can be bundled when callers inject DNS, JSON fetch, cache, log, and key-provider implementations. | The SDK ships `createDohResolver`, `createBrowserJsonFetcher`, and `createBrowserC2spResourceFetcher` for browsers, but no defaults: callers must inject them and choose the DoH endpoint. DNSSEC state comes from the DoH resolver's AD bit; the SDK does not validate DNSSEC itself. There is no browser key custody. Do not put private signing keys in browser/client code. |
 | TypeScript | `typescript` 6.0.3 from `package-lock.json`; `tsconfig.json` targets ES2022 with `module: ESNext`, `moduleResolution: bundler`, `strict: true`, and `lib: ["ES2022", "dom"]`. | Published packages include declaration files from `tsup --dts`. |
+| Registry management | Identity Digital v1 (`/api/v1`, default); Open DNSid Server v2 (`/v2`, contract 0.3.0). | Select `RegistryClient({ api: 'v2', baseUrl })` or `DNSID_REGISTRY_API=v2`; v2 requires an explicit URL. Foundry requires v1. |
 | Module formats | ESM and CommonJS package exports. | Packages use `type: "module"` and expose both `import` (`dist/*.js`) and `require` (`dist/*.cjs`) entries. |
 | Runtime dependencies | Locked by npm lockfile v3 and installed in CI with `npm ci`. Current key versions: `@noble/curves` 2.4.0, `@noble/hashes` 2.4.0, `jose` 6.2.4, `structured-headers` 2.0.3, `undici` 8.12.3, `uuid` 14.0.1. | Published packages declare semver ranges; applications should use their own lockfile and upgrade through normal dependency review. |
 | Package manager | npm with the committed `package-lock.json`. | CI uses `npm ci`; other package managers are not part of the tested baseline. |
@@ -235,7 +236,8 @@ export DNSID_API_KEY=...   # console-issued owner key
 | `DNSID_LOG_POLICY_URL` | `logTrust.policyUrl` | Trusted C2SP `tlog-policy` URL; `dnsid local env` exports one. |
 | `DNSID_LOG_POLICY_FILE` | `logTrust.policyDocument` | Path; the loader reads the bytes. |
 | `DNSID_LOG_TRUST_PROFILE_FILE` | `logTrust.profile` | Path to a `dnsid-c2sp-tlog-trust-profile@v1` document. |
-| `DNSID_REGISTRY_URL` | `registry.registryUrl` | `RegistryClient` defaults to `http://127.0.0.1:7755` when absent. |
+| `DNSID_REGISTRY_URL` | `registry.registryUrl` | v1 defaults to `http://127.0.0.1:7755`; v2 requires an explicit URL. |
+| `DNSID_REGISTRY_API` | `registry.api` | `v1` (constructor default) or `v2`; other nonempty values are rejected. |
 | `DNSID_API_KEY` | `createRegistryClientFromEnvironment()` only | Owner API key for registry workflows; not loaded configuration. |
 | `DNSID_CONFIG_DIR` | `keySource.cliDirectory` | DNSid CLI identity directory; supplies the operational key provider. |
 | `DNSID_KEY_STORE` | `keySource.keyStorePath` | `LocalKeyProvider` store; used only when `DNSID_CONFIG_DIR` is absent. |

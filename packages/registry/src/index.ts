@@ -35,9 +35,57 @@ import type {
   KeyProvider,
 } from '@dnsid-ai/protocol';
 
+import { OpenServerApi } from './v2.ts';
+
+export type RegistryApi = 'v1' | 'v2';
+
+export function validateRegistryApi(value: unknown): RegistryApi {
+  if (value !== 'v1' && value !== 'v2') throw new ArgumentError('registry api must be "v1" or "v2"');
+  return value;
+}
+
+/** Non-transient unsupported contract or operation; shared with Foundry. */
+export class UnsupportedRegistry extends Error {
+  readonly category = 'UnsupportedRegistry';
+  readonly resumable = false;
+  readonly transient = false;
+  readonly api: RegistryApi;
+  readonly operation: string;
+  readonly httpStatus?: number;
+  readonly code?: string;
+  constructor(facts: { api: RegistryApi; operation: string; httpStatus?: number; code?: string; cause?: unknown }) {
+    super(`registry ${facts.api} does not support ${facts.operation}`, { cause: facts.cause });
+    this.name = 'UnsupportedRegistry';
+    this.api = facts.api;
+    this.operation = facts.operation;
+    this.httpStatus = facts.httpStatus;
+    this.code = facts.code;
+  }
+}
+
+/** Searches the saved stream's verified history for exact bytes; failures raise. */
+export type SubmissionSearch = (entryBytes: Uint8Array) => Promise<SubmissionResult | undefined>;
+
+export interface SubmissionOptions {
+  signal?: AbortSignal;
+  /** Original immutable registration ID; required by v2. */
+  registrationId?: string;
+  /** Bound to the original stream and independent log trust, never registry answers. */
+  search?: SubmissionSearch;
+}
+
+/** Refuses missing URLs or target mismatches before I/O. A missing saved API means v1. */
+export function assertRegistryBinding(saved: { registryUrl?: string; registryApi?: RegistryApi }, client: { registryUrl: string; api: RegistryApi }): void {
+  const api = saved.registryApi === undefined ? 'v1' : saved.registryApi;
+  if (!saved.registryUrl || api !== client.api || saved.registryUrl !== client.registryUrl) {
+    throw new ArgumentError('saved registration registry URL or API does not match the client');
+  }
+}
+
 export type PublicationAuthority = 'client' | 'registry';
 
 export interface AgentRegistrationInput {
+  /** Exact FQDN; required by v2, optional on v1 for assigned names. */
   domain?: string;
   /** Expected accountable GI; without a domain, selects an authorized root. */
   governanceDomain?: string;
@@ -54,7 +102,7 @@ export interface AgentRegistrationInput {
   managed?: boolean;
   zoneId?: string;
   capabilitiesUrl?: string;
-  /** Persist before registration; reuse with the same input when reconciling a failed attempt. */
+  /** v1 only. Persist before registration; reuse with the same input for recovery. */
   idempotencyKey?: string;
 }
 
@@ -70,6 +118,8 @@ export class RegistrationError extends Error {
     readonly creation?: Record<string, unknown>,
     readonly httpStatus?: number,
     readonly code?: string,
+    readonly registryUrl?: string,
+    readonly registryApi?: RegistryApi,
   ) {
     super(`registry registration failed; creation may have succeeded; retain the original input and any idempotency key for recovery: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
     this.name = 'RegistrationError';
@@ -113,15 +163,17 @@ export interface LiveProvisioningResponse {
 }
 
 /**
- * Default registry base URL: the local registry started by `dnsid local up`.
- * Hosted use requires an explicit `baseUrl` (see `createRegistryClientFromEnvironment()` in
- * `@dnsid-ai/sdk/node`, which reads `DNSID_REGISTRY_URL`).
+ * Default v1 base URL: the local registry started by `dnsid local up`.
+ * Hosted v1 and all v2 clients require an explicit `baseUrl`. The environment factory in
+ * `@dnsid-ai/sdk/node` reads `DNSID_REGISTRY_URL`, `DNSID_REGISTRY_API` and `DNSID_API_KEY`.
  */
 export const DEFAULT_REGISTRY_URL = 'http://127.0.0.1:7755';
 
 export interface RegistryClientOptions {
-  /** Registry API base URL: HTTPS, or HTTP on loopback. Defaults to {@link DEFAULT_REGISTRY_URL}. */
+  /** Base URL without the management prefix: HTTPS, or HTTP on loopback. v1 defaults to {@link DEFAULT_REGISTRY_URL}; v2 requires it. */
   baseUrl?: string;
+  /** Management API; defaults to v1. v2 requires an explicit baseUrl. */
+  api?: RegistryApi;
   /** Owner API key or session token, sent as `Authorization: Bearer`. */
   token?: string;
   headers?: HeadersInit;
@@ -225,9 +277,35 @@ export interface AgentRegistration {
   dnsPublished?: boolean;
   protocolStatus?: AgentStatus;
   registryUrl: string;
+  registryApi: RegistryApi;
   oidcIssuerUrl?: string;
   publicationConfig?: PublicationConfig;
   raw?: unknown;
+}
+
+export interface ListAgentsOptions {
+  /** Omit to use the server's default page size. */
+  limit?: number;
+  /** Previous nextCursor, passed unchanged. */
+  cursor?: string;
+}
+
+export interface AgentListItem {
+  /** Immutable registration ID; a stream ID on v2. Do not identify rows by domain. */
+  id: string;
+  domain: string;
+  domainDisplay?: string;
+  status: string;
+  createdAt: Date;
+  /** Unset on v2, which does not supply this field. */
+  environment?: string;
+  /** Unset on v2, which does not supply this field. */
+  updatedAt?: Date;
+}
+
+export interface AgentListResponse {
+  agents: AgentListItem[];
+  nextCursor?: string;
 }
 
 /** Authoritative profile-known values used by the registry to prepare an identity record. */
@@ -276,11 +354,14 @@ const registryRevocationReasons: ReadonlySet<string> = new Set<RegistryRevocatio
 ]);
 
 export interface SubmissionResult {
-  state: 'pending' | 'submitting' | 'accepted' | 'rejected';
+  state: 'pending' | 'submitting' | 'accepted' | 'rejected' | 'indeterminate';
   entryHash: string;
   index?: number;
   logRef?: string;
   errorCode?: string;
+  /** Read or verification failure that left a history search indeterminate. */
+  cause?: unknown;
+  /** New operational key's kid for an accepted KEY_ROTATION, when reported. */
   keyId?: string;
   raw?: unknown;
 }
@@ -329,14 +410,27 @@ export interface PublishTxtRecordValidationOptions {
 }
 
 export class RegistryClient {
+  readonly registryUrl: string;
+  readonly api: RegistryApi;
   private readonly baseUrl: string;
+  private readonly v2?: OpenServerApi;
   private readonly fetchImpl: typeof fetch;
   private readonly headers?: HeadersInit;
   private readonly token?: string;
   private readonly credentials?: RequestCredentials;
 
   constructor(options: RegistryClientOptions = {}) {
-    this.baseUrl = validateRegistryBaseUrl(options.baseUrl ?? DEFAULT_REGISTRY_URL);
+    this.api = options.api === undefined ? 'v1' : validateRegistryApi(options.api);
+    if (this.api === 'v2' && !options.baseUrl) throw new ArgumentError('registry v2 requires an explicit baseUrl');
+    this.registryUrl = this.baseUrl = validateRegistryBaseUrl(options.baseUrl ?? DEFAULT_REGISTRY_URL);
+    if (this.api === 'v2') {
+      const headers = new Headers(options.headers);
+      if (headers.has('Idempotency-Key')) throw new ArgumentError('v2 does not use Idempotency-Key');
+      if (!isLoopbackUrl(new URL(this.baseUrl)) && !options.token?.trim() && !/^Bearer \S+$/i.test(headers.get('Authorization') ?? '')) {
+        throw new ArgumentError('registry v2 requires a bearer token outside loopback');
+      }
+      this.v2 = new OpenServerApi(this.registryUrl, (path, init) => this.request(path, init));
+    }
     this.fetchImpl = options.fetch ?? fetch;
     this.headers = options.headers;
     this.token = options.token;
@@ -344,13 +438,17 @@ export class RegistryClient {
   }
 
   /**
-   * Unified creation. Persist input and an optional replay key before calling; no automatic retries.
-   * Automatic managed recovery requires the server to permanently and atomically bind each
-   * organization-scoped key to the complete request and immutable registration. Named setup
-   * derives keys from organization/name/key thumbprint; the server must validate that binding
-   * before allocation. Retirement and deletion must not release claims.
+   * Unified creation without automatic retries. Persist the exact input and registry target.
+   * v1 accepts HTTP 201; recovery requires the same input and original idempotency key.
+   * v2 requires domain and publicKeyJwk, rejects nonempty keys, and accepts HTTP 201 or 200.
+   * v2 identical-request replay works only before ISSUANCE submission; read status afterward.
+   * Compare any known stream ID before accepting recovery: a POST after cancellation or name
+   * reuse can create a replacement. Without a known ID, replay cannot prove original identity.
+   * v1 automatic managed recovery requires permanent, atomic organization-scoped claims bound
+   * to the complete request and immutable registration, retained after retirement and deletion.
    */
   async registerAgent(input: AgentRegistrationInput, idempotencyKey = input.idempotencyKey): Promise<AgentRegistration> {
+    if (this.v2) return this.v2.registerAgent(input, idempotencyKey);
     if ('tier' in input) throw new ArgumentError('use registerLiveAgent for Live registration');
     if (input.idempotencyKey !== undefined && input.idempotencyKey !== idempotencyKey) throw new ArgumentError('conflicting idempotencyKey values');
     const originalInput = structuredClone(input);
@@ -399,11 +497,12 @@ export class RegistryClient {
     } catch (cause) {
       throw new RegistrationError(idempotencyKey, domain, cause, originalInput, creation,
         cause instanceof RegistryRequestError ? cause.httpStatus : httpStatus,
-        cause instanceof RegistryRequestError ? cause.code : code);
+        cause instanceof RegistryRequestError ? cause.code : code, this.registryUrl, this.api);
     }
   }
 
   async registerLiveAgent(input: LiveAgentRegistrationInput, idempotencyKey: string, options: { signal?: AbortSignal } = {}): Promise<LiveProvisioningResponse> {
+    this.requireV1('registerLiveAgent');
     for (const field of ['domain', 'zoneId', 'governanceDomain', 'rootDomain', 'tier', 'managed']) {
       if (field in input) throw new ArgumentError(`Live registration forbids ${field}`);
     }
@@ -453,6 +552,7 @@ export class RegistryClient {
   }
 
   async triggerVerification(domain: string): Promise<AgentRegistration> {
+    this.requireV1('triggerVerification');
     await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/verify`);
     const registration = await this.getRegistration(domain);
     if (!registration) throw new Error(`registry did not return the verified agent ${domain}`);
@@ -460,6 +560,7 @@ export class RegistryClient {
   }
 
   async submitChallengeSignature(domain: string, input: ChallengeSignatureInput): Promise<LifecycleResult> {
+    this.requireV1('submitChallengeSignature');
     const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/challenge`, {
       nonce: input.nonce,
       signature: signatureText(input.signature),
@@ -468,6 +569,7 @@ export class RegistryClient {
   }
 
   async submitLiveProof(domain: string, input: LiveProofInput, options: { signal?: AbortSignal } = {}): Promise<LiveProofResponse> {
+    this.requireV1('submitLiveProof');
     validateIdempotencyKey(input.requestId);
     assertManagedLivePublicJwk(input.publicKeyJwk);
     const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/proof`, {
@@ -489,6 +591,7 @@ export class RegistryClient {
   }
 
   async reissueLiveProof(domain: string, requestId: string, publicKeyJwk: DnsIdJWK, options: { signal?: AbortSignal } = {}): Promise<LiveProofReissueResponse> {
+    this.requireV1('reissueLiveProof');
     validateIdempotencyKey(requestId);
     assertManagedLivePublicJwk(publicKeyJwk);
     const expectedKeyId = await jwkThumbprint({ ...publicKeyJwk });
@@ -551,6 +654,7 @@ export class RegistryClient {
   }
 
   async getIdentityRecordToSign(domain: string, agentFQDN = domain, signingKid?: string): Promise<IdentityRecordToSign> {
+    this.requireV1('getIdentityRecordToSign');
     const recordResp = await this.post(
       `/api/v1/agent/${encodeURIComponent(domain)}/record`,
       signingKid === undefined ? undefined : { signingKid },
@@ -586,6 +690,7 @@ export class RegistryClient {
   }
 
   async submitIdentityRecordSignature(domain: string, input: SubmitIdentityRecordSignatureInput): Promise<PublishedRecord> {
+    this.requireV1('submitIdentityRecordSignature');
     const sigResp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/signature`, {
       signature: signatureText(input.signature),
     });
@@ -595,6 +700,7 @@ export class RegistryClient {
 
   /** Reads existing authenticated onboarding without creating identities or retrying anonymously. */
   async getOrganizationOnboarding(options: { signal?: AbortSignal; organizationId?: string; governanceId?: string } = {}): Promise<OrganizationOnboardingResponse> {
+    this.requireV1('getOrganizationOnboarding');
     const response = await this.request('/api/v1/org/onboarding', { method: 'GET', signal: options.signal });
     if (!response.ok) {
       const error = await readErrorResponse(response);
@@ -632,7 +738,51 @@ export class RegistryClient {
     };
   }
 
+  /**
+   * Lists registrations; omitted options use the server's default first page.
+   * v2 defaults to registrations that have not ended. Each page is a fresh query, not a snapshot.
+   * Pass nextCursor back as cursor without decoding it. Identify rows by their immutable IDs.
+   */
+  async listAgents(options: ListAgentsOptions = {}): Promise<AgentListResponse> {
+    const v2 = this.api === 'v2';
+    const params = new URLSearchParams();
+    if (options.limit !== undefined) {
+      if (!Number.isSafeInteger(options.limit) || options.limit <= 0) throw new ArgumentError('listing limit must be a positive integer');
+      params.set('limit', String(options.limit));
+    }
+    if (options.cursor !== undefined) params.set(v2 ? 'next' : 'cursor', options.cursor);
+    const query = params.size ? `?${params}` : '';
+    const response = await this.request(`${v2 ? '/v2' : '/api/v1'}/agent${query}`, { method: 'GET' });
+    if (!response.ok) {
+      const error = await readErrorResponse(response);
+      throw new RegistryRequestError(response.status, error.code, error.message ?? response.statusText);
+    }
+    const label = 'registry agent list response';
+    const raw = await readJsonObject(response, label);
+    if (!Array.isArray(raw.agents)) throw new Error(`invalid ${label}: agents must be an array`);
+    const cursorField = v2 ? 'next_token' : 'next_cursor';
+    if (raw[cursorField] !== undefined) wireString(raw, cursorField, label);
+    return {
+      agents: raw.agents.map((agent: unknown): AgentListItem => {
+        if (!isObject(agent)) throw new Error(`invalid ${label}: agent must be an object`);
+        const createdAt = optionalDate(agent, 'created_at');
+        if (!createdAt) throw new Error(`invalid ${label}: created_at is required`);
+        return {
+          id: requiredString(agent, v2 ? 'stream_id' : 'id', label),
+          domain: requiredString(agent, v2 ? 'fqdn' : 'domain', label),
+          domainDisplay: optionalString(agent, v2 ? 'fqdn_display' : 'domain_display'),
+          status: requiredString(agent, v2 ? 'state' : 'status', label),
+          createdAt,
+          environment: v2 ? undefined : optionalString(agent, 'environment'),
+          updatedAt: v2 ? undefined : optionalDate(agent, 'updated_at'),
+        };
+      }),
+      nextCursor: optionalString(raw, cursorField),
+    };
+  }
+
   async getRegistration(domain: string, options: { signal?: AbortSignal } = {}): Promise<AgentRegistration | undefined> {
+    if (this.v2) return this.v2.getRegistration(domain, options);
     const resp = await this.request(`/api/v1/agent/${encodeURIComponent(domain)}/status`, { method: 'GET', signal: options.signal });
     if (resp.status === 404) return undefined;
     if (!resp.ok) {
@@ -651,7 +801,8 @@ export class RegistryClient {
       registryStatus: requiredString(raw, 'status', 'registry status response'),
       dnsPublished: typeof raw.dns_published === 'boolean' ? raw.dns_published : undefined,
       protocolStatus: protocolStatusRaw === undefined ? undefined : validateAgentStatus(protocolStatusRaw),
-      registryUrl: this.baseUrl,
+      registryUrl: this.registryUrl,
+      registryApi: this.api,
       publicationConfig: publicationConfigFromResponse(raw['publication_config']),
       oidcIssuerUrl: optionalString(raw, 'oidc_issuer_url'),
       raw,
@@ -663,7 +814,8 @@ export class RegistryClient {
     return this.getRegistration(domain);
   }
 
-  async prepareIssuance(domain: string, idempotencyKey: string, options: { signal?: AbortSignal } = {}): Promise<PreparedRegistryEvent> {
+  async prepareIssuance(domain: string, idempotencyKey?: string, options: { signal?: AbortSignal } = {}): Promise<PreparedRegistryEvent> {
+    if (this.v2) return this.v2.prepareIssuance(domain, options);
     if (!domain || domain.trim() !== domain) throw new Error('domain is required');
     validateIdempotencyKey(idempotencyKey);
     const resp = await this.request(
@@ -681,8 +833,9 @@ export class RegistryClient {
   async prepareKeyRotation(
     domain: string,
     request: KeyRotationPreparationRequest,
-    idempotencyKey: string,
+    idempotencyKey?: string,
   ): Promise<PreparedRegistryEvent> {
+    if (this.v2) return this.v2.prepareKeyRotation(domain, request);
     if (!request.previousKeyId) throw new Error('previousKeyId is required');
     validateIdempotencyKey(idempotencyKey);
     assertPublicJwk(request.publicKey);
@@ -693,8 +846,9 @@ export class RegistryClient {
     return { entryBytes: new Uint8Array(await resp.arrayBuffer()) };
   }
 
-  async submitPreparedEvent(domain: string, entryBytes: Uint8Array, idempotencyKey: string, options: { signal?: AbortSignal } = {}): Promise<SubmissionResult> {
+  async submitPreparedEvent(domain: string, entryBytes: Uint8Array, idempotencyKey?: string, options: SubmissionOptions = {}): Promise<SubmissionResult> {
     if (entryBytes.length === 0) throw new Error('entryBytes must not be empty');
+    if (this.v2) return this.v2.submitPreparedEvent(domain, entryBytes, options);
     validateIdempotencyKey(idempotencyKey);
     // Snapshot once so the bytes hashed below are exactly the bytes passed to
     // fetch even if the caller mutates its Uint8Array while the request runs.
@@ -749,6 +903,7 @@ export class RegistryClient {
     agentId: string,
     reason: RegistryRevocationReason,
   ): Promise<LifecycleResult> {
+    if (this.v2) return this.v2.lifecycle(domain, agentId, 'revoke', reason);
     if (!agentId || agentId.trim() !== agentId) throw new Error('agentId must be a non-empty string without surrounding whitespace');
     if (!registryRevocationReasons.has(reason)) throw new Error('revocation reason is invalid');
     const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/revoke`, {
@@ -759,22 +914,29 @@ export class RegistryClient {
   }
 
   async retireAgent(domain: string, agentId: string): Promise<LifecycleResult> {
+    if (this.v2) return this.v2.lifecycle(domain, agentId, 'retire');
     if (!agentId || agentId.trim() !== agentId) throw new Error('agentId must be a non-empty string without surrounding whitespace');
     const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/retire`, { agent_id: agentId });
     return lifecycleResultFromResponse(await readJsonObject(resp, 'registry retire response'));
   }
 
-  async cancelAgent(domain: string): Promise<LifecycleResult> {
+  async cancelAgent(domain: string, agentId?: string): Promise<LifecycleResult> {
+    if (this.v2) return this.v2.lifecycle(domain, agentId, 'cancel');
     const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/cancel`);
     return lifecycleResultFromResponse(await readJsonObject(resp, 'registry cancel response'));
   }
 
-  /** Best-effort unregister; unsupported and already-absent agents are successful no-ops. */
+  /** Best-effort v1 unregister; HTTP 404 and 405 are successful no-ops. v2 throws UnsupportedRegistry before I/O. */
   async unregisterAgent(domain: string): Promise<void> {
+    this.requireV1('unregisterAgent');
     const resp = await this.request(`/api/v1/agent/${encodeURIComponent(domain)}`, { method: 'DELETE' });
     if (!resp.ok && resp.status !== 404 && resp.status !== 405) {
       throw new Error(`registry unregister failed: HTTP ${await responseDetail(resp)}`);
     }
+  }
+
+  private requireV1(operation: string): void {
+    if (this.v2) throw new UnsupportedRegistry({ api: this.api, operation });
   }
 
   private async post(path: string, body?: unknown, idempotencyKey?: string, options: { signal?: AbortSignal } = {}): Promise<Response> {
@@ -838,7 +1000,7 @@ function isConnectionRefused(error: unknown): boolean {
   return false;
 }
 
-function validateIdempotencyKey(value: string): void {
+function validateIdempotencyKey(value: string | undefined): asserts value is string {
   if (typeof value !== 'string' || !value) throw new Error('idempotencyKey is required');
   if (value.trim() !== value) throw new Error('idempotencyKey must not contain surrounding whitespace');
   if (/[\u0000-\u001f\u007f]/.test(value)) throw new Error('idempotencyKey must not contain control characters');
@@ -866,7 +1028,7 @@ export type PublishToRegistryOptions = PublishClientControlledRecordOptions;
  */
 interface RegistryPublicationVerifier {
   verifyPublicationEvidence(domain: string, options?: { signal?: AbortSignal; timeoutMs?: number }): Promise<{
-    record: { v: string; serialize(): string };
+    record: { v: string; lr?: string; serialize(): string };
     dnsTTL: number;
     registryStatus: AgentStatus;
   }>;
@@ -881,8 +1043,8 @@ export interface AwaitRegistryManagedPublicationOptions {
   intervalMs?: number;
   timeoutMs?: number;
   signal?: AbortSignal;
-  /** Immutable creation facts to check on every authenticated observation. */
-  expectedRegistration?: AgentRegistration;
+  /** Immutable creation facts checked on every observation. A missing saved registryApi means v1. */
+  expectedRegistration?: Omit<AgentRegistration, 'registryApi'> & { registryApi?: RegistryApi };
   /** Progress observer shares the deadline. Callers must settle outstanding writes before releasing storage locks. */
   onObservation?: (registration: AgentRegistration, signal: AbortSignal) => Promise<void>;
 }
@@ -900,6 +1062,7 @@ export class RegistryWorkflowError extends Error {
 export async function publishClientControlledRecord(
   opts: PublishClientControlledRecordOptions,
 ): Promise<PublishedRecord> {
+  if (opts.registryClient.api === 'v2') throw new UnsupportedRegistry({ api: opts.registryClient.api, operation: 'client signature publication' });
   const profile = opts.config.publishProfile ?? DEFAULT_PUBLISH_PROFILE;
   if (!SUPPORTED_PUBLISH_PROFILES.includes(profile as typeof SUPPORTED_PUBLISH_PROFILES[number])) {
     throw new Error(`unsupported DNSid publish profile: ${profile}`);
@@ -936,6 +1099,7 @@ export function publishToRegistry(opts: PublishToRegistryOptions): Promise<Publi
 export async function awaitRegistryManagedPublication(
   options: AwaitRegistryManagedPublicationOptions,
 ): Promise<PublishedRecord> {
+  if (options.expectedRegistration) assertRegistryBinding(options.expectedRegistration, options.registryClient);
   const expectedProfile = options.publishProfile ?? DEFAULT_PUBLISH_PROFILE;
   if (!SUPPORTED_PUBLISH_PROFILES.includes(expectedProfile as typeof SUPPORTED_PUBLISH_PROFILES[number])) {
     throw new Error(`unsupported DNSid publish profile: ${expectedProfile}`);
@@ -952,10 +1116,11 @@ export async function awaitRegistryManagedPublication(
     throw new Error('client controls accountable-entity publication');
   }
 
+  const initialRegistration = registration;
   const checkSnapshot = (value: AgentRegistration) => {
-    const expected = options.expectedRegistration;
-    if (!expected) return;
-    if (value.id !== expected.id || value.domain !== expected.domain || value.publicationAuthority !== expected.publicationAuthority
+    const expected = options.expectedRegistration ?? initialRegistration;
+    assertRegistryBinding(value, options.registryClient);
+    if (value.registryUrl !== expected.registryUrl || (value.registryApi ?? 'v1') !== (expected.registryApi ?? 'v1') || value.id !== expected.id || value.domain !== expected.domain || value.publicationAuthority !== expected.publicationAuthority
       || value.oidcIssuerUrl !== expected.oidcIssuerUrl
       || Object.keys(expected.publicationConfig ?? {}).some(key => value.publicationConfig?.[key as keyof PublicationConfig] !== expected.publicationConfig?.[key as keyof PublicationConfig])) {
       throw new RegistryWorkflowError('registry publication binding changed', value);
@@ -963,7 +1128,7 @@ export async function awaitRegistryManagedPublication(
   };
   checkSnapshot(registration);
   if (options.onObservation) await waitForVerification(() => options.onObservation!(registration!, signal), signal);
-  while (normalizeRegistryStatus(registration.registryStatus) !== 'READY' || registration.dnsPublished !== true) {
+  while (!['READY', 'ACTIVE'].includes(normalizeRegistryStatus(registration.registryStatus)) || registration.dnsPublished !== true) {
     if (isFailedRegistryStatus(registration.registryStatus)) {
       throw new RegistryWorkflowError(`registry publication failed with status ${registration.registryStatus}`, registration);
     }
@@ -979,6 +1144,8 @@ export async function awaitRegistryManagedPublication(
 
   signal.throwIfAborted();
   const verified = await (options.identityManager as unknown as RegistryPublicationVerifier).verifyPublicationEvidence(options.domain, { signal, timeoutMs: Math.max(1, deadline - Date.now()) });
+  if (verified.record.lr !== (options.expectedRegistration ?? initialRegistration).publicationConfig?.logRef
+    && (options.expectedRegistration ?? initialRegistration).publicationConfig?.logRef) throw new Error('published record belongs to another registration stream');
   if (verified.record.v !== expectedProfile) {
     throw new Error(`published DNSid record uses unexpected profile ${verified.record.v}; expected ${expectedProfile}`);
   }

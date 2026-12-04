@@ -7,7 +7,7 @@ import {
   type DnsIdJWK,
   type KeyProvider,
 } from '@dnsid-ai/protocol';
-import type { PreparedRegistryEvent, SubmissionResult } from '@dnsid-ai/registry';
+import type { PreparedRegistryEvent, SubmissionOptions, SubmissionResult } from '@dnsid-ai/registry';
 import {
   c2spTlogEntryBytes,
   parsePreparedC2spTlogEvent,
@@ -15,12 +15,14 @@ import {
   signPreparedC2spTlogEvent,
 } from '@dnsid-ai/log-c2sp-tlog/writer';
 
-export interface ManagedIssuanceRegistry {
+import { managementBinding, validateManagementBinding, submissionOptions, type ManagedRegistryTarget, type ManagedRegistryOptions, type ManagedRegistryBinding } from './managed-registry.ts';
+
+export interface ManagedIssuanceRegistry extends ManagedRegistryTarget {
   prepareIssuance(domain: string, idempotencyKey: string): Promise<PreparedRegistryEvent>;
-  submitPreparedEvent(domain: string, entryBytes: Uint8Array, idempotencyKey: string): Promise<SubmissionResult>;
+  submitPreparedEvent(domain: string, entryBytes: Uint8Array, idempotencyKey: string, options?: SubmissionOptions): Promise<SubmissionResult>;
 }
 
-export interface ManagedIssuanceState {
+export interface ManagedIssuanceState extends ManagedRegistryBinding {
   readonly domain: string;
   readonly governanceId: string;
   readonly idempotencyKey: string;
@@ -42,11 +44,7 @@ export interface ManagedIssuanceState {
   readonly activated: boolean;
 }
 
-export type ManagedIssuanceSubmission = SubmissionResult | {
-  readonly state: 'indeterminate';
-  readonly entryHash: string;
-  readonly errorCode?: string;
-};
+export type ManagedIssuanceSubmission = SubmissionResult;
 
 export interface ManagedIssuanceCoordination {
   /** Loads the one durable setup operation, if it exists. */
@@ -62,7 +60,7 @@ export interface ManagedIssuanceCoordination {
   activateAcceptedIssuance: (issuance: ManagedIssuanceState) => Promise<void>;
 }
 
-export interface IssueManagedIdentityOptions extends ManagedIssuanceCoordination {
+export interface IssueManagedIdentityOptions extends ManagedIssuanceCoordination, ManagedRegistryOptions {
   domain: string;
   governanceId: string;
   /** Trusted accountable-entity public key whose existing `sigs.ae` is required. */
@@ -74,7 +72,7 @@ export interface IssueManagedIdentityOptions extends ManagedIssuanceCoordination
   logReference?: string;
 }
 
-export interface ResumeManagedIssuanceOptions extends ManagedIssuanceCoordination {
+export interface ResumeManagedIssuanceOptions extends ManagedIssuanceCoordination, ManagedRegistryOptions {
   entityKey: DnsIdJWK;
   operationalKeyProvider: KeyProvider;
   registryClient: ManagedIssuanceRegistry;
@@ -115,7 +113,9 @@ export async function issueManagedIdentity(options: IssueManagedIdentityOptions)
     || options.idempotencyKey.length > 200) {
     throw permanentLogError('managed ISSUANCE idempotencyKey must contain 1 to 200 characters without surrounding whitespace');
   }
+  const binding = managementBinding(options.registryClient, options, domain, options.logReference);
   const existing = await options.loadIssuance();
+  if (existing) validateManagementBinding(existing, options.registryClient, options, existing.domain, existing.logReference);
   const { entityKey, operationalKey } = await trustedKeys(options.entityKey, options.operationalKeyProvider);
   if (existing) {
     assertSameOperation(existing, { ...options, domain, governanceId });
@@ -123,6 +123,8 @@ export async function issueManagedIdentity(options: IssueManagedIdentityOptions)
   }
 
   const intent: ManagedIssuanceState = {
+    ...binding,
+    logReference: options.logReference ?? options.registration?.publicationConfig?.logRef,
     domain,
     governanceId,
     idempotencyKey: options.idempotencyKey,
@@ -144,6 +146,7 @@ export async function issueManagedIdentity(options: IssueManagedIdentityOptions)
 export async function resumeManagedIssuance(options: ResumeManagedIssuanceOptions): Promise<ManagedIssuanceState> {
   const issuance = await options.loadIssuance();
   if (!issuance) throw permanentLogError('no durable managed ISSUANCE operation exists');
+  validateManagementBinding(issuance, options.registryClient, options, issuance.domain, issuance.logReference);
   const { entityKey, operationalKey } = await trustedKeys(options.entityKey, options.operationalKeyProvider);
   return resumeManagedIssuanceState(options, issuance, entityKey, operationalKey);
 }
@@ -154,6 +157,7 @@ async function resumeManagedIssuanceState(
   entityKey: DnsIdJWK,
   operationalKey: DnsIdJWK,
 ): Promise<ManagedIssuanceState> {
+  validateManagementBinding(issuance, options.registryClient, options, issuance.domain, issuance.logReference);
   await assertPersistedKeys(issuance, entityKey, operationalKey);
   if (issuance.activated) return issuance;
   if (issuance.terminalFailure || issuance.submission?.state === 'rejected') {
@@ -199,7 +203,7 @@ async function prepareAndSubmit(
   let prepared;
   try {
     prepared = await parsePreparedC2spTlogIssuance(raw.entryBytes, context);
-    if (options.logReference && prepared.reference.lr !== options.logReference) {
+    if ((intent.logReference ?? options.logReference) && prepared.reference.lr !== (intent.logReference ?? options.logReference)) {
       throw permanentLogError(`registry preparation returned unexpected log reference ${prepared.reference.lr}`);
     }
     const existingSignatures = prepared.envelope.sigs as { ae?: unknown } | undefined;
@@ -234,6 +238,7 @@ async function submit(options: ResumeManagedIssuanceOptions, issuance: ManagedIs
       issuance.domain,
       issuance.entryBytes.slice(),
       issuance.idempotencyKey,
+      submissionOptions(issuance, options, entityKey),
     );
   } catch (cause) {
     const sameBytes = retryWithSameBytes(cause);
@@ -262,7 +267,7 @@ async function submit(options: ResumeManagedIssuanceOptions, issuance: ManagedIs
     }
     throw new ManagedIssuanceSubmissionError(
       sameBytes
-        ? 'managed ISSUANCE submission is indeterminate; retry the same bytes and idempotency key'
+        ? 'managed ISSUANCE submission is indeterminate; resume the saved operation'
         : 'managed ISSUANCE submission failed terminally',
       recoverable,
       sameBytes,
