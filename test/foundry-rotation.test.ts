@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RegistryRequestError } from '@dnsid-ai/registry';
+import { RegistryRequestError, PreparedEventSubmissionError } from '@dnsid-ai/registry';
 import { create, SigningPaused } from '@dnsid-ai/foundry';
 import { jwkThumbprint, VerificationError, VerificationCode, ManagedKeyRotationActivationError } from '@dnsid-ai/sdk';
 import { canonicalBytes, parseC2spEventEntry, prepareC2spTlogEventForSigning } from '@dnsid-ai/log-c2sp-tlog';
@@ -13,7 +13,7 @@ import { DOMAIN, LR, foundryFixture } from './helpers/foundry.ts';
 afterEach(() => vi.restoreAllMocks());
 
 describe('Foundry rotation', () => {
-  it.each(['ku', 'log', 'submission', 'activation-crash', 'rejected', 'prepare-denied', 'provider-change'] as const)('waits for %s and resumes the same rotation', async lag => {
+  it.each(['ku', 'log', 'submission', 'activation-crash', 'rejected', 'prepare-denied', 'provider-change', 'rejected-http', 'prepare-503', 'prepare-429'] as const)('waits for %s and resumes the same rotation', async lag => {
     const directory = await mkdtemp(join(tmpdir(), 'foundry-rotation-'));
     try {
       const f = await foundryFixture(directory);
@@ -26,7 +26,11 @@ describe('Foundry rotation', () => {
       const generate = vi.spyOn(f.provider, 'generateKey');
       let visible = false;
       let entry: Awaited<ReturnType<typeof parseC2spEventEntry>>;
+      let preparations = 0;
       f.registry.prepareKeyRotation = vi.fn(async (domain, request) => {
+        if ((lag === 'prepare-503' || lag === 'prepare-429') && preparations++ === 0) {
+          throw new RegistryRequestError(Number(lag.slice(8)), 'REQUEST_FAILED', 'try later');
+        }
         if (lag === 'prepare-denied') throw new RegistryRequestError(403, 'FORBIDDEN', 'preparation denied');
         return { entryBytes: canonicalBytes(prepareC2spTlogEventForSigning({
         type: 'KEY_ROTATION', domain, previousOperationalKid: oldKid, previousOperationalThumbprint: request.previousKeyId,
@@ -37,6 +41,8 @@ describe('Foundry rotation', () => {
       f.registry.submitPreparedEvent = vi.fn<NonNullable<typeof f.registry.submitPreparedEvent>>(async (_domain, bytes) => {
         submissions.push(bytes.slice());
         entry = await parseC2spEventEntry(bytes);
+        if (lag === 'rejected-http') throw new PreparedEventSubmissionError({ httpStatus: 422, code: 'TLOG_INVALID_ENTRY',
+          state: 'rejected', retryable: false, retryWithSameBytes: false, message: 'invalid entry' });
         if (lag === 'rejected') return { state: 'rejected', entryHash: createHash('sha256').update(bytes).digest('hex'), errorCode: 'TLOG_INVALID_ENTRY' };
         if (lag !== 'ku' || visible) f.publicKey = JSON.parse(Buffer.from(bytes).toString()).new_ku;
         return { state: (lag === 'submission' || lag === 'provider-change') && !visible ? 'pending' : 'accepted', index: 1, logRef: `${LR}@1`,
@@ -47,7 +53,7 @@ describe('Foundry rotation', () => {
         return entry;
       });
       const wait = vi.spyOn(Deadline.prototype, 'wait').mockImplementation(async () => {
-        if (lag === 'rejected' || lag === 'prepare-denied') throw new Error('permanent failure must not poll');
+        if (lag === 'rejected' || lag === 'rejected-http' || lag === 'prepare-denied') throw new Error('permanent failure must not poll');
         if (lag === 'provider-change') throw new Error('stop after pending submission');
         await expect(id.sign(new Uint8Array([1]))).rejects.toBeInstanceOf(SigningPaused);
         if (lag === 'activation-crash' && !visible) { visible = true; throw new Error('process stopped'); }
@@ -68,7 +74,7 @@ describe('Foundry rotation', () => {
         await expect(id.sign(new Uint8Array([1]))).rejects.toBeInstanceOf(SigningPaused);
         return;
       }
-      if (lag === 'rejected' || lag === 'prepare-denied') {
+      if (lag === 'rejected' || lag === 'rejected-http' || lag === 'prepare-denied') {
         await expect(id.rotate()).rejects.toThrow();
         expect(wait).not.toHaveBeenCalled();
         expect(await id.sign(new Uint8Array([1]))).toBeInstanceOf(Uint8Array);

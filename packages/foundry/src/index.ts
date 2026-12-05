@@ -13,7 +13,7 @@ import {
 } from '@dnsid-ai/sdk/node';
 import { logRegistryFromTrust, operationalKeyProvider, validateKeySource } from '../../sdk/src/config-loading.ts';
 import {
-  DEFAULT_REGISTRY_URL, RegistryClient, RegistryRequestError,
+  DEFAULT_REGISTRY_URL, RegistryClient, RegistryRequestError, PreparedEventSubmissionError,
   type AgentRegistration, type LiveAgentRegistrationInput, type LiveProvisioningResponse,
   type PublicationConfig,
 } from '@dnsid-ai/registry';
@@ -44,7 +44,7 @@ export interface FoundryDependencies extends Pick<IdentityManagerDependencies, '
 }
 export interface FoundryCallOptions {
   signal?: AbortSignal;
-  /** Whole-call timeout in milliseconds. Defaults to 30 seconds for create and 10 minutes for active. */
+  /** Whole-call timeout in milliseconds. Defaults to 30 seconds for create and 10 minutes for active and rotate. */
   timeoutMs?: number;
 }
 export interface RotationResult {
@@ -252,6 +252,13 @@ export class FoundryIdentity {
             const retryable = cause instanceof ManagedKeyRotationActivationError ? transient(cause.cause)
               : cause instanceof ManagedKeyRotationSubmissionError ? cause.retryWithSameBytes : transient(cause);
             if (!retryable) {
+              if (rotation && cause instanceof ManagedKeyRotationSubmissionError
+                && cause.cause instanceof PreparedEventSubmissionError && cause.cause.state === 'rejected'
+                && serverRejected(cause.cause)) {
+                rotation = { ...rotation, submission: { state: 'rejected', entryHash: rotation.entryHash, errorCode: cause.cause.code } };
+                operation.rotation = rotation;
+                await transaction.save(operation);
+              }
               const submission = rotation?.submission as { state?: string } | undefined;
               const neverSubmitted = !rotation && (cause instanceof ArgumentError || cause instanceof ValidationError
                 || cause instanceof VerificationError && !cause.transient);
