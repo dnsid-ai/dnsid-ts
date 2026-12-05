@@ -73,6 +73,14 @@ If `ManagedKeyRotationActivationError` is raised, registry acceptance succeeded
 but local key-state reconciliation is incomplete. Resume with the error's exact
 rotation state; already-completed activation or supersession is not repeated.
 
+Preparation errors now distinguish permanent failures from temporary availability:
+non-busy 4xx responses are permanent; 408, 425, 429, and 5xx remain transient.
+After acceptance, a verified `ku` still carrying the exact previous key is a
+transient publication observation, not a permanent binding mismatch. Unexpected
+keys or mismatched accepted-event bindings remain permanent errors. These
+classifications also apply to callers using the managed SDK functions directly,
+not just the Foundry handle.
+
 Rotation requires `persistRotation`, `setApplicationSigningPaused`,
 `setApplicationSigner`, and `verifyPublicationEvidence`. The verifier must return
 fresh protocol-verified signed TXT/ku evidence; evict old publication evidence
@@ -1536,7 +1544,7 @@ Resumes only the durable operation, reusing its preparation key or exact complet
 function resumeManagedOperationalKeyRotation(options): Promise<ManagedKeyRotationResult>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:217](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L217)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:220](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L220)
 
 Continues a persisted rotation from its saved state:
 - not accepted: pause signing and resubmit the exact saved bytes with the same idempotency key;
@@ -1601,7 +1609,7 @@ retried unless callers explicitly override shouldRetry.
 function rotateManagedOperationalKey(options): Promise<ManagedKeyRotationResult>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:125](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L125)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:126](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L126)
 
 Runs C2SP registry-managed rotation. The registry owns managed ku publication
 and append reconciliation; local activation happens only after an accepted
