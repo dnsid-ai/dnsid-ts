@@ -9,6 +9,7 @@ import {
   type IdentityManager,
   type KeyProvider,
 } from '@dnsid-ai/protocol';
+import { RegistryRequestError } from '@dnsid-ai/registry';
 import type {
   KeyRotationPreparationRequest,
   PreparedRegistryEvent,
@@ -161,7 +162,9 @@ export async function rotateManagedOperationalKey(
   } catch (cause) {
     throw new VerificationError('managed key rotation preparation is unavailable', {
       code: VerificationCode.LogError,
-      transient: true,
+      transient: cause instanceof RegistryRequestError
+        ? cause.httpStatus >= 500 || [408, 425, 429].includes(cause.httpStatus)
+        : !(cause instanceof ArgumentError || cause instanceof VerificationError && !cause.transient),
       cause,
     });
   }
@@ -427,7 +430,13 @@ async function verifyAcceptedPublication(options: ManagedKeyRotationCoordination
   if (verified.domain !== rotation.domain || verified.record.lr !== rotation.logReference) {
     throw permanentRotationError('current signed publication does not match managed rotation');
   }
-  await assertKeyBinding(verified.jwks.currentOperationalSigningKey(), rotation.newKid, rotation.newThumbprint);
+  const current = verified.jwks.currentOperationalSigningKey();
+  if (current.kid === rotation.previousKid && await jwkThumbprint(current) === rotation.previousThumbprint) {
+    throw new VerificationError('accepted rotation is not published at ku yet', {
+      code: VerificationCode.LogError, transient: true,
+    });
+  }
+  await assertKeyBinding(current, rotation.newKid, rotation.newThumbprint);
   const prepared = await parsePreparedC2spTlogEvent(rotation.entryBytes, rotation.logReference, {
     expectedFqdn: rotation.domain, previousOperationalKey: rotation.previousKey,
   });

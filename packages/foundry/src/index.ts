@@ -249,9 +249,37 @@ export class FoundryIdentity {
             }
           } catch (cause) {
             deadline.check();
-            if (!(cause instanceof ManagedKeyRotationActivationError)
-              && !(cause instanceof ManagedKeyRotationSubmissionError && cause.retryWithSameBytes)
-              && !transient(cause)) throw cause;
+            const retryable = cause instanceof ManagedKeyRotationActivationError ? transient(cause.cause)
+              : cause instanceof ManagedKeyRotationSubmissionError ? cause.retryWithSameBytes : transient(cause);
+            if (!retryable) {
+              const submission = rotation?.submission as { state?: string } | undefined;
+              const neverSubmitted = !rotation && (cause instanceof ArgumentError || cause instanceof ValidationError
+                || cause instanceof VerificationError && !cause.transient);
+              if (submission?.state === 'rejected' || neverSubmitted) {
+                try {
+                  const old = await signingKey(context);
+                  await assertKey(operation.currentPublicKey ?? operation.initialPublicKey, old, operation);
+                  const observed = await deadline.call(() => coordination.identityManager.verifyLocalPublication());
+                  await verifyPublicBindings(operation, observed, old);
+                  const evidence = await deadline.call(() => observed.verifyNonRevocation());
+                  if (evidence.loggedState !== 'ACTIVE') throw failure('terminal', operation, 'public lifecycle is terminal');
+                  const restored = structuredClone(operation);
+                  if (restored.rotation) restored.lastRotation = restored.rotation;
+                  restored.lastRotationIntent = restored.rotationIntent;
+                  delete restored.rotation;
+                  delete restored.rotationIntent;
+                  restored.signingPaused = false;
+                  await transaction.save(restored);
+                  this.operation = restored;
+                  this.signer.enable(old);
+                } catch (restoreError) {
+                  throw failure('resumable', operation, 'rotation failed; old signing binding could not be verified or restored', true,
+                    new AggregateError([cause, restoreError]));
+                }
+              }
+              if (cause instanceof ManagedKeyRotationActivationError && cause.cause instanceof FoundryError) throw cause.cause;
+              throw cause;
+            }
           }
           await deadline.wait(delay);
         }
