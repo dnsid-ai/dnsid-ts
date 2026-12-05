@@ -260,8 +260,8 @@ export class FoundryIdentity {
                 await transaction.save(operation);
               }
               const submission = rotation?.submission as { state?: string } | undefined;
-              const neverSubmitted = !rotation && (cause instanceof ArgumentError || cause instanceof ValidationError
-                || cause instanceof VerificationError && !cause.transient);
+              // The coordinator persists completed bytes before it can submit anything.
+              const neverSubmitted = !rotation;
               if (submission?.state === 'rejected' || neverSubmitted) {
                 try {
                   const old = await signingKey(context);
@@ -572,7 +572,7 @@ class ApplicationSigner implements KeyProvider {
     this.inFlight.add(pending);
     try { return await pending; } finally { this.inFlight.delete(pending); }
   }
-  async generateKey(): Promise<string> { throw new FoundryError('unsupported-contract', 'key rotation is not supported by this facade', { resumable: false }); }
+  async generateKey(): Promise<string> { throw new FoundryError('unsupported-contract', 'use rotate() on the identity handle to rotate keys', { resumable: false }); }
   async activate(): Promise<void> { this.pause(); throw new SigningPaused(); }
   async supersede(): Promise<void> { this.pause(); throw new SigningPaused(); }
 }

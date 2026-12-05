@@ -13,7 +13,7 @@ import { DOMAIN, LR, foundryFixture } from './helpers/foundry.ts';
 afterEach(() => vi.restoreAllMocks());
 
 describe('Foundry rotation', () => {
-  it.each(['ku', 'log', 'submission', 'activation-crash', 'rejected', 'prepare-denied', 'provider-change', 'rejected-http', 'prepare-503', 'prepare-429'] as const)('waits for %s and resumes the same rotation', async lag => {
+  it.each(['ku', 'log', 'submission', 'activation-crash', 'rejected', 'prepare-denied', 'provider-change', 'rejected-http', 'prepare-503', 'prepare-429', 'generate-denied', 'rejected-new-ku', 'rejected-terminal-log'] as const)('waits for %s and resumes the same rotation', async lag => {
     const directory = await mkdtemp(join(tmpdir(), 'foundry-rotation-'));
     try {
       const f = await foundryFixture(directory);
@@ -24,6 +24,11 @@ describe('Foundry rotation', () => {
       }
       const oldKid = f.operationalKey.kid;
       const generate = vi.spyOn(f.provider, 'generateKey');
+      if (lag === 'generate-denied') generate.mockRejectedValueOnce(new Error('KMS CreateKey denied'));
+      if (lag === 'rejected-terminal-log') {
+        const read = vi.mocked(f.reader.verifyNonRevocation).getMockImplementation()!;
+        vi.mocked(f.reader.verifyNonRevocation).mockImplementation(async (...args) => ({ ...await read(...args), loggedState: 'REVOKED' }));
+      }
       let visible = false;
       let entry: Awaited<ReturnType<typeof parseC2spEventEntry>>;
       let preparations = 0;
@@ -43,7 +48,8 @@ describe('Foundry rotation', () => {
         entry = await parseC2spEventEntry(bytes);
         if (lag === 'rejected-http') throw new PreparedEventSubmissionError({ httpStatus: 422, code: 'TLOG_INVALID_ENTRY',
           state: 'rejected', retryable: false, retryWithSameBytes: false, message: 'invalid entry' });
-        if (lag === 'rejected') return { state: 'rejected', entryHash: createHash('sha256').update(bytes).digest('hex'), errorCode: 'TLOG_INVALID_ENTRY' };
+        if (lag === 'rejected-new-ku') f.publicKey = JSON.parse(Buffer.from(bytes).toString()).new_ku;
+        if (lag === 'rejected' || lag === 'rejected-new-ku' || lag === 'rejected-terminal-log') return { state: 'rejected', entryHash: createHash('sha256').update(bytes).digest('hex'), errorCode: 'TLOG_INVALID_ENTRY' };
         if (lag !== 'ku' || visible) f.publicKey = JSON.parse(Buffer.from(bytes).toString()).new_ku;
         return { state: (lag === 'submission' || lag === 'provider-change') && !visible ? 'pending' : 'accepted', index: 1, logRef: `${LR}@1`,
           keyId: JSON.parse(Buffer.from(bytes).toString()).new_ku.kid, entryHash: createHash('sha256').update(bytes).digest('hex') };
@@ -53,7 +59,7 @@ describe('Foundry rotation', () => {
         return entry;
       });
       const wait = vi.spyOn(Deadline.prototype, 'wait').mockImplementation(async () => {
-        if (lag === 'rejected' || lag === 'rejected-http' || lag === 'prepare-denied') throw new Error('permanent failure must not poll');
+        if (['rejected', 'rejected-http', 'prepare-denied', 'generate-denied', 'rejected-new-ku', 'rejected-terminal-log'].includes(lag)) throw new Error('permanent failure must not poll');
         if (lag === 'provider-change') throw new Error('stop after pending submission');
         await expect(id.sign(new Uint8Array([1]))).rejects.toBeInstanceOf(SigningPaused);
         if (lag === 'activation-crash' && !visible) { visible = true; throw new Error('process stopped'); }
@@ -74,7 +80,13 @@ describe('Foundry rotation', () => {
         await expect(id.sign(new Uint8Array([1]))).rejects.toBeInstanceOf(SigningPaused);
         return;
       }
-      if (lag === 'rejected' || lag === 'rejected-http' || lag === 'prepare-denied') {
+      if (lag === 'rejected-new-ku' || lag === 'rejected-terminal-log') {
+        await expect(id.rotate()).rejects.toMatchObject({ category: 'resumable', resumable: true });
+        expect(wait).not.toHaveBeenCalled();
+        await expect(id.sign(new Uint8Array([1]))).rejects.toBeInstanceOf(SigningPaused);
+        return;
+      }
+      if (lag === 'rejected' || lag === 'rejected-http' || lag === 'prepare-denied' || lag === 'generate-denied') {
         await expect(id.rotate()).rejects.toThrow();
         expect(wait).not.toHaveBeenCalled();
         expect(await id.sign(new Uint8Array([1]))).toBeInstanceOf(Uint8Array);
