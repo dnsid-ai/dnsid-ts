@@ -70,7 +70,7 @@ v2 preserves `PENDING`, `PROVISIONING`, `VERIFYING`, `ACTIVE`, `REVOKED` and
 `RETIRED`; `ACTIVE` is ready, and `REVOKED` and `RETIRED` are terminal.
 Lifecycle calls use the saved ID, including `cancelAgent(domain, id)`. Cancel
 only applies before ISSUANCE submission and deletes the registration; a retried
-cancel returning 404 is done. A revoke before submission returns `wrong_state`;
+cancel returning 404 with `error: 'not_found'` is done. A revoke before submission returns `wrong_state`;
 cancel instead. The existing revocation reason names map to the specification's codes.
 A replacement under the same name is a different registration.
 
@@ -92,8 +92,9 @@ when verified history has no match. Read or verification failures raise; the
 adapter returns `indeterminate` with the failure as `cause`. Without a verified
 match the result stays indeterminate. Keep the saved bytes and signing paused;
 do not resubmit or prepare another event without an explicit application or
-operator recovery decision. A status 404 is terminal rejection with
-`errorCode: 'not_found'`. A lost lifecycle answer also requires reading
+operator recovery decision. A status 404 with `error: 'not_found'` is terminal
+rejection with `errorCode: 'not_found'`; other 404 responses remain indeterminate.
+A lost lifecycle answer also requires reading
 status before deciding what to do.
 
 ### v2 registration replay and recovery
