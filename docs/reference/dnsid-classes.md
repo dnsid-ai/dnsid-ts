@@ -1791,7 +1791,7 @@ Copies method selection for an immutable manager verification context.
 
 ### ManagedIssuanceActivationError
 
-Defined in: [packages/sdk/src/managed-issuance.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L95)
+Defined in: [packages/sdk/src/managed-issuance.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L93)
 
 Thrown when DNSid identity verification fails.
 
@@ -1812,7 +1812,7 @@ flag indicating whether a retry may succeed (see `retryTransientVerification`).
 new ManagedIssuanceActivationError(issuance, cause): ManagedIssuanceActivationError;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L98)
+Defined in: [packages/sdk/src/managed-issuance.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L96)
 
 ###### Parameters
 
@@ -1904,7 +1904,7 @@ Lifecycle conformance category, when the failure maps to a lifecycle state-machi
 readonly issuance: ManagedIssuanceState;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L96)
+Defined in: [packages/sdk/src/managed-issuance.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L94)
 
 <a id="message-1"></a>
 
@@ -2132,7 +2132,7 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 ### ManagedIssuanceSubmissionError
 
-Defined in: [packages/sdk/src/managed-issuance.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L83)
+Defined in: [packages/sdk/src/managed-issuance.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L81)
 
 Thrown when DNSid identity verification fails.
 
@@ -2159,7 +2159,7 @@ new ManagedIssuanceSubmissionError(
 ): ManagedIssuanceSubmissionError;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L87)
+Defined in: [packages/sdk/src/managed-issuance.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L85)
 
 ###### Parameters
 
@@ -2263,7 +2263,7 @@ Lifecycle conformance category, when the failure maps to a lifecycle state-machi
 readonly issuance: ManagedIssuanceState;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L84)
+Defined in: [packages/sdk/src/managed-issuance.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L82)
 
 <a id="message-2"></a>
 
@@ -2301,7 +2301,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 readonly retryWithSameBytes: boolean;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L85)
+Defined in: [packages/sdk/src/managed-issuance.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L83)
 
 <a id="stack-2"></a>
 
@@ -2501,7 +2501,7 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 ### ManagedKeyRotationActivationError
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L110)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:114](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L114)
 
 Registry acceptance succeeded, but local key-state reconciliation did not.
 
@@ -2523,7 +2523,7 @@ new ManagedKeyRotationActivationError(
 ): ManagedKeyRotationActivationError;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:113](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L113)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:117](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L117)
 
 ###### Parameters
 
@@ -2647,7 +2647,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 readonly rotation: ManagedKeyRotationResult;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:111](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L111)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:115](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L115)
 
 <a id="stack-3"></a>
 
@@ -2847,7 +2847,7 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 ### ManagedKeyRotationSubmissionError
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:97](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L97)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:101](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L101)
 
 Submission failed after the completed entry bytes were fixed.
 
@@ -2870,7 +2870,7 @@ new ManagedKeyRotationSubmissionError(
 ): ManagedKeyRotationSubmissionError;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:101](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L101)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:105](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L105)
 
 ###### Parameters
 
@@ -2998,7 +2998,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 readonly retryWithSameBytes: boolean;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L99)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:103](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L103)
 
 <a id="rotation-1"></a>
 
@@ -3008,7 +3008,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:99](https://github.com/dns
 readonly rotation: ManagedKeyRotationResult;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L98)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L102)
 
 <a id="stack-4"></a>
 

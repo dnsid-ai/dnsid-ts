@@ -29,7 +29,7 @@ import {
   parseC2spTlogTrustProfile,
   createDefaultC2spBoundedResourceFetcher,
 } from '@dnsid-ai/log-c2sp-tlog';
-import { RegistryClient, type RegistryClientOptions } from '@dnsid-ai/registry';
+import { RegistryClient, validateRegistryApi, type RegistryApi, type RegistryClientOptions } from '@dnsid-ai/registry';
 
 import { LocalKeyProvider } from './local-key-provider.ts';
 import { createNodeIdentityManager, validateInjectedTransport } from './node-identity-manager.ts';
@@ -77,6 +77,7 @@ export interface ManagedRegistrationConfig {
 
 export interface LoadedRegistryConfig {
   registryUrl?: string;
+  api?: RegistryApi;
 }
 
 /** `DnsidConfig` with a partial `identity`: sources may supply some publication fields and leave the rest to an overlay. */
@@ -145,7 +146,7 @@ export async function loadEnvironment(env: EnvironmentSource = process.env): Pro
   return top({
     dnsid,
     logTrust,
-    registry: compact({ registryUrl: get('DNSID_REGISTRY_URL') }),
+    registry: compact({ registryUrl: get('DNSID_REGISTRY_URL'), api: get('DNSID_REGISTRY_API') === undefined ? undefined : validateRegistryApi(get('DNSID_REGISTRY_API')) }),
     keySource: compact({ cliDirectory: get('DNSID_CONFIG_DIR'), keyStorePath: get('DNSID_KEY_STORE') }),
   });
 }
@@ -173,8 +174,9 @@ export async function loadFile(filePath: string): Promise<LoadedConfig> {
   }
   if (root.registry !== undefined) {
     const registry = object(root.registry, `${filePath}: registry`);
-    rejectUnknown(registry, `${filePath}: registry`, ['registryUrl']);
-    loaded.registry = compact({ registryUrl: optional(registry, 'registryUrl', 'string', `${filePath}: registry`) });
+    rejectUnknown(registry, `${filePath}: registry`, ['registryUrl', 'api']);
+    loaded.registry = compact({ registryUrl: optional(registry, 'registryUrl', 'string', `${filePath}: registry`),
+      api: registry.api === undefined ? undefined : validateRegistryApi(registry.api) });
   }
   if (root.foundry !== undefined) {
     const foundry = object(root.foundry, `${filePath}: foundry`);
@@ -521,11 +523,11 @@ export function createNodeIdentityManagerFromFile(filePath: string, overlay?: Lo
   return loadFile(filePath).then(loaded => constructIdentityManager(mergeLoadedConfig(loaded, top({ dnsid: overlay })), deps));
 }
 
-/** `RegistryClient` from `DNSID_REGISTRY_URL` and `DNSID_API_KEY`; explicit options win, including transport overrides. The constructor defaults to the local registry. */
+/** `RegistryClient` from `DNSID_REGISTRY_URL`, `DNSID_REGISTRY_API` and `DNSID_API_KEY`; explicit options win, including transport overrides. v1 defaults to the local registry; v2 requires an explicit URL. */
 export async function createRegistryClientFromEnvironment(env?: EnvironmentSource, options: RegistryClientOptions = {}): Promise<RegistryClient> {
   const source = env ?? process.env;
   const loaded = await loadEnvironment(source);
-  return new RegistryClient({ baseUrl: loaded.registry?.registryUrl, token: source.DNSID_API_KEY?.trim() || undefined, ...options });
+  return new RegistryClient({ baseUrl: loaded.registry?.registryUrl, api: loaded.registry?.api, token: source.DNSID_API_KEY?.trim() || undefined, ...options });
 }
 
 // ---------------------------------------------------------------------------------------------
