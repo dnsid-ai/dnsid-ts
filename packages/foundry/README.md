@@ -8,6 +8,11 @@ Implements the [Known Foundry create contract at compliance commit `56d0e77`](ht
 
 The package is marked `private: true`, so the release workflow skips packing and publishing it. Remove that flag only after the [initial-create server acceptance checks](https://github.com/dnsid-ai/dnsid-sdk-compliance/blob/56d0e77/docs/known-foundry-server-requirements.md#acceptance-checks) pass, and record the accepted server revision with the SDK release. Acceptance includes returning the terminal identity for its key and refusing terminal-name replacement for new or unrelated keys; without local state, the SDK cannot detect a replacement. There is no sandbox fallback, ordinary-registration fallback, or capability probe beyond authenticated onboarding.
 
+Foundry requires the v1 management API. Injected registry clients must report
+`registryUrl` and `api`. `UnsupportedRegistry` is shared with
+`@dnsid-ai/registry` and no longer extends `FoundryError`; catch it explicitly
+rather than relying on `instanceof FoundryError`.
+
 While the package is private, it is excluded from the public API reference and index. Add it back to `scripts/build-docs-reference.mjs` (`PAGES`) and `typedoc.json` when it is published.
 
 `create(name, options?)` loads environment configuration when `options.config` is absent. Explicit merged configuration does not re-read the environment. `FoundryConfig` is a plain data type owned and exported by the config loader (`@dnsid-ai/sdk/node`), not by Foundry. Registry credentials are separate from configuration. Applications can inject the registry, key provider, public DNS/HTTPS dependencies, log registry, and store through the same options.
