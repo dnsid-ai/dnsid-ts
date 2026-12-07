@@ -52,7 +52,7 @@ object), and keyed creation before network I/O. `managed` is not sent; every v2
 registration is registry-managed. Supply an explicit `domain` and `publicKeyJwk`;
 the client rejects omission before network I/O and sends them as `fqdn` and
 `public_key`. Optional `name` and `capabilitiesUrl` become `display_name` and
-`capabilities_url`.
+`capabilities_url`, limited to 256 characters on v2.
 Canonical-record signing, signature publication, unregister, Live/proof,
 onboarding and verification operations throw the shared `UnsupportedRegistry`
 error before I/O. It carries `api`, `operation`, and `transient: false`.
@@ -68,14 +68,18 @@ only applies before ISSUANCE submission and deletes the registration; a retried
 cancel returning 404 with `error: 'not_found'` is done. A revoke before submission returns `wrong_state`;
 cancel instead. The existing revocation reason names map to the specification's codes;
 `superseded` is supported by v2 only.
-A replacement under the same name is a different registration.
+A replacement under the same name is a different registration. A lifecycle
+409 `stream_moved` sets `registrationReplaced` without a status read; call
+`getRegistration` if you need the replacement registration.
 
 v2 preparation and submission send no `Idempotency-Key`. For direct submission,
 pass `{ registrationId: registration.id }` as the fourth argument; the third,
 optional key is used only by v1. A matching 200 `logged` is accepted; a matching
-202 `queued` is submitting. Lost, malformed, busy, 5xx and `wrong_state`
-answers are indeterminate. A 422 validation refusal rejects those bytes only
-while the saved stream still owns the name.
+202 `queued` is submitting. Lost, malformed, busy, 5xx, `wrong_state` and
+`stream_moved` answers are indeterminate. A 422 `invalid_entry`,
+`preparation_mismatch` or `signature_invalid` rejects those bytes without another
+status read: the server reports a different stream as `stream_moved` before
+validation. Every chain head must include its lowercase SHA-256 `entry_hash`.
 
 On each v2 submission call, the adapter first reads status. It returns a queued
 or accepted result when the exact hash appears there. It sends the identical

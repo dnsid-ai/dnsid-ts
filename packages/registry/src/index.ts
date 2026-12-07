@@ -127,9 +127,9 @@ export class RegistrationError extends Error {
 }
 
 export class RegistryRequestError extends Error {
-  /** Registration read after a v2 revoke, retire, or cancel answered 409 `wrong_state`. */
+  /** Optional current registration. Lifecycle calls do not fetch it; use getRegistration when needed. */
   registration?: AgentRegistration;
-  /** True when `registration` has another stream ID: the name belongs to a replacement, which the call did not change. */
+  /** True after a v2 lifecycle 409 `stream_moved`: the call did not change the replacement registration. */
   registrationReplaced?: boolean;
 
   constructor(readonly httpStatus: number, readonly code: string | undefined, message: string) {

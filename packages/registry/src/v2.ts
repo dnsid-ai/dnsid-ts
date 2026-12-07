@@ -21,6 +21,7 @@ export class OpenServerApi {
     input = { ...originalInput };
     if (!input.domain) throw new ArgumentError('registry v2 registration requires domain');
     validateAgentRegistrationInput(input);
+    if (input.capabilitiesUrl && input.capabilitiesUrl.length > 256) throw new ArgumentError('registry v2 capabilitiesUrl exceeds 256 characters');
     if (!input.publicKeyJwk) throw new ArgumentError('registry v2 registration requires publicKeyJwk');
     let creation: Record<string, unknown> | undefined;
     let domain: string | undefined;
@@ -130,10 +131,6 @@ export class OpenServerApi {
     }
     const code = typeof raw.error === 'string' ? raw.error : undefined;
     if (response.status === 422 && ['invalid_entry', 'preparation_mismatch', 'signature_invalid'].includes(code ?? '')) {
-      let detail: AgentRegistration | undefined;
-      try { detail = await this.getRegistration(domain, options); } catch (cause) { return unresolved(code, cause); }
-      if (!detail) return { state: 'rejected', entryHash, errorCode: 'not_found' };
-      if (detail.id !== streamId) return resolve(code);
       throw new PreparedEventSubmissionError({ code: code!, httpStatus: 422,
         message: typeof raw.message === 'string' ? raw.message : code!, state: 'rejected', retryable: false, retryWithSameBytes: false });
     }
@@ -153,10 +150,8 @@ export class OpenServerApi {
     } catch (cause) {
       // A cancel deletes the registration, so a retried cancel of the saved stream is 404.
       if (operation === 'cancel' && cause instanceof RegistryRequestError && cause.httpStatus === 404 && cause.code === 'not_found') return { id, registryStatus: '' };
-      if (cause instanceof RegistryRequestError && cause.httpStatus === 409 && cause.code === 'wrong_state') {
-        // A failed read leaves the outcome unresolved; the caller still gets wrong_state.
-        const current = await this.getRegistration(domain).catch(() => undefined);
-        if (current) { cause.registration = current; cause.registrationReplaced = current.id !== id; }
+      if (cause instanceof RegistryRequestError && cause.httpStatus === 409 && cause.code === 'stream_moved') {
+        cause.registrationReplaced = true;
       }
       throw cause;
     }
@@ -170,9 +165,8 @@ export class OpenServerApi {
       || !Array.isArray(raw.pending_entries)) throw new Error('invalid registry v2 status');
     for (const entry of [...raw.pending_entries, ...(raw.chain_head === undefined ? [] : [raw.chain_head])]) {
       if (!entry || typeof entry !== 'object' || !Number.isSafeInteger(entry.seq) || entry.seq < 0
-        || entry.entry_hash !== undefined && !/^[0-9a-f]{64}$/.test(entry.entry_hash)) throw new Error('invalid registry v2 entry status');
+        || typeof entry.entry_hash !== 'string' || !/^[0-9a-f]{64}$/.test(entry.entry_hash)) throw new Error('invalid registry v2 entry status');
     }
-    if (raw.pending_entries.some(entry => typeof entry.entry_hash !== 'string')) throw new Error('invalid registry v2 pending hash');
     const record = raw.record;
     if (!record || typeof record !== 'object' || Array.isArray(record)) throw new Error('registry v2 response requires record');
     const tags = record as Record<string, unknown>;

@@ -139,12 +139,10 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
     expect(await submit(registry)).toMatchObject({ state: 'indeterminate', entryHash: hash });
   });
 
-  it.each(['invalid_entry', 'preparation_mismatch', 'signature_invalid'])('rejects 422 %s only for the original stream', async error => {
-    const { registry } = client(agent, () => json({ error, message: 'refused' }, 422));
+  it.each(['invalid_entry', 'preparation_mismatch', 'signature_invalid'])('rejects 422 %s without another status read', async error => {
+    const { registry, fetcher } = client(agent, () => json({ error, message: 'refused' }, 422));
     await expect(submit(registry)).rejects.toMatchObject({ code: error, state: 'rejected', retryWithSameBytes: false });
-    let reads = 0;
-    const replaced = client(() => ++reads === 1 ? agent() : agent({ stream_id: 'replacement', record: { ...agent().record, lr: lr.replace(id, 'replacement') } }), () => json({ error }, 422));
-    expect(await submit(replaced.registry)).toMatchObject({ state: 'indeterminate' });
+    expect(fetcher.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'POST']);
   });
 
   it.each([
@@ -160,7 +158,7 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
   it.each(['replacement', 'later-head', 'later-pending'])('resolves %s from the saved stream, never by resubmitting', async mode => {
     const status = agent(mode === 'replacement'
       ? { stream_id: 'replacement', record: { ...agent().record, lr: lr.replace(id, 'replacement') } }
-      : mode === 'later-head' ? { chain_head: { seq: 2, index: 9, event_ref: `${lr}@9` } }
+      : mode === 'later-head' ? { chain_head: { seq: 2, entry_hash: '0'.repeat(64), index: 9, event_ref: `${lr}@9` } }
       : { pending_entries: [{ seq: 2, entry_hash: '0'.repeat(64) }] });
     const { registry, fetcher } = client(() => status);
     const search = vi.fn().mockResolvedValue(undefined);
@@ -194,7 +192,7 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
   });
 
   it('does not resubmit after a later entry or accept invalid history results', async () => {
-    const { registry, fetcher } = client(() => agent({ chain_head: { seq: 1, index: 4, event_ref: `${lr}@4` } }));
+    const { registry, fetcher } = client(() => agent({ chain_head: { seq: 1, entry_hash: '0'.repeat(64), index: 4, event_ref: `${lr}@4` } }));
     for (const result of [undefined, { state: 'accepted', entryHash: '0'.repeat(64), index: 0, logRef: `${lr}@0` },
       { state: 'accepted', entryHash: hash, index: 0, logRef: `${lr.replace(id, 'other')}@0` }]) {
       expect(await submit(registry, { search: vi.fn().mockResolvedValue(result) })).toMatchObject({ state: 'indeterminate' });
