@@ -1,4 +1,20 @@
 
+## [0.40.0] - 2026-12-07
+
+### Bug Fixes
+
+- fix: reuse fresh lifecycle snapshot for non-revocation ([#180](https://github.com/dnsid-ai/dnsid-ts/pull/180))
+- fix(registry): follow the settled v2 contract ([#187](https://github.com/dnsid-ai/dnsid-ts/pull/187))
+
+### Features
+
+- feat(registry)!: open server api ([#185](https://github.com/dnsid-ai/dnsid-ts/pull/185))
+
+### Testing
+
+- test: add pinned registry server compatibility checks ([#186](https://github.com/dnsid-ai/dnsid-ts/pull/186))
+
+
 ## [0.39.0] - 2026-12-02
 
 ### Bug Fixes
