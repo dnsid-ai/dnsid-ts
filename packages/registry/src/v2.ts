@@ -44,8 +44,10 @@ export class OpenServerApi {
 
   async getRegistration(domain: string, options: { signal?: AbortSignal } = {}): Promise<AgentRegistration | undefined> {
     const response = await this.request(this.path(domain, 'status'), { method: 'GET', signal: options.signal });
-    if (response.status === 404) return undefined;
-    await check(response);
+    try { await check(response); } catch (cause) {
+      if (cause instanceof RegistryRequestError && cause.httpStatus === 404 && cause.code === 'not_found') return undefined;
+      throw cause;
+    }
     const registration = this.registration(await object(response));
     if (registration.domain !== normalizeFQDN(domain, true)) throw new Error('registry returned a different domain');
     return registration;
@@ -148,7 +150,7 @@ export class OpenServerApi {
       return { id, registryStatus: registration.registryStatus, raw: registration.raw };
     } catch (cause) {
       // A cancel deletes the registration, so a retried cancel of the saved stream is 404.
-      if (operation === 'cancel' && cause instanceof RegistryRequestError && cause.httpStatus === 404) return { id, registryStatus: '' };
+      if (operation === 'cancel' && cause instanceof RegistryRequestError && cause.httpStatus === 404 && cause.code === 'not_found') return { id, registryStatus: '' };
       if (cause instanceof RegistryRequestError && cause.httpStatus === 409 && cause.code === 'wrong_state') {
         const current = await this.getRegistration(domain);
         if (current && current.id !== id) throw new RegistryRequestError(409, 'registration_replaced', 'name belongs to another stream');
