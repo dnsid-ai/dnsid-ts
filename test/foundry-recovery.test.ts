@@ -12,8 +12,9 @@ const key = { registryUrl: 'https://registry.example', organizationId: ORG, name
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('Foundry restart and replica recovery', () => {
-  it.each(['creation-pending', 'proof-pending', 'identity-known', 'issuance-accepted', 'complete'] as FoundryPhase[])(
-    'resumes after a crash at phase %s without creating another identity', async phase => {
+  it.each((['creation-pending', 'proof-pending', 'identity-known', 'issuance-accepted', 'complete'] as FoundryPhase[])
+    .flatMap(phase => [false, true].map(legacy => ({ phase, legacy }))))(
+    'resumes after a crash at phase $phase without creating another identity (legacy=$legacy)', async ({ phase, legacy }) => {
       await withTemp(async root => {
         const f = await foundryFixture(root);
         if (phase === 'proof-pending') { f.proofRequired = true; f.registryStatus = 'PENDING'; }
@@ -31,6 +32,15 @@ describe('Foundry restart and replica recovery', () => {
         };
         await expect(create('agent', { ...f.options, store: crashStore }).then(identity => identity.active())).rejects.toThrow('process stopped');
         expect(crashed).toBe(true);
+        if (legacy) await store.withLock(key, new Deadline(), async transaction => {
+          const saved = (await transaction.load())!;
+          delete saved.registryApi;
+          if (saved.issuance) {
+            delete saved.issuance.registryApi;
+            delete saved.issuance.registryUrl;
+          }
+          await transaction.save(saved);
+        });
         const id = await create('agent', f.options); await id.active();
         await expect(id.sign(new Uint8Array())).resolves.toHaveLength(64);
         expect(f.registry.registerLiveAgent).toHaveBeenCalledOnce();

@@ -127,6 +127,11 @@ export class RegistrationError extends Error {
 }
 
 export class RegistryRequestError extends Error {
+  /** Registration read after a v2 revoke, retire, or cancel answered 409 `wrong_state`. */
+  registration?: AgentRegistration;
+  /** True when `registration` has another stream ID: the name belongs to a replacement, which the call did not change. */
+  registrationReplaced?: boolean;
+
   constructor(readonly httpStatus: number, readonly code: string | undefined, message: string) {
     super(`registry request failed: HTTP ${httpStatus} ${code ?? ''} ${message}`);
     this.name = 'RegistryRequestError';

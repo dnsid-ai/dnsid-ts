@@ -154,8 +154,9 @@ export class OpenServerApi {
       // A cancel deletes the registration, so a retried cancel of the saved stream is 404.
       if (operation === 'cancel' && cause instanceof RegistryRequestError && cause.httpStatus === 404 && cause.code === 'not_found') return { id, registryStatus: '' };
       if (cause instanceof RegistryRequestError && cause.httpStatus === 409 && cause.code === 'wrong_state') {
-        const current = await this.getRegistration(domain);
-        if (current && current.id !== id) throw new RegistryRequestError(409, 'registration_replaced', 'name belongs to another stream');
+        // A failed read leaves the outcome unresolved; the caller still gets wrong_state.
+        const current = await this.getRegistration(domain).catch(() => undefined);
+        if (current) { cause.registration = current; cause.registrationReplaced = current.id !== id; }
       }
       throw cause;
     }
