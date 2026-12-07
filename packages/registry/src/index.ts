@@ -127,9 +127,9 @@ export class RegistrationError extends Error {
 }
 
 export class RegistryRequestError extends Error {
-  /** Registration read after a v2 revoke, retire, or cancel answered 409 `wrong_state`. */
+  /** Optional current registration. Lifecycle calls do not fetch it; use getRegistration when needed. */
   registration?: AgentRegistration;
-  /** True when `registration` has another stream ID: the name belongs to a replacement, which the call did not change. */
+  /** True after a v2 lifecycle 409 `stream_moved`: the saved stream is not current; this does not prove re-registration. */
   registrationReplaced?: boolean;
 
   constructor(readonly httpStatus: number, readonly code: string | undefined, message: string) {
@@ -746,7 +746,8 @@ export class RegistryClient {
   /**
    * Lists registrations; omitted options use the server's default first page.
    * v2 defaults to registrations that have not ended. Each page is a fresh query, not a snapshot.
-   * Pass nextCursor back as cursor without decoding it. Identify rows by their immutable IDs.
+   * Pass nextCursor back as cursor without decoding it, even after a short page; stop when absent.
+   * Identify rows by their immutable IDs.
    */
   async listAgents(options: ListAgentsOptions = {}): Promise<AgentListResponse> {
     const v2 = this.api === 'v2';
