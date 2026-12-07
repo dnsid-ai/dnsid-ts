@@ -140,9 +140,20 @@ change between pages. The client does not infer environment or update time.
 
 ## v1 notes
 
+v1 cancellation sends no registration-ID condition, even if `cancelAgent` receives
+an ID. It cannot protect a replacement registration.
+
 Registry workflow status is kept separate from protocol `AgentStatus`. Client-controlled identities publish with `publishClientControlledRecord()`; registry-managed identities use `awaitRegistryManagedPublication()`, which requires an observed and verified DNS record before succeeding. `publishToRegistry()` remains as a deprecated compatibility alias.
 
 The client supports self-managed, zone-explicit, and Live registration workflows, authenticated/custom requests, verification/challenge helpers, typed preparation of C2SP issuance and key rotation, record signing, revoke, cancel, unregister, and retire helpers. `registerLiveAgent()` sets `tier: "live"` and `managed: true` internally, requires a separate idempotency key, and returns a distinct proof challenge rather than a normal registration. While `challenge_pending`, the response includes the assigned domain and validated challenge transcript. Sign the exact bytes decoded from the latest `challengeMessage`; a reissued challenge supersedes every earlier challenge and message. Preparation returns only untrusted exact response bytes; it does not submit or append them. Before signing, validate issuance against the reference in its signed `lr` and later events against the identity's verified log reference. The `DNSID-Log-Reference` response header is ignored. Registry-managed lifecycle operations are single-owner workflows: callers submit through the registry and must not append a duplicate local lifecycle event.
+
+`awaitRegistryManagedPublication()` uses `expectedRegistration`, or its first
+observation when that option is absent, as the publication snapshot. Later reads
+must retain the same ID, registry URL/API, publication authority, issuer, and
+known publication fields. An issuer appearing after an initially absent value
+also fails the binding check. The verified record must match the snapshot's log
+stream when one is known. Pass the saved creation result as `expectedRegistration`
+to bind the wait to that original registration.
 
 ### Unified registration and recovery
 
