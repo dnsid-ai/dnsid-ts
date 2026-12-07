@@ -6,16 +6,19 @@ Live v1 and v2 registry checks run in [dnsid-sdk-compliance](https://github.com/
 
 ## V2 contract baseline
 
-V2 targets Open DNSid Server contract `0.3.0` at
-[`cbc3d3501ab5231bf755c8e9b4774ce831c7bd8d`](https://github.com/dnsid-ai/server/blob/cbc3d3501ab5231bf755c8e9b4774ce831c7bd8d/api/openapi.yaml),
-the settled contract in server #257. Earlier v2 behavior is not supported;
-v1 behavior is unchanged. The SDK does not negotiate by `info.version`.
+V2 targets [Open DNSid Server contract `0.3.0`](https://github.com/dnsid-ai/server/blob/5b0c813a4f08e9ff03616c1eaa8e5d2e1ea439f8/api/openapi.yaml).
+The SDK does not negotiate by `info.version`.
 
 V2 requires a lowercase SHA-256 `entry_hash` on every chain head and limits
-capabilities URLs to 256 characters. Lifecycle `stream_moved` errors set
-`registrationReplaced` without fetching the replacement. Known 422 validation
+capabilities URLs to 256 ASCII characters (256 bytes). Lifecycle `stream_moved`
+errors set `registrationReplaced` without a status read. The flag means the saved
+stream is not current, not that re-registration occurred. Known 422 validation
 refusals reject the submitted bytes without another status read. Submission
 `stream_moved` remains indeterminate until saved-stream recovery resolves it.
+
+A v2 list page can contain fewer than the requested limit and still return
+`nextCursor`. Continue until that cursor is absent. The server targets 1 MiB per
+page but returns an oversized single row alone.
 
 ## Caller migrations
 
