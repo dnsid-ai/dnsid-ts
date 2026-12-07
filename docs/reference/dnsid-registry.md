@@ -91,8 +91,8 @@ those bytes. Every chain head must include its lowercase SHA-256 `entry_hash`.
 On each v2 submission call, the adapter first reads status. It returns a queued
 or accepted result when the exact hash appears there. It sends the identical
 bytes only when status has no entry at or after their sequence. A different
-current stream or later entry requires searching the saved stream's verified lifecycle history;
-supply `SubmissionOptions.search` for direct calls. Its `SubmissionSearch` type
+current stream or later entry requires searching the saved stream's verified
+lifecycle history; supply `SubmissionOptions.search` for direct calls. Its `SubmissionSearch` type
 is `(entryBytes: Uint8Array) => Promise<SubmissionResult | undefined>`: return
 an accepted result with the exact hash, index and final reference, or undefined
 when verified history has no match. Read or verification failures raise; the
