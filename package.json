@@ -20,8 +20,6 @@
     "sync:versions": "node scripts/sync-package-versions.mjs",
     "sync:versions:check": "node scripts/sync-package-versions.mjs --check",
     "test:watch": "vitest",
-    "test:registry:v1": "bash scripts/test-registry-servers.sh v1",
-    "test:registry:v2": "bash scripts/test-registry-servers.sh v2",
     "typecheck": "tsc --noEmit",
     "typecheck:packages": "for p in packages/*; do npx tsc -p \"$p/tsconfig.json\" --noEmit || exit 1; done"
   },
