@@ -71,7 +71,8 @@ v2 preserves `PENDING`, `PROVISIONING`, `VERIFYING`, `ACTIVE`, `REVOKED` and
 Lifecycle calls use the saved ID, including `cancelAgent(domain, id)`. Cancel
 only applies before ISSUANCE submission and deletes the registration; a retried
 cancel returning 404 with `error: 'not_found'` is done. A revoke before submission returns `wrong_state`;
-cancel instead. The existing revocation reason names map to the specification's codes.
+cancel instead. The existing revocation reason names map to the specification's codes;
+`superseded` is supported by v2 only.
 A replacement under the same name is a different registration.
 
 v2 preparation and submission send no `Idempotency-Key`. For direct submission,
@@ -4473,15 +4474,15 @@ Defined in: [packages/registry/src/index.ts:40](https://github.com/dnsid-ai/dnsi
 ### RegistryRevocationReason
 
 ```ts
-type RegistryRevocationReason = "owner_request" | "key_compromise" | "policy_violation";
+type RegistryRevocationReason = "owner_request" | "key_compromise" | "policy_violation" | "superseded";
 ```
 
 Defined in: [packages/registry/src/index.ts:349](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L349)
 
 Owner-authorized reason codes accepted by the registry revoke API. The registry
-publishes them as the protocol reasons cessationOfOperation, keyCompromise and
-policyViolation. `policy_violation` permanently blocks re-registration of the
-domain and needs an org admin.
+publishes them as the protocol reasons cessationOfOperation, keyCompromise,
+policyViolation and superseded. `superseded` is v2-only. `policy_violation`
+permanently blocks re-registration of the domain and needs an org admin.
 
 ***
 

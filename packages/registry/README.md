@@ -66,7 +66,8 @@ v2 preserves `PENDING`, `PROVISIONING`, `VERIFYING`, `ACTIVE`, `REVOKED` and
 Lifecycle calls use the saved ID, including `cancelAgent(domain, id)`. Cancel
 only applies before ISSUANCE submission and deletes the registration; a retried
 cancel returning 404 with `error: 'not_found'` is done. A revoke before submission returns `wrong_state`;
-cancel instead. The existing revocation reason names map to the specification's codes.
+cancel instead. The existing revocation reason names map to the specification's codes;
+`superseded` is supported by v2 only.
 A replacement under the same name is a different registration.
 
 v2 preparation and submission send no `Idempotency-Key`. For direct submission,

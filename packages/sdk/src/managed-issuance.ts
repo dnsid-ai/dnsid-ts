@@ -157,8 +157,12 @@ async function resumeManagedIssuanceState(
   entityKey: DnsIdJWK,
   operationalKey: DnsIdJWK,
 ): Promise<ManagedIssuanceState> {
-  validateManagementBinding(issuance, options.registryClient, options, issuance.domain, issuance.logReference);
+  const binding = validateManagementBinding(issuance, options.registryClient, options, issuance.domain, issuance.logReference);
   await assertPersistedKeys(issuance, entityKey, operationalKey);
+  if (issuance.registryUrl !== binding.registryUrl || issuance.registryApi !== binding.registryApi) {
+    issuance = { ...issuance, ...binding };
+    await options.persistIssuance(issuance);
+  }
   if (issuance.activated) return issuance;
   if (issuance.terminalFailure || issuance.submission?.state === 'rejected') {
     throw permanentLogError('cannot resume a terminally failed managed ISSUANCE');

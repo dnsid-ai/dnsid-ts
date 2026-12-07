@@ -227,7 +227,8 @@ export async function resumeManagedOperationalKeyRotation(
   if (typeof options.resolveKeyProvider !== 'function') throw new ArgumentError('managed rotation recovery requires resolveKeyProvider');
   let rotation = options.rotation;
   try {
-    validateManagementBinding(rotation, options.registryClient, options, rotation.domain, rotation.logReference);
+    const binding = validateManagementBinding(rotation, options.registryClient, options, rotation.domain, rotation.logReference);
+    rotation = { ...rotation, ...binding };
     assertOperationReferences(rotation.previousProviderReference, rotation.newProviderReference, rotation.idempotencyKey);
     const previous = await options.resolveKeyProvider(rotation.previousProviderReference);
     const target = rotation.newProviderReference === rotation.previousProviderReference

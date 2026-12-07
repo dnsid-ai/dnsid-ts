@@ -100,7 +100,9 @@ export class OpenServerApi {
     {
       // Read before sending even on the first call: a crash may have lost the submission result.
       let detail: AgentRegistration | undefined;
-      try { detail = await this.getRegistration(domain, options); } catch { return unresolved(); }
+      try { detail = await this.getRegistration(domain, options); } catch (cause) {
+        return unresolved(cause instanceof RegistryRequestError ? cause.code : undefined, cause);
+      }
       // Only a registration with nothing submitted is deleted, by a cancel.
       if (!detail) return { state: 'rejected', entryHash, errorCode: 'not_found' };
       if (detail.id !== streamId) return resolve();
@@ -115,11 +117,11 @@ export class OpenServerApi {
     try {
       response = await this.request(this.path(domain, 'events'), { method: 'POST',
         headers: { 'Content-Type': 'application/json' }, body: bytes.buffer as ArrayBuffer, signal: options.signal });
-    } catch {
-      return unresolved();
+    } catch (cause) {
+      return unresolved(cause instanceof RegistryRequestError ? cause.code : undefined, cause);
     }
     let raw: Record<string, unknown>;
-    try { raw = await object(response); } catch { return unresolved('invalid_response'); }
+    try { raw = await object(response); } catch (cause) { return unresolved('invalid_response', cause); }
     if (response.ok) {
       if (raw.entry_hash !== entryHash) return unresolved('invalid_response');
       if (response.status === 200 && raw.state === 'logged') return accepted(raw);
@@ -129,7 +131,7 @@ export class OpenServerApi {
     const code = typeof raw.error === 'string' ? raw.error : undefined;
     if (response.status === 422 && ['invalid_entry', 'preparation_mismatch', 'signature_invalid'].includes(code ?? '')) {
       let detail: AgentRegistration | undefined;
-      try { detail = await this.getRegistration(domain, options); } catch { return unresolved(code); }
+      try { detail = await this.getRegistration(domain, options); } catch (cause) { return unresolved(code, cause); }
       if (!detail) return { state: 'rejected', entryHash, errorCode: 'not_found' };
       if (detail.id !== streamId) return resolve(code);
       throw new PreparedEventSubmissionError({ code: code!, httpStatus: 422,
@@ -140,7 +142,7 @@ export class OpenServerApi {
 
   async lifecycle(domain: string, id: string | undefined, operation: 'revoke' | 'retire' | 'cancel', reason?: RegistryRevocationReason): Promise<LifecycleResult> {
     if (!id || id.trim() !== id) throw new ArgumentError('v2 lifecycle requires the saved registration ID');
-    const reasons = { owner_request: 'cessationOfOperation', key_compromise: 'keyCompromise', policy_violation: 'policyViolation' };
+    const reasons = { owner_request: 'cessationOfOperation', key_compromise: 'keyCompromise', policy_violation: 'policyViolation', superseded: 'superseded' };
     if (reason !== undefined && !Object.hasOwn(reasons, reason)) throw new ArgumentError('revocation reason is invalid');
     try {
       const response = await this.json(`${this.path(domain, operation)}?${new URLSearchParams({ stream_id: id })}`,

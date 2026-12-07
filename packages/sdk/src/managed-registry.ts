@@ -16,7 +16,8 @@ export interface ManagedRegistryOptions {
 }
 
 export interface ManagedRegistryBinding {
-  readonly registryUrl: string;
+  /** Legacy v1 records may inherit a missing URL from the supplied v1 client. */
+  readonly registryUrl?: string;
   /** Missing on pre-v2 records; read as v1. New operations always store it. */
   readonly registryApi?: RegistryApi;
   readonly registrationId?: string;
@@ -40,10 +41,12 @@ export function managementBinding(client: ManagedRegistryTarget, options: Manage
   return { registryUrl: client.registryUrl, registryApi: client.api, registrationId: registration?.id };
 }
 
-export function validateManagementBinding(saved: ManagedRegistryBinding, client: ManagedRegistryTarget, options: ManagedRegistryOptions, domain: string, logReference?: string): void {
+export function validateManagementBinding(saved: ManagedRegistryBinding, client: ManagedRegistryTarget, options: ManagedRegistryOptions, domain: string, logReference?: string): ManagedRegistryBinding {
   validateRegistryApi(client.api);
   if (!client.registryUrl) throw new ArgumentError('managed registry client must report registryUrl');
-  assertRegistryBinding(saved, client);
+  const api = saved.registryApi === undefined ? 'v1' : saved.registryApi;
+  const registryUrl = api === 'v1' && (saved.registryUrl === undefined || saved.registryUrl === '') ? client.registryUrl : saved.registryUrl;
+  assertRegistryBinding({ registryUrl, registryApi: api }, client);
   if (options.registration) {
     const current = managementBinding(client, options, domain, logReference);
     if (current.registrationId !== saved.registrationId) throw new ArgumentError('saved managed registration instance mismatch');
@@ -51,6 +54,7 @@ export function validateManagementBinding(saved: ManagedRegistryBinding, client:
   if (client.api === 'v2' && (!saved.registryUrl || !saved.registrationId || !logReference)) throw new ArgumentError('saved v2 registry binding is incomplete');
   if (client.api === 'v2' && !options.confirmationReader) throw new ArgumentError('managed v2 requires a bound confirmationReader');
   if (options.confirmationReader && options.confirmationReader.lr !== logReference) throw new ArgumentError('confirmation reader must bind the saved stream');
+  return { registryUrl: client.registryUrl, registryApi: client.api, registrationId: saved.registrationId };
 }
 
 export function submissionOptions(saved: ManagedRegistryBinding & { domain: string }, options: ManagedRegistryOptions, entityKey?: DnsIdJWK): SubmissionOptions {

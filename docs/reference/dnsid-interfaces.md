@@ -2982,7 +2982,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:32](https://github.com/dnsid-a
 readonly optional registrationId?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
+Defined in: [packages/sdk/src/managed-registry.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L23)
 
 ###### Inherited from
 
@@ -2996,7 +2996,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-a
 readonly optional registryApi?: RegistryApi;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
+Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
 
 Missing on pre-v2 records; read as v1. New operations always store it.
 
@@ -3006,13 +3006,15 @@ Missing on pre-v2 records; read as v1. New operations always store it.
 
 <a id="registryurl-1"></a>
 
-##### registryUrl
+##### registryUrl?
 
 ```ts
-readonly registryUrl: string;
+readonly optional registryUrl?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:19](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L19)
+Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
+
+Legacy v1 records may inherit a missing URL from the supplied v1 client.
 
 ###### Inherited from
 
@@ -3047,7 +3049,7 @@ readonly optional errorCode?: string;
 ###### stage
 
 ```ts
-readonly stage: "preparation" | "submission";
+readonly stage: "submission" | "preparation";
 ```
 
 ***
@@ -3427,7 +3429,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:79](https://github.com/dns
 readonly optional registrationId?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
+Defined in: [packages/sdk/src/managed-registry.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L23)
 
 ###### Inherited from
 
@@ -3441,7 +3443,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-a
 readonly optional registryApi?: RegistryApi;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
+Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
 
 Missing on pre-v2 records; read as v1. New operations always store it.
 
@@ -3451,13 +3453,15 @@ Missing on pre-v2 records; read as v1. New operations always store it.
 
 <a id="registryurl-3"></a>
 
-##### registryUrl
+##### registryUrl?
 
 ```ts
-readonly registryUrl: string;
+readonly optional registryUrl?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:19](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L19)
+Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
+
+Legacy v1 records may inherit a missing URL from the supplied v1 client.
 
 ###### Inherited from
 
@@ -3496,7 +3500,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:18](https://github.com/dnsid-a
 readonly optional registrationId?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
+Defined in: [packages/sdk/src/managed-registry.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L23)
 
 <a id="registryapi-2"></a>
 
@@ -3506,19 +3510,21 @@ Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-a
 readonly optional registryApi?: RegistryApi;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L21)
+Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
 
 Missing on pre-v2 records; read as v1. New operations always store it.
 
 <a id="registryurl-4"></a>
 
-##### registryUrl
+##### registryUrl?
 
 ```ts
-readonly registryUrl: string;
+readonly optional registryUrl?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-registry.ts:19](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L19)
+Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
+
+Legacy v1 records may inherit a missing URL from the supplied v1 client.
 
 ***
 

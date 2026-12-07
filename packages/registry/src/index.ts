@@ -342,11 +342,11 @@ export interface KeyRotationPreparationRequest {
 
 /**
  * Owner-authorized reason codes accepted by the registry revoke API. The registry
- * publishes them as the protocol reasons cessationOfOperation, keyCompromise and
- * policyViolation. `policy_violation` permanently blocks re-registration of the
- * domain and needs an org admin.
+ * publishes them as the protocol reasons cessationOfOperation, keyCompromise,
+ * policyViolation and superseded. `superseded` is v2-only. `policy_violation`
+ * permanently blocks re-registration of the domain and needs an org admin.
  */
-export type RegistryRevocationReason = 'owner_request' | 'key_compromise' | 'policy_violation';
+export type RegistryRevocationReason = 'owner_request' | 'key_compromise' | 'policy_violation' | 'superseded';
 const registryRevocationReasons: ReadonlySet<string> = new Set<RegistryRevocationReason>([
   'owner_request',
   'key_compromise',
