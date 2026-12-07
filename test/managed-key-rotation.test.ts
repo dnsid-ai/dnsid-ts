@@ -175,6 +175,24 @@ class RotationRegistry implements ManagedKeyRotationRegistry {
 }
 
 describe('managed registry operational-key rotation', () => {
+  it.each([
+    { registryUrl: 'https://other.example', registryApi: 'v1' },
+    { registryUrl: 'https://registry.example', registryApi: 'v2' },
+  ])('rejects a changed registry target before key access or mutation: %j', async binding => {
+    const registry = new RotationRegistry('op-1');
+    const submit = vi.spyOn(registry, 'submitPreparedEvent');
+    const resolveKeyProvider = vi.fn();
+    const hooks = coordinator();
+    await expect(resumeManagedOperationalKeyRotation({ ...hooks, registryClient: registry, resolveKeyProvider,
+      rotation: { ...binding, domain: DOMAIN, logReference: LR } as ManagedKeyRotationResult,
+    })).rejects.toMatchObject({ cause: { message: expect.stringContaining('registry URL or API') } });
+    expect(resolveKeyProvider).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+    expect(hooks.persistRotation).not.toHaveBeenCalled();
+    expect(hooks.setApplicationSigningPaused).not.toHaveBeenCalled();
+    expect(hooks.setApplicationSigner).not.toHaveBeenCalled();
+  });
+
   it('rejects a signed lr that differs from the verified reference without a response header', async () => {
     const provider = new RotationKeyProvider(await key('op-1'), await key('op-2'));
     const registry = new RotationRegistry('op-1');
@@ -662,7 +680,7 @@ describe('managed registry operational-key rotation', () => {
     expect(registry.submissions).toHaveLength(1);
   });
 
-  it('preserves exact retry state for an indeterminate submission', async () => {
+  it.each([false, true])('preserves exact retry state for an indeterminate submission (legacy=%s)', async legacy => {
     const previous = await key('op-1');
     const next = await key('op-2');
     const provider = new RotationKeyProvider(previous, next);
@@ -695,6 +713,10 @@ describe('managed registry operational-key rotation', () => {
     expect(failure!.rotation.activated).toBe(false);
     expect((await provider.signingKey()).kid).toBe('op-1');
 
+    if (legacy) {
+      delete (failure!.rotation as { registryUrl?: string }).registryUrl;
+      delete (failure!.rotation as { registryApi?: string }).registryApi;
+    }
     registry.submitError = undefined;
     const accepted = await resumeManagedOperationalKeyRotation({
       resolveKeyProvider: async () => provider,

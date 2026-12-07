@@ -28,6 +28,9 @@ this protection. Package engine requirements are advisory unless the package
 manager enforces them. Runtime-neutral packages remain browser-compatible and
 have no package-wide Node.js engine requirement.
 
+Registry server checks, pinned revisions, CI setup, and coverage limits are in
+[COMPATIBILITY.md](COMPATIBILITY.md).
+
 ## Install
 
 ```sh

@@ -115,6 +115,23 @@ class IssuanceRegistry implements ManagedIssuanceRegistry {
 }
 
 describe('managed ISSUANCE coordination', () => {
+  it.each(['registryUrl', 'api'])('requires injected clients to report %s before key access or I/O', async field => {
+    const registry = { registryUrl: 'https://registry.example', api: 'v1', prepareIssuance: vi.fn(), submitPreparedEvent: vi.fn() };
+    delete (registry as Record<string, unknown>)[field];
+    const signingKey = vi.fn();
+    const createIssuance = vi.fn();
+    await expect(issueManagedIdentity({
+      domain: DOMAIN, governanceId: GOVERNANCE, idempotencyKey: 'key', entityKey: {} as DnsIdJWK,
+      operationalKeyProvider: { signingKey } as unknown as KeyProvider,
+      registryClient: registry as ManagedIssuanceRegistry,
+      loadIssuance: async () => undefined, createIssuance, persistIssuance: vi.fn(), activateAcceptedIssuance: vi.fn(),
+    })).rejects.toThrow(field === 'api' ? 'registry api must be "v1" or "v2"' : 'must report registryUrl');
+    expect(signingKey).not.toHaveBeenCalled();
+    expect(createIssuance).not.toHaveBeenCalled();
+    expect(registry.prepareIssuance).not.toHaveBeenCalled();
+    expect(registry.submitPreparedEvent).not.toHaveBeenCalled();
+  });
+
   it.each([undefined, 'c2sp-tlog:public:https://other.example#other'])('issues from signed lr regardless of the response header (%s)', async logReferenceHeader => {
     const entity = await key('entity');
     const operational = await key('op');
@@ -282,7 +299,7 @@ describe('managed ISSUANCE coordination', () => {
     expect(registry.prepareCalls).toBe(2);
   });
 
-  it('retries only persisted completed bytes after an indeterminate submit', async () => {
+  it.each([false, true])('retries only persisted completed bytes after an indeterminate submit (legacy=%s)', async legacy => {
     const entity = await key('entity');
     const operational = await key('op');
     const registry = new IssuanceRegistry(entity, operational.publicJwk);
@@ -309,6 +326,10 @@ describe('managed ISSUANCE coordination', () => {
       errorCode: 'TLOG_SUBMISSION_INDETERMINATE',
     });
 
+    if (legacy) {
+      delete (durable as { registryUrl?: string }).registryUrl;
+      delete (durable as { registryApi?: string }).registryApi;
+    }
     registry.submissionError = undefined;
     const accepted = await resumeManagedIssuance({
       entityKey: entity.publicJwk, operationalKeyProvider: provider(operational),

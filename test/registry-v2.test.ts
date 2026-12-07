@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { ArgumentError, type DnsIdJWK } from '@dnsid-ai/protocol';
-import { RegistryClient, UnsupportedRegistry, type SubmissionOptions } from '@dnsid-ai/registry';
+import { RegistryClient, RegistrationError, UnsupportedRegistry, type SubmissionOptions } from '@dnsid-ai/registry';
 import { create as foundryCreate, UnsupportedRegistry as FoundryUnsupportedRegistry } from '@dnsid-ai/foundry';
 import { issueManagedIdentity, resumeManagedIssuance, type ManagedIssuanceState } from '@dnsid-ai/sdk';
 import { createRegistryClientFromEnvironment, loadEnvironment } from '@dnsid-ai/sdk/node';
@@ -52,6 +52,39 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
     expect(registration.oidcIssuerUrl).toBeUndefined();
   });
 
+  it.each([200, 201])('accepts HTTP %s creation and pre-issuance replay without a key', async status => {
+    const { registry, fetcher } = client(agent, () => json(agent(), status));
+    const input = { domain: 'AGENT.EXAMPLE.', name: 'name', capabilitiesUrl: 'https://caps.example/info', managed: false, publicKeyJwk: key };
+    const original = structuredClone(input);
+    expect(await registry.registerAgent(input)).toMatchObject({ id, domain, registryApi: 'v2' });
+    expect(input).toEqual(original);
+    expect(JSON.parse(fetcher.mock.calls[0]![1].body as string)).toEqual({ fqdn: domain, display_name: 'name', capabilities_url: input.capabilitiesUrl, public_key: key });
+    expect(new Headers(fetcher.mock.calls[0]![1].headers).has('Idempotency-Key')).toBe(false);
+  });
+
+  it.each([undefined, ''])('rejects a missing domain (%s) before I/O', async domain => {
+    const { registry, fetcher } = client();
+    await expect(registry.registerAgent({ domain, publicKeyJwk: key })).rejects.toBeInstanceOf(ArgumentError);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('preserves the original input and decoded creation facts after a malformed answer', async () => {
+    const raw = agent({ record: null });
+    const { registry, fetcher } = client(agent, () => json(raw, 200));
+    const input = { domain: 'AGENT.EXAMPLE.', publicKeyJwk: key };
+    let failure: RegistrationError | undefined;
+    try { await registry.registerAgent(input); } catch (error) { failure = error as RegistrationError; }
+    expect(failure).toBeInstanceOf(RegistrationError);
+    expect(failure).toMatchObject({ input, creation: raw, registryApi: 'v2', registryUrl: registry.registryUrl, httpStatus: 200 });
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
+  it('does not retry a creation whose response was lost', async () => {
+    const { registry, fetcher } = client(agent, () => { throw new Error('lost creation response'); });
+    await expect(registry.registerAgent({ domain, publicKeyJwk: key })).rejects.toMatchObject({ input: { domain, publicKeyJwk: key }, cause: { message: 'lost creation response' } });
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
   it.each(['governanceDomain', 'rootDomain', 'zoneId', 'tier', 'environment', 'metadata', 'idempotencyKey'])('rejects %s before creation', async field => {
     const { registry, fetcher } = client();
     await expect(registry.registerAgent({ publicKeyJwk: key, [field]: field === 'metadata' ? {} : 'value' })).rejects.toBeInstanceOf(UnsupportedRegistry);
@@ -62,7 +95,12 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
     expect(FoundryUnsupportedRegistry).toBe(UnsupportedRegistry);
     const { registry, fetcher } = client();
     for (const call of [() => registry.getOrganizationOnboarding(), () => registry.getIdentityRecordToSign(domain),
-      () => registry.triggerVerification(domain), () => registry.unregisterAgent(domain)]) {
+      () => registry.triggerVerification(domain), () => registry.verifyAgent(domain), () => registry.unregisterAgent(domain),
+      () => registry.submitIdentityRecordSignature(domain, { signature: 'signature' }),
+      () => registry.submitChallengeSignature(domain, { nonce: 'nonce', signature: 'signature' }),
+      () => registry.registerLiveAgent({ publicKeyJwk: key }, 'creation'),
+      () => registry.submitLiveProof(domain, { requestId: 'creation', challenge: 'nonce', publicKeyJwk: key, signature: 'signature' }),
+      () => registry.reissueLiveProof(domain, 'creation', key)]) {
       await expect(call()).rejects.toBeInstanceOf(UnsupportedRegistry);
     }
     await expect(foundryCreate('agent', { config: { registry: { api: 'v2' } } })).rejects.toBeInstanceOf(UnsupportedRegistry);
@@ -133,6 +171,39 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
     expect(fetcher.mock.calls.every(([, init]) => init.method === 'GET')).toBe(true);
   });
 
+  it.each([
+    new Response('<html>proxy not found</html>', { status: 404 }),
+    json({ error: 'route_not_found' }, 404),
+    json({ error: 'unavailable' }, 503),
+    json({ ...agent(), pending_entries: undefined }),
+    json([]),
+  ])('does not treat unrelated or malformed status as confirmed cancellation (%s)', async response => {
+    const { registry, fetcher } = client(() => response);
+    expect(await submit(registry)).toMatchObject({ state: 'indeterminate', entryHash: hash });
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    new Response('<html>proxy error</html>', { status: 502 }),
+    json(null),
+    json({ state: 'logged', entry_hash: hash, index: -1, event_ref: `${lr}@-1` }),
+    json({ state: 'logged', entry_hash: hash, index: 3, event_ref: `${lr.replace(id, 'other')}@3` }),
+  ])('keeps invalid acceptance evidence unresolved (%s)', async response => {
+    const { registry } = client(agent, () => response);
+    expect(await submit(registry)).toMatchObject({ state: 'indeterminate', entryHash: hash });
+  });
+
+  it('does not resubmit after a later entry or accept invalid history results', async () => {
+    const { registry, fetcher } = client(() => agent({ chain_head: { seq: 1, index: 4, event_ref: `${lr}@4` } }));
+    for (const result of [undefined, { state: 'accepted', entryHash: '0'.repeat(64), index: 0, logRef: `${lr}@0` },
+      { state: 'accepted', entryHash: hash, index: 0, logRef: `${lr.replace(id, 'other')}@0` }]) {
+      expect(await submit(registry, { search: vi.fn().mockResolvedValue(result) })).toMatchObject({ state: 'indeterminate' });
+    }
+    const cause = new Error('checkpoint signature invalid');
+    expect(await submit(registry, { search: async () => { throw cause; } })).toMatchObject({ state: 'indeterminate', cause });
+    expect(fetcher.mock.calls.every(([, init]) => init.method === 'GET')).toBe(true);
+  });
+
   it('resends identical bytes only when status has no evidence of admission', async () => {
     const { registry, fetcher } = client();
     await submit(registry);
@@ -147,6 +218,16 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
     expect(fetcher.mock.calls[0]![0]).toBe(`http://127.0.0.1:7756/v2/agent/${domain}/revoke?stream_id=${id}`);
     expect(JSON.parse(fetcher.mock.calls[0]![1].body as string)).toEqual({ reason: 'keyCompromise' });
     await expect(registry.cancelAgent(domain)).rejects.toBeInstanceOf(ArgumentError);
+  });
+
+  it('only treats confirmed not_found as a completed cancellation', async () => {
+    const confirmed = client(agent, () => json({ error: 'not_found' }, 404));
+    expect(await confirmed.registry.cancelAgent(domain, id)).toMatchObject({ id });
+    for (const response of [json({ error: 'route_not_found' }, 404), new Response('proxy', { status: 404 })]) {
+      const { registry, fetcher } = client(agent, () => response);
+      await expect(registry.cancelAgent(domain, id)).rejects.toMatchObject({ httpStatus: 404 });
+      expect(fetcher).toHaveBeenCalledOnce();
+    }
   });
 
   it('rejects a missing or changed URL or API before key access or network I/O', async () => {

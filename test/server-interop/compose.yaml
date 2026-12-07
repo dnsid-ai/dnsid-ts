@@ -1,0 +1,43 @@
+services:
+  registry:
+    image: node:24@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+    command: ["sh", "/state/serve.sh"]
+    volumes:
+      - ${INTEROP_WORK}:/state
+    environment:
+      DNSID_LOCAL_STATE: /state/data
+      DNSID_LOCAL_PROXY_ADDR: proxy:443
+      DNSID_LOCAL_PROXY_IP: ${PROXY_IP:-127.0.0.1}
+
+  proxy:
+    image: node:24@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+    command: ["node", "/fixture/proxy.mjs"]
+    environment:
+      DNSID_TEST_API: ${INTEROP_API}
+    volumes:
+      - ${INTEROP_WORK}:/state
+      - .:/fixture:ro
+    networks:
+      default:
+        aliases: [registry.test]
+
+  dns:
+    image: coredns/coredns:1.13.1@sha256:9b9128672209474da07c91439bf15ed704ae05ad918dd6454e5b6ae14e35fee6
+    command: ["-conf", "/Corefile"]
+    volumes:
+      - ${INTEROP_WORK}/Corefile:/Corefile:ro
+      - ${INTEROP_WORK}/data:/data:ro
+
+  sdk:
+    image: node:24@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f
+    working_dir: /sdk
+    volumes:
+      - ${INTEROP_SDK}:/sdk
+      - ${INTEROP_WORK}:/state
+    environment:
+      DNSID_REGISTRY_URL: http://127.0.0.1:8080
+      DNSID_DNS_SERVER: dns:53
+      DNSID_CA_BUNDLE: /state/ca.pem
+      DNSID_TEST_API: ${INTEROP_API}
+    # Management HTTP is deliberately loopback inside this container; public HTTPS uses the bridge.
+    network_mode: service:registry

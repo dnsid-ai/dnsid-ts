@@ -781,6 +781,17 @@ describe('RegistryClient', () => {
       .resolves.toMatchObject({ id: 'agent-1', registryStatus: 'RETIRED' });
   });
 
+  it('cannot condition v1 cancellation on a saved registration ID', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(url).toBe('https://registry.example/api/v1/agent/agent.example.com/cancel');
+      expect(init?.method).toBe('POST');
+      expect(init?.body).toBeUndefined();
+      return new Response(JSON.stringify({ id: 'current-agent', status: 'CANCELLED' }));
+    }) as unknown as typeof fetch;
+    await expect(client(fetchMock).cancelAgent('agent.example.com', 'saved-agent'))
+      .resolves.toMatchObject({ id: 'current-agent', registryStatus: 'CANCELLED' });
+  });
+
   it('rejects client signing when the registry controls publication', async () => {
     const kp = keyProvider();
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({
