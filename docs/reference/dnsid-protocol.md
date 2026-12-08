@@ -769,7 +769,7 @@ Replace with the spec's canonicalization/test vectors once they land.
 function classifyVerificationFetchError(cause, resourceType?): VerificationError;
 ```
 
-Defined in: packages/protocol/src/fetch-errors.ts:10
+Defined in: [packages/protocol/src/fetch-errors.ts:10](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/fetch-errors.ts#L10)
 
 Classifies a JSON verification fetch failure, preserving its cause.
 Fetchers must report HTTP failures as `VerificationError` with `HTTPError` and `httpStatus`,
