@@ -7,9 +7,16 @@ FQDN for each run. The registration stays on the server.
 Start with [`src/index.ts`](src/index.ts). Only registration setup differs:
 
 ```ts
-const creationKey = api === 'v1' ? `create-${publicKeyJwk.kid}` : undefined;
-const issuanceKey = api === 'v1' ? `issuance-${publicKeyJwk.kid}` : undefined;
-const request = api === 'v1' ? { ...input, managed: true } : input;
+const request: registry.AgentRegistrationInput = { domain, name: 'TypeScript issuance example', publicKeyJwk };
+let creationKey: string | undefined;
+let issuanceKey: string | undefined;
+
+if (api === 'v1') {
+  request.managed = true;
+  creationKey = `create-${publicKeyJwk.kid}`;
+  issuanceKey = `issuance-${publicKeyJwk.kid}`;
+}
+
 const registration = await registry.registerAgent(request, creationKey);
 ```
 
