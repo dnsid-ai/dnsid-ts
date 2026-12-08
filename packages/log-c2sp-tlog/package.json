@@ -1,7 +1,7 @@
 {
   "name": "@dnsid-ai/log-c2sp-tlog",
   "author": "Known Systems AI, Inc.",
-  "version": "0.40.0",
+  "version": "0.40.1",
   "description": "DNSid C2SP tiled transparency log binding.",
   "type": "module",
   "types": "./dist/index.d.ts",
@@ -38,8 +38,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@dnsid-ai/protocol": "^0.40.0",
-    "@dnsid-ai/transport": "^0.40.0",
+    "@dnsid-ai/protocol": "^0.40.1",
+    "@dnsid-ai/transport": "^0.40.1",
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0"
   },

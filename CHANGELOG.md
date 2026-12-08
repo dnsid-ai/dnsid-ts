@@ -1,4 +1,11 @@
 
+## [0.40.1] - 2026-12-08
+
+### Documentation
+
+- docs: add v1 and v2 registry issuance example ([#188](https://github.com/dnsid-ai/dnsid-ts/pull/188))
+
+
 ## [0.40.0] - 2026-12-07
 
 ### Bug Fixes
