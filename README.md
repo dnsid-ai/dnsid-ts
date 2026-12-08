@@ -310,6 +310,7 @@ Browser-only verification uses the SDK's `createDohResolver`, `createBrowserJson
 - KMS-first operational key setup: [`docs/kms-first-setup.md`](docs/kms-first-setup.md)
 - Security and production operations: [`docs/security.md`](docs/security.md)
 - Examples: [`examples/`](https://github.com/dnsid-ai/dnsid-ts/tree/main/examples)
+- Registry issuance with v1 and v2: [`examples/registry-issuance`](examples/registry-issuance/README.md)
 - Operational key rotation and restart recovery: [`examples/key-rotation`](examples/key-rotation/README.md)
 - Trust policy setup: [`examples/trust-policy`](examples/trust-policy/README.md) · [Full guide](https://docs.dnsid.ai/sdk-trust-policy/)
 - Deployment configuration and existing-key signing: [`examples/deployment-signing`](examples/deployment-signing/README.md)
