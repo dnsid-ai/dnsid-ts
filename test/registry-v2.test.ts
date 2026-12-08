@@ -237,7 +237,7 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
     await expect(resumeManagedIssuance(options)).rejects.toThrow('registry URL or API');
     options.loadIssuance = async () => ({ registryUrl: 'https://other.example', registryApi: 'v2' } as ManagedIssuanceState);
     await expect(resumeManagedIssuance(options)).rejects.toThrow('registry URL or API');
-    await expect(issueManagedIdentity({ ...options, domain, governanceId: 'entity.example', operationId: 'issuance-operation' })).rejects.toThrow('original registration');
+    await expect(issueManagedIdentity({ ...options, domain, governanceId: 'entity.example', idempotencyKey: 'key' })).rejects.toThrow('original registration');
     expect(signingKey).not.toHaveBeenCalled();
     expect(fetcher).not.toHaveBeenCalled();
   });

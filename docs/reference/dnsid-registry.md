@@ -83,8 +83,9 @@ transport idempotency key of 1 to 200 UTF-8 bytes without surrounding whitespace
 control characters. Invalid or omitted keys raise `ArgumentError` before I/O. These
 are v1 product-server constraints, not DNSid protocol rules or validation rules for
 other keyed routes. V2 accepts omission and ignores any supplied key without
-validating or sending it. Managed workflows separately require durable `operationId`
-on both APIs.
+validating or sending it. Managed workflows retain their existing saved
+`idempotencyKey` as the local recovery identifier on both APIs; they require no
+additional operation-identifier field.
 
 v2 preparation and submission send no `Idempotency-Key`. For direct submission,
 pass `{ registrationId: registration.id }` as the fourth argument; the third,

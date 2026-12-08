@@ -121,7 +121,7 @@ describe('managed ISSUANCE coordination', () => {
     const signingKey = vi.fn();
     const createIssuance = vi.fn();
     await expect(issueManagedIdentity({
-      domain: DOMAIN, governanceId: GOVERNANCE, operationId: 'issuance-operation', idempotencyKey: 'key', entityKey: {} as DnsIdJWK,
+      domain: DOMAIN, governanceId: GOVERNANCE, idempotencyKey: 'key', entityKey: {} as DnsIdJWK,
       operationalKeyProvider: { signingKey } as unknown as KeyProvider,
       registryClient: registry as ManagedIssuanceRegistry,
       loadIssuance: async () => undefined, createIssuance, persistIssuance: vi.fn(), activateAcceptedIssuance: vi.fn(),
@@ -149,7 +149,7 @@ describe('managed ISSUANCE coordination', () => {
         prepareIssuance: (domain, idempotencyKey) => transport.prepareIssuance(domain, idempotencyKey),
         submitPreparedEvent: (domain, bytes, key) => registry.submitPreparedEvent(domain, bytes, key),
       },
-      operationId: 'issuance-operation', idempotencyKey: 'issuance-1',
+      idempotencyKey: 'issuance-1',
       loadIssuance: async () => undefined,
       createIssuance: async () => undefined,
       persistIssuance: async () => undefined,
@@ -185,7 +185,7 @@ describe('managed ISSUANCE coordination', () => {
     await expect(issueManagedIdentity({
       domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
       operationalKeyProvider: operationalProvider, registryClient: registry,
-      operationId: 'issuance-operation', idempotencyKey: 'issuance-1',
+      idempotencyKey: 'issuance-1',
       loadIssuance: async () => undefined,
       createIssuance: async () => undefined,
       persistIssuance: persist,
@@ -209,7 +209,7 @@ describe('managed ISSUANCE coordination', () => {
       entityKey: entity.publicJwk,
       operationalKeyProvider: provider(operational),
       registryClient: registry,
-      operationId: 'issuance-operation', idempotencyKey: 'x'.repeat(201),
+      idempotencyKey: 'x'.repeat(201),
       loadIssuance: async () => undefined,
       createIssuance,
       persistIssuance: async () => undefined,
@@ -241,7 +241,7 @@ describe('managed ISSUANCE coordination', () => {
       entityKey: entity.publicJwk,
       operationalKeyProvider: provider(operational),
       registryClient: registry,
-      operationId: 'issuance-operation', idempotencyKey: 'issuance-1',
+      idempotencyKey: 'issuance-1',
       loadIssuance: async () => durable,
       createIssuance: async intent => {
         durable = structuredClone(intent);
@@ -278,7 +278,7 @@ describe('managed ISSUANCE coordination', () => {
       await issueManagedIdentity({
         domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
         operationalKeyProvider: provider(operational), registryClient: registry,
-        operationId: 'issuance-operation', idempotencyKey: 'issuance-1', ...coordination,
+        idempotencyKey: 'issuance-1', ...coordination,
       });
     } catch (error) {
       failure = error as ManagedIssuanceSubmissionError;
@@ -317,7 +317,7 @@ describe('managed ISSUANCE coordination', () => {
     await expect(issueManagedIdentity({
       domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
       operationalKeyProvider: provider(operational), registryClient: registry,
-      operationId: 'issuance-operation', idempotencyKey: 'issuance-1', ...coordination,
+      idempotencyKey: 'issuance-1', ...coordination,
     })).rejects.toMatchObject({ transient: true, retryWithSameBytes: true });
     expect(durable?.entryBytes).toBeDefined();
     expect(durable?.submission).toMatchObject({
@@ -358,7 +358,7 @@ describe('managed ISSUANCE coordination', () => {
     await expect(issueManagedIdentity({
       domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
       operationalKeyProvider: provider(operational), registryClient: registry,
-      operationId: 'issuance-operation', idempotencyKey: 'issuance-1', ...coordination,
+      idempotencyKey: 'issuance-1', ...coordination,
     })).rejects.toBeInstanceOf(ManagedIssuanceActivationError);
     expect(durable?.submission?.state).toBe('accepted');
 
@@ -386,7 +386,7 @@ describe('managed ISSUANCE coordination', () => {
     await issueManagedIdentity({
       domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
       operationalKeyProvider: provider(operational), registryClient: registry,
-      operationId: 'issuance-operation', idempotencyKey: 'issuance-1', ...coordination,
+      idempotencyKey: 'issuance-1', ...coordination,
     });
     expect(registry.submissions).toHaveLength(1);
 
@@ -419,7 +419,7 @@ describe('managed ISSUANCE coordination', () => {
       await expect(issueManagedIdentity({
         domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
         operationalKeyProvider: provider(operational), registryClient: registry,
-        operationId: 'issuance-operation', idempotencyKey: `issuance-${mismatch}`,
+        idempotencyKey: `issuance-${mismatch}`,
         loadIssuance: async () => durable,
         createIssuance: async intent => { durable = structuredClone(intent); return undefined; },
         persistIssuance: async state => { durable = structuredClone(state); },
@@ -447,7 +447,7 @@ describe('managed ISSUANCE coordination', () => {
     await expect(issueManagedIdentity({
       domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
       operationalKeyProvider: provider(operational), registryClient: registry,
-      operationId: 'issuance-operation', idempotencyKey: 'issuance-terminal', ...coordination,
+      idempotencyKey: 'issuance-terminal', ...coordination,
     })).rejects.toMatchObject({ transient: false, retryWithSameBytes: false });
     expect(durable?.terminalFailure).toEqual({ stage: 'preparation', errorCode: 'TLOG_PREPARATION_CONFLICT' });
 
@@ -476,7 +476,7 @@ describe('managed ISSUANCE coordination', () => {
     await expect(issueManagedIdentity({
       domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
       operationalKeyProvider: provider(operational), registryClient: registry,
-      operationId: 'issuance-operation', idempotencyKey: 'issuance-terminal-submit', ...coordination,
+      idempotencyKey: 'issuance-terminal-submit', ...coordination,
     })).rejects.toMatchObject({ transient: false, retryWithSameBytes: false });
     expect(durable).toMatchObject({
       submission: { state: 'rejected', errorCode: 'TLOG_SUBMISSION_REJECTED' },
@@ -500,7 +500,7 @@ describe('managed ISSUANCE coordination', () => {
       registryApi: registry.api,
       domain: DOMAIN,
       governanceId: GOVERNANCE,
-      operationId: 'issuance-operation', idempotencyKey: 'issuance-race',
+      idempotencyKey: 'issuance-race',
       entityKid: entity.publicJwk.kid,
       entityThumbprint: await jwkThumbprint(entity.publicJwk),
       operationalKid: operational.publicJwk.kid,
@@ -513,7 +513,7 @@ describe('managed ISSUANCE coordination', () => {
     const result = await issueManagedIdentity({
       domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
       operationalKeyProvider: provider(operational), registryClient: registry,
-      operationId: 'issuance-operation', idempotencyKey: 'issuance-race',
+      idempotencyKey: 'issuance-race',
       loadIssuance: load,
       createIssuance: create,
       persistIssuance: async state => { durable = structuredClone(state); },
@@ -539,7 +539,7 @@ describe('managed ISSUANCE coordination', () => {
     let durable: ManagedIssuanceState | undefined;
     const options = {
       domain: DOMAIN, entityKey: entity.publicJwk,
-      operationalKeyProvider: provider(operational), registryClient: registry, operationId: 'issuance-operation', idempotencyKey: 'issuance-long-gi',
+      operationalKeyProvider: provider(operational), registryClient: registry, idempotencyKey: 'issuance-long-gi',
       loadIssuance: async () => durable,
       createIssuance: async (intent: ManagedIssuanceState) => { durable = structuredClone(intent); return undefined; },
       persistIssuance: async (state: ManagedIssuanceState) => { durable = structuredClone(state); },

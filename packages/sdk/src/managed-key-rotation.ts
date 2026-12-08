@@ -22,7 +22,7 @@ import {
   signPreparedC2spTlogEvent,
 } from '@dnsid-ai/log-c2sp-tlog/writer';
 
-import { managementBinding, validateManagementBinding, validateManagedOperation, submissionOptions, type ManagedRegistryTarget, type ManagedRegistryOptions, type ManagedRegistryBinding } from './managed-registry.ts';
+import { managementBinding, validateManagementBinding, validateManagedIdempotencyKey, submissionOptions, type ManagedRegistryTarget, type ManagedRegistryOptions, type ManagedRegistryBinding } from './managed-registry.ts';
 
 export interface ManagedKeyRotationRegistry extends ManagedRegistryTarget {
   prepareKeyRotation(
@@ -65,10 +65,8 @@ export interface RotateManagedOperationalKeyOptions extends ManagedKeyRotationCo
   targetAlgorithm?: 'EdDSA' | 'ES256';
   newProviderReference: string;
   registryClient: ManagedKeyRotationRegistry;
-  /** Stable local operation identity, persisted with the exact bytes on both APIs. */
-  operationId: string;
-  /** Required on v1; optional and ignored on v2. Does not replace operationId. */
-  idempotencyKey?: string;
+  /** Stable recovery key on both APIs; sent as transport metadata only on v1. */
+  idempotencyKey: string;
 }
 
 export interface ManagedKeyRotationResult extends ManagedRegistryBinding {
@@ -83,14 +81,12 @@ export interface ManagedKeyRotationResult extends ManagedRegistryBinding {
   readonly newThumbprint: string;
   readonly entryHash: string;
   /**
-   * Persist these exact bytes with operationId (and the v1 transport key) while activated is false.
+   * Persist these exact bytes with idempotencyKey while activated is false.
    * Callers must pause new application signing until this rotation is accepted.
    */
   readonly entryBytes: Uint8Array;
-  /** Stable local operation identity, required on both APIs and unchanged through recovery. */
-  readonly operationId: string;
-  /** Required transport metadata on v1; unused on v2. */
-  readonly idempotencyKey?: string;
+  /** Stable recovery key on both APIs; sent as transport metadata only on v1. */
+  readonly idempotencyKey: string;
   readonly submission?: SubmissionResult;
   readonly activated: boolean;
   readonly applicationSigningPaused: boolean;
@@ -138,7 +134,7 @@ export async function rotateManagedOperationalKey(
   assertCoordination(options);
   const domain = normalizeFQDN(options.domain, true);
   const binding = managementBinding(options.registryClient, options, domain, options.logReference);
-  validateManagedOperation(options, options.registryClient.api);
+  validateManagedIdempotencyKey(options.idempotencyKey, options.registryClient.api);
   assertOperationReferences(options.previousProviderReference, options.newProviderReference);
   const target = options.targetKeyProvider ?? options.keyProvider;
   if ((target === options.keyProvider) !== (options.previousProviderReference === options.newProviderReference)) {
@@ -206,8 +202,7 @@ export async function rotateManagedOperationalKey(
     newThumbprint: await jwkThumbprint(newKey),
     entryHash: await sha256Hex(entryBytes),
     entryBytes: entryBytes.slice(),
-    operationId: options.operationId,
-    idempotencyKey: options.registryClient.api === 'v1' ? options.idempotencyKey : undefined,
+    idempotencyKey: options.idempotencyKey,
     activated: false,
     applicationSigningPaused: true,
   };
@@ -237,7 +232,7 @@ export async function resumeManagedOperationalKeyRotation(
   try {
     const binding = validateManagementBinding(rotation, options.registryClient, options, rotation.domain, rotation.logReference);
     rotation = { ...rotation, ...binding };
-    validateManagedOperation(rotation, options.registryClient.api);
+    validateManagedIdempotencyKey(rotation.idempotencyKey, options.registryClient.api);
     assertOperationReferences(rotation.previousProviderReference, rotation.newProviderReference);
     const previous = await options.resolveKeyProvider(rotation.previousProviderReference);
     const target = rotation.newProviderReference === rotation.previousProviderReference

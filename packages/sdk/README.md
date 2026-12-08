@@ -59,12 +59,11 @@ contract 0.3.0 with `api: 'v2'` and an explicit `baseUrl`, or set
 `createRegistryClientFromEnvironment()`. Deployment files accept `registry.api`.
 Explicit client options override loaded values.
 
-Managed issuance and rotation require a stable `operationId` on both APIs. Persist it with
-the exact signed bytes and retain it through retries and recovery. A transport `idempotencyKey`
-is additionally required on v1 (1 to 200 UTF-8 bytes without surrounding whitespace or control
-characters). It may have the same value as `operationId`. V2 does not require or send it;
-a saved v2 operation with `operationId` and no `idempotencyKey` can resume. A transport key
-alone cannot replace `operationId`; old saved states without `operationId` are rejected.
+Managed issuance and rotation retain the existing `idempotencyKey` and exact
+signed bytes on both APIs. Keep the key stable through retries and recovery.
+V1 sends it as transport metadata; v2 uses it only as the local recovery
+identifier and sends no idempotency header. Existing saved states need no
+additional operation-identifier field or migration.
 
 Managed issuance and rotation use the same common results for both APIs. For v2,
 pass the original `registration` when starting an operation. Saved operations
@@ -105,7 +104,7 @@ those exact bytes. This does not change the generic/self-managed
 If the result is pending, or `ManagedKeyRotationSubmissionError` reports
 `retryWithSameBytes`, persist its rotation state, pause new application signing,
 and call `resumeManagedOperationalKeyRotation()` with that exact state. Do not
-generate a replacement event, operationId, or v1 idempotency key.
+generate a replacement event or idempotency key.
 
 If `ManagedKeyRotationActivationError` is raised, registry acceptance succeeded
 but local key-state reconciliation is incomplete. Resume with the error's exact

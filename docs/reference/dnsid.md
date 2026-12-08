@@ -64,12 +64,11 @@ contract 0.3.0 with `api: 'v2'` and an explicit `baseUrl`, or set
 `createRegistryClientFromEnvironment()`. Deployment files accept `registry.api`.
 Explicit client options override loaded values.
 
-Managed issuance and rotation require a stable `operationId` on both APIs. Persist it with
-the exact signed bytes and retain it through retries and recovery. A transport `idempotencyKey`
-is additionally required on v1 (1 to 200 UTF-8 bytes without surrounding whitespace or control
-characters). It may have the same value as `operationId`. V2 does not require or send it;
-a saved v2 operation with `operationId` and no `idempotencyKey` can resume. A transport key
-alone cannot replace `operationId`; old saved states without `operationId` are rejected.
+Managed issuance and rotation retain the existing `idempotencyKey` and exact
+signed bytes on both APIs. Keep the key stable through retries and recovery.
+V1 sends it as transport metadata; v2 uses it only as the local recovery
+identifier and sends no idempotency header. Existing saved states need no
+additional operation-identifier field or migration.
 
 Managed issuance and rotation use the same common results for both APIs. For v2,
 pass the original `registration` when starting an operation. Saved operations
@@ -110,7 +109,7 @@ those exact bytes. This does not change the generic/self-managed
 If the result is pending, or `ManagedKeyRotationSubmissionError` reports
 `retryWithSameBytes`, persist its rotation state, pause new application signing,
 and call `resumeManagedOperationalKeyRotation()` with that exact state. Do not
-generate a replacement event, operationId, or v1 idempotency key.
+generate a replacement event or idempotency key.
 
 If `ManagedKeyRotationActivationError` is raised, registry acceptance succeeded
 but local key-state reconciliation is incomplete. Resume with the error's exact
@@ -719,7 +718,7 @@ Defined in: [packages/protocol/src/log.ts:4](https://github.com/dnsid-ai/dnsid-t
 type ManagedIssuanceSubmission = SubmissionResult;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:50](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L50)
+Defined in: [packages/sdk/src/managed-issuance.ts:48](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L48)
 
 ***
 
@@ -1201,7 +1200,7 @@ Returns true if the value looks like a domain name (as opposed to a URI or other
 function issueManagedIdentity(options): Promise<ManagedIssuanceState>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:114](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L114)
+Defined in: [packages/sdk/src/managed-issuance.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L110)
 
 Starts one durable managed setup operation, or resumes the already persisted one.
 
@@ -1614,7 +1613,7 @@ Returns `config.identity.domain` or throws `ArgumentError` for verification-only
 function resumeManagedIssuance(options): Promise<ManagedIssuanceState>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:150](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L150)
+Defined in: [packages/sdk/src/managed-issuance.ts:145](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L145)
 
 Resumes only the durable operation, reusing its preparation key or exact completed bytes.
 
@@ -1638,7 +1637,7 @@ Resumes only the durable operation, reusing its preparation key or exact complet
 function resumeManagedOperationalKeyRotation(options): Promise<ManagedKeyRotationResult>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:231](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L231)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:226](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L226)
 
 Continues a persisted rotation from its saved state:
 - not accepted: pause signing and reconcile the exact saved bytes through the registry adapter;
@@ -1703,7 +1702,7 @@ retried unless callers explicitly override shouldRetry.
 function rotateManagedOperationalKey(options): Promise<ManagedKeyRotationResult>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:135](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L135)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:131](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L131)
 
 Runs C2SP registry-managed rotation. The registry owns managed ku publication
 and append reconciliation; local activation happens only after an accepted

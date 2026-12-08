@@ -23,14 +23,12 @@ export interface ManagedRegistryBinding {
   readonly registrationId?: string;
 }
 
-export function validateManagedOperation(operation: { operationId: string; idempotencyKey?: string }, api: RegistryApi): void {
-  if (typeof operation.operationId !== 'string' || !operation.operationId.trim()) {
-    throw new VerificationError('managed operation requires a stable operationId', { code: VerificationCode.LogError });
-  }
-  const key = operation.idempotencyKey;
-  if (api === 'v1' && (typeof key !== 'string' || !key || key.trim() !== key
-    || /[\u0000-\u001f\u007f]/.test(key) || new TextEncoder().encode(key).byteLength > 200)) {
-    throw new VerificationError('managed v1 idempotencyKey must contain 1 to 200 UTF-8 bytes without surrounding whitespace or control characters', { code: VerificationCode.LogError });
+export function validateManagedIdempotencyKey(key: string, api: RegistryApi): void {
+  // V2 keys stay local; keep their existing character-count limit.
+  if (typeof key !== 'string' || !key || key.trim() !== key
+    || (api === 'v2' ? key.length > 200
+      : /[\u0000-\u001f\u007f]/.test(key) || new TextEncoder().encode(key).byteLength > 200)) {
+    throw new VerificationError('managed idempotencyKey must contain 1 to 200 characters (UTF-8 bytes on v1) without surrounding whitespace', { code: VerificationCode.LogError });
   }
 }
 
