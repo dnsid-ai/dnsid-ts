@@ -4,8 +4,7 @@
     "src/index.ts"
   ],
   "intentionallyNotExported": [
-    "src/log-registry.ts:LogReaderFactory",
-    "src/errors.ts:VerificationErrorInit"
+    "src/log-registry.ts:LogReaderFactory"
   ],
   "gitRevision": "main"
 }

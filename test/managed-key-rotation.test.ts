@@ -44,6 +44,7 @@ function coordinator() {
     }) },
   } as unknown as VerifiedDomain));
   return {
+    operationId: 'rotation-operation',
     previousProviderReference: 'provider',
     newProviderReference: 'provider',
     persistRotation: vi.fn(async (rotation: ManagedKeyRotationResult) => { saved = rotation; }),

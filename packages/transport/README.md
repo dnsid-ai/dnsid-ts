@@ -29,6 +29,7 @@ import { createDefaultDnsResolver, createSsrfSafeFetch, fetchJson } from '@dnsid
 
 const dnsResolver = createDefaultDnsResolver({ dnsServer: process.env.DNSID_DNS_SERVER });
 const result = await fetchJson('https://agent.example/.well-known/dnsid-status.json', {
+  resourceType: 'status',
   allowedHost: 'agent.example',
   dnsServer: process.env.DNSID_DNS_SERVER,
   caBundlePath: process.env.DNSID_CA_BUNDLE,
@@ -36,6 +37,25 @@ const result = await fetchJson('https://agent.example/.well-known/dnsid-status.j
 
 const safeFetch = createSsrfSafeFetch({ dnsServer: process.env.DNSID_DNS_SERVER });
 ```
+
+## Verification fetch errors
+
+`fetchJson()` and the browser JSON fetcher require HTTP 200. Unexpected statuses raise
+`HTTPError` with `httpStatus`; only 408, 429, and 500–599 are transient. Error bodies need
+not be JSON. Only `HTTPError` carries `httpStatus`. TLS, non-HTTPS URLs/redirects, and
+redirect-host violations raise non-transient `TLSError`. Unsafe destination addresses,
+URL credentials/fragments, and redirect-count exhaustion raise non-transient `FetchPolicyDenied`.
+DNS/connect failures, request timeouts, and interrupted reads raise transient
+`JWKSUnavailable`, or `StatusUnavailable` with `resourceType: 'status'`. Malformed JSON
+and response-size violations raise non-transient `RecordInvalid`, as do invalid
+JWKS/status documents during protocol verification. Underlying failures remain in `cause`.
+Invocation cancellation is separate from a request timeout.
+
+The verifier supplies the endpoint context on cold verification and refreshes. Injected
+fetchers must enforce the supplied size and URL/redirect constraints and report HTTP
+failures with `VerificationError`, `code: VerificationCode.HTTPError`, and `httpStatus`.
+See [security operations](https://github.com/dnsid-ai/dnsid-ts/blob/main/docs/security.md#http-fetch-redirects-timeouts-retries-and-response-caps)
+for browser limitations and injected-fetcher requirements.
 
 ## Single-send signed-response transport
 

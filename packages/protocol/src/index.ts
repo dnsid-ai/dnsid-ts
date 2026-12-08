@@ -78,7 +78,8 @@ export {
   VerificationCode,
   ArgumentError,
 } from './errors.ts';
-export type { LifecycleErrorCategory } from './errors.ts';
+export type { LifecycleErrorCategory, VerificationErrorInit } from './errors.ts';
+export { classifyVerificationFetchError } from './fetch-errors.ts';
 export {
   normalizeFQDN,
   isDomainName,

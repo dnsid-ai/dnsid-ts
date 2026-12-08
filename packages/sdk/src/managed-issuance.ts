@@ -15,17 +15,20 @@ import {
   signPreparedC2spTlogEvent,
 } from '@dnsid-ai/log-c2sp-tlog/writer';
 
-import { managementBinding, validateManagementBinding, submissionOptions, type ManagedRegistryTarget, type ManagedRegistryOptions, type ManagedRegistryBinding } from './managed-registry.ts';
+import { managementBinding, validateManagementBinding, validateManagedOperation, submissionOptions, type ManagedRegistryTarget, type ManagedRegistryOptions, type ManagedRegistryBinding } from './managed-registry.ts';
 
 export interface ManagedIssuanceRegistry extends ManagedRegistryTarget {
-  prepareIssuance(domain: string, idempotencyKey: string): Promise<PreparedRegistryEvent>;
-  submitPreparedEvent(domain: string, entryBytes: Uint8Array, idempotencyKey: string, options?: SubmissionOptions): Promise<SubmissionResult>;
+  prepareIssuance(domain: string, idempotencyKey?: string): Promise<PreparedRegistryEvent>;
+  submitPreparedEvent(domain: string, entryBytes: Uint8Array, idempotencyKey?: string, options?: SubmissionOptions): Promise<SubmissionResult>;
 }
 
 export interface ManagedIssuanceState extends ManagedRegistryBinding {
   readonly domain: string;
   readonly governanceId: string;
-  readonly idempotencyKey: string;
+  /** Stable local operation identity, required on both APIs and unchanged through recovery. */
+  readonly operationId: string;
+  /** Required transport metadata on v1; unused on v2. */
+  readonly idempotencyKey?: string;
   readonly entityKid: string;
   readonly entityThumbprint: string;
   readonly operationalKid: string;
@@ -67,7 +70,10 @@ export interface IssueManagedIdentityOptions extends ManagedIssuanceCoordination
   entityKey: DnsIdJWK;
   operationalKeyProvider: KeyProvider;
   registryClient: ManagedIssuanceRegistry;
-  idempotencyKey: string;
+  /** Stable local operation identity, persisted before preparation on both APIs. */
+  operationId: string;
+  /** Required on v1; optional and ignored on v2. Does not replace operationId. */
+  idempotencyKey?: string;
   /** Optional configured reference; a registry response must match it exactly. */
   logReference?: string;
 }
@@ -108,26 +114,24 @@ export class ManagedIssuanceActivationError extends VerificationError {
 export async function issueManagedIdentity(options: IssueManagedIdentityOptions): Promise<ManagedIssuanceState> {
   const domain = normalizeFQDN(options.domain, true);
   const governanceId = normalizeFQDN(options.governanceId);
-  if (!options.idempotencyKey
-    || options.idempotencyKey.trim() !== options.idempotencyKey
-    || options.idempotencyKey.length > 200) {
-    throw permanentLogError('managed ISSUANCE idempotencyKey must contain 1 to 200 characters without surrounding whitespace');
-  }
   const binding = managementBinding(options.registryClient, options, domain, options.logReference);
+  validateManagedOperation(options, options.registryClient.api);
   const existing = await options.loadIssuance();
-  if (existing) validateManagementBinding(existing, options.registryClient, options, existing.domain, existing.logReference);
-  const { entityKey, operationalKey } = await trustedKeys(options.entityKey, options.operationalKeyProvider);
   if (existing) {
+    validateManagementBinding(existing, options.registryClient, options, existing.domain, existing.logReference);
+    validateManagedOperation(existing, options.registryClient.api);
     assertSameOperation(existing, { ...options, domain, governanceId });
-    return resumeManagedIssuanceState(options, existing, entityKey, operationalKey);
   }
+  const { entityKey, operationalKey } = await trustedKeys(options.entityKey, options.operationalKeyProvider);
+  if (existing) return resumeManagedIssuanceState(options, existing, entityKey, operationalKey);
 
   const intent: ManagedIssuanceState = {
     ...binding,
     logReference: options.logReference ?? options.registration?.publicationConfig?.logRef,
     domain,
     governanceId,
-    idempotencyKey: options.idempotencyKey,
+    operationId: options.operationId,
+    idempotencyKey: options.registryClient.api === 'v1' ? options.idempotencyKey : undefined,
     entityKid: entityKey.kid,
     entityThumbprint: await jwkThumbprint(entityKey),
     operationalKid: operationalKey.kid,
@@ -147,6 +151,7 @@ export async function resumeManagedIssuance(options: ResumeManagedIssuanceOption
   const issuance = await options.loadIssuance();
   if (!issuance) throw permanentLogError('no durable managed ISSUANCE operation exists');
   validateManagementBinding(issuance, options.registryClient, options, issuance.domain, issuance.logReference);
+  validateManagedOperation(issuance, options.registryClient.api);
   const { entityKey, operationalKey } = await trustedKeys(options.entityKey, options.operationalKeyProvider);
   return resumeManagedIssuanceState(options, issuance, entityKey, operationalKey);
 }
@@ -158,6 +163,7 @@ async function resumeManagedIssuanceState(
   operationalKey: DnsIdJWK,
 ): Promise<ManagedIssuanceState> {
   const binding = validateManagementBinding(issuance, options.registryClient, options, issuance.domain, issuance.logReference);
+  validateManagedOperation(issuance, options.registryClient.api);
   await assertPersistedKeys(issuance, entityKey, operationalKey);
   if (issuance.registryUrl !== binding.registryUrl || issuance.registryApi !== binding.registryApi) {
     issuance = { ...issuance, ...binding };
@@ -186,7 +192,7 @@ async function prepareAndSubmit(
 ): Promise<ManagedIssuanceState> {
   let raw: PreparedRegistryEvent;
   try {
-    raw = await options.registryClient.prepareIssuance(intent.domain, intent.idempotencyKey);
+    raw = await options.registryClient.prepareIssuance(intent.domain, intent.registryApi === 'v2' ? undefined : intent.idempotencyKey);
   } catch (cause) {
     if (isTerminalFailure(cause)) {
       const terminal = {
@@ -241,7 +247,7 @@ async function submit(options: ResumeManagedIssuanceOptions, issuance: ManagedIs
     submission = await options.registryClient.submitPreparedEvent(
       issuance.domain,
       issuance.entryBytes.slice(),
-      issuance.idempotencyKey,
+      issuance.registryApi === 'v2' ? undefined : issuance.idempotencyKey,
       submissionOptions(issuance, options, entityKey),
     );
   } catch (cause) {
@@ -351,7 +357,8 @@ async function verifyPersistedCompletedIssuance(
 function assertSameOperation(state: ManagedIssuanceState, options: IssueManagedIdentityOptions): void {
   if (state.domain !== options.domain
     || state.governanceId !== options.governanceId
-    || state.idempotencyKey !== options.idempotencyKey) {
+    || state.operationId !== options.operationId
+    || (options.registryClient.api === 'v1' && state.idempotencyKey !== options.idempotencyKey)) {
     throw permanentLogError('a different durable managed ISSUANCE operation already exists');
   }
 }

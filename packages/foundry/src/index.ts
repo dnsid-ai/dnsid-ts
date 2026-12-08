@@ -356,6 +356,7 @@ export class FoundryIdentity {
       try {
         const publication = operation.publicationConfig as unknown as PublicationConfig;
         const initialProvider = boundedProvider(context);
+        const operationId = deriveIssuanceKey(await registrationId(operation));
         const state = await issueManagedIdentity({
           domain: this.domain, governanceId: operation.governanceId,
           entityKey: operation.entityPublicKey!, operationalKeyProvider: initialProvider,
@@ -378,7 +379,7 @@ export class FoundryIdentity {
               } catch (cause) { await recordRejection('submission', cause); throw cause; }
             },
           },
-          idempotencyKey: deriveIssuanceKey(await registrationId(operation)), logReference: publication.logRef,
+          operationId, idempotencyKey: operationId, logReference: publication.logRef,
           // Older nested issuance records keep the URL only on their enclosing operation.
           loadIssuance: async () => operation.issuance?.domain ? issuanceState({ registryUrl: operation.registryUrl, ...operation.issuance }) : undefined,
           createIssuance: async intent => { await persist(intent); return undefined; },

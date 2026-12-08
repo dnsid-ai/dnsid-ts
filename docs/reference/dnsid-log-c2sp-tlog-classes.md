@@ -79,9 +79,9 @@ Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:56](https://github.c
 readonly optional agentState?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L98)
+Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
 
-Agent state reported by the status document, when the failure is state-related.
+Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP status.
 
 ###### Inherited from
 
@@ -109,7 +109,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
 readonly code: VerificationCode;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L94)
+Defined in: [packages/protocol/src/errors.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L100)
 
 Classification of the failure.
 
@@ -132,6 +132,22 @@ Lifecycle conformance category for this failure; defaults to `INVALID_EVIDENCE`.
 ###### Inherited from
 
 [`C2spTlogVerificationError`](#c2sptlogverificationerror).[`errorCategory`](#errorcategory-5)
+
+<a id="httpstatus"></a>
+
+##### httpStatus?
+
+```ts
+readonly optional httpStatus?: number;
+```
+
+Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
+
+Unexpected response status for `HTTPError`; never implies an agent lifecycle state.
+
+###### Inherited from
+
+[`C2spTlogVerificationError`](#c2sptlogverificationerror).[`httpStatus`](#httpstatus-5)
 
 <a id="message"></a>
 
@@ -227,7 +243,7 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai
 readonly transient: boolean;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L96)
+Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
 
 True when retrying the verification may succeed.
 
@@ -263,7 +279,7 @@ Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:51](https://github.c
 readonly optional verifiedEntityKeyThumbprint?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
+Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
 
 Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only). Never echoes configured pins.
 
@@ -279,7 +295,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 readonly optional verifiedGovernanceId?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
+Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
 
 Observed verified governance ID (`CounterpartyNotAccepted` only). Never echoes configured policy.
 
@@ -471,9 +487,9 @@ Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:69](https://github.c
 readonly optional agentState?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L98)
+Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
 
-Agent state reported by the status document, when the failure is state-related.
+Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP status.
 
 ###### Inherited from
 
@@ -501,7 +517,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
 readonly code: VerificationCode;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L94)
+Defined in: [packages/protocol/src/errors.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L100)
 
 Classification of the failure.
 
@@ -524,6 +540,22 @@ Lifecycle conformance category for this failure; defaults to `INVALID_EVIDENCE`.
 ###### Inherited from
 
 [`C2spTlogVerificationError`](#c2sptlogverificationerror).[`errorCategory`](#errorcategory-5)
+
+<a id="httpstatus-1"></a>
+
+##### httpStatus?
+
+```ts
+readonly optional httpStatus?: number;
+```
+
+Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
+
+Unexpected response status for `HTTPError`; never implies an agent lifecycle state.
+
+###### Inherited from
+
+[`C2spTlogVerificationError`](#c2sptlogverificationerror).[`httpStatus`](#httpstatus-5)
 
 <a id="message-1"></a>
 
@@ -589,7 +621,7 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai
 readonly transient: boolean;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L96)
+Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
 
 True when retrying the verification may succeed.
 
@@ -605,7 +637,7 @@ True when retrying the verification may succeed.
 readonly optional verifiedEntityKeyThumbprint?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
+Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
 
 Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only). Never echoes configured pins.
 
@@ -621,7 +653,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 readonly optional verifiedGovernanceId?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
+Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
 
 Observed verified governance ID (`CounterpartyNotAccepted` only). Never echoes configured policy.
 
@@ -2031,9 +2063,9 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:11](https://github.com/dnsid-a
 readonly optional agentState?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L98)
+Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
 
-Agent state reported by the status document, when the failure is state-related.
+Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP status.
 
 ###### Inherited from
 
@@ -2061,7 +2093,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
 readonly code: VerificationCode;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L94)
+Defined in: [packages/protocol/src/errors.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L100)
 
 Classification of the failure.
 
@@ -2077,13 +2109,29 @@ Classification of the failure.
 readonly optional errorCategory?: LifecycleErrorCategory;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L100)
+Defined in: [packages/protocol/src/errors.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L108)
 
 Lifecycle conformance category, when the failure maps to a lifecycle state-machine rule.
 
 ###### Inherited from
 
 [`VerificationError`](https://docs.dnsid.ai/reference/ts/dnsid-classes/#verificationerror).[`errorCategory`](https://docs.dnsid.ai/reference/ts/dnsid-classes/#errorcategory-4)
+
+<a id="httpstatus-2"></a>
+
+##### httpStatus?
+
+```ts
+readonly optional httpStatus?: number;
+```
+
+Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
+
+Unexpected response status for `HTTPError`; never implies an agent lifecycle state.
+
+###### Inherited from
+
+[`VerificationError`](https://docs.dnsid.ai/reference/ts/dnsid-classes/#verificationerror).[`httpStatus`](https://docs.dnsid.ai/reference/ts/dnsid-classes/#httpstatus-4)
 
 <a id="message-2"></a>
 
@@ -2145,7 +2193,7 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai
 readonly transient: boolean;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L96)
+Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
 
 True when retrying the verification may succeed.
 
@@ -2161,7 +2209,7 @@ True when retrying the verification may succeed.
 readonly optional verifiedEntityKeyThumbprint?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
+Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
 
 Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only). Never echoes configured pins.
 
@@ -2177,7 +2225,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 readonly optional verifiedGovernanceId?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
+Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
 
 Observed verified governance ID (`CounterpartyNotAccepted` only). Never echoes configured policy.
 
@@ -2369,9 +2417,9 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:30](https://github.com/dnsid-a
 readonly optional agentState?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L98)
+Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
 
-Agent state reported by the status document, when the failure is state-related.
+Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP status.
 
 ###### Inherited from
 
@@ -2399,7 +2447,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
 readonly code: VerificationCode;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L94)
+Defined in: [packages/protocol/src/errors.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L100)
 
 Classification of the failure.
 
@@ -2415,13 +2463,29 @@ Classification of the failure.
 readonly optional errorCategory?: LifecycleErrorCategory;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L100)
+Defined in: [packages/protocol/src/errors.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L108)
 
 Lifecycle conformance category, when the failure maps to a lifecycle state-machine rule.
 
 ###### Inherited from
 
 [`C2spTlogError`](#c2sptlogerror).[`errorCategory`](#errorcategory-2)
+
+<a id="httpstatus-3"></a>
+
+##### httpStatus?
+
+```ts
+readonly optional httpStatus?: number;
+```
+
+Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
+
+Unexpected response status for `HTTPError`; never implies an agent lifecycle state.
+
+###### Inherited from
+
+[`C2spTlogError`](#c2sptlogerror).[`httpStatus`](#httpstatus-2)
 
 <a id="message-3"></a>
 
@@ -2487,7 +2551,7 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai
 readonly transient: boolean;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L96)
+Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
 
 True when retrying the verification may succeed.
 
@@ -2503,7 +2567,7 @@ True when retrying the verification may succeed.
 readonly optional verifiedEntityKeyThumbprint?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
+Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
 
 Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only). Never echoes configured pins.
 
@@ -2519,7 +2583,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 readonly optional verifiedGovernanceId?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
+Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
 
 Observed verified governance ID (`CounterpartyNotAccepted` only). Never echoes configured policy.
 
@@ -3120,9 +3184,9 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:50](https://github.com/dnsid-a
 readonly optional agentState?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L98)
+Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
 
-Agent state reported by the status document, when the failure is state-related.
+Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP status.
 
 ###### Inherited from
 
@@ -3150,7 +3214,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
 readonly code: VerificationCode;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L94)
+Defined in: [packages/protocol/src/errors.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L100)
 
 Classification of the failure.
 
@@ -3173,6 +3237,22 @@ Lifecycle conformance category for this failure; defaults to `INVALID_EVIDENCE`.
 ###### Inherited from
 
 [`C2spTlogVerificationError`](#c2sptlogverificationerror).[`errorCategory`](#errorcategory-5)
+
+<a id="httpstatus-4"></a>
+
+##### httpStatus?
+
+```ts
+readonly optional httpStatus?: number;
+```
+
+Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
+
+Unexpected response status for `HTTPError`; never implies an agent lifecycle state.
+
+###### Inherited from
+
+[`C2spTlogVerificationError`](#c2sptlogverificationerror).[`httpStatus`](#httpstatus-5)
 
 <a id="message-4"></a>
 
@@ -3238,7 +3318,7 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai
 readonly transient: boolean;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L96)
+Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
 
 True when retrying the verification may succeed.
 
@@ -3254,7 +3334,7 @@ True when retrying the verification may succeed.
 readonly optional verifiedEntityKeyThumbprint?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
+Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
 
 Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only). Never echoes configured pins.
 
@@ -3270,7 +3350,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 readonly optional verifiedGovernanceId?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
+Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
 
 Observed verified governance ID (`CounterpartyNotAccepted` only). Never echoes configured policy.
 
@@ -3477,9 +3557,9 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:41](https://github.com/dnsid-a
 readonly optional agentState?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L98)
+Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
 
-Agent state reported by the status document, when the failure is state-related.
+Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP status.
 
 ###### Inherited from
 
@@ -3507,7 +3587,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
 readonly code: VerificationCode;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L94)
+Defined in: [packages/protocol/src/errors.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L100)
 
 Classification of the failure.
 
@@ -3530,6 +3610,22 @@ Lifecycle conformance category for this failure; defaults to `INVALID_EVIDENCE`.
 ###### Overrides
 
 [`C2spTlogError`](#c2sptlogerror).[`errorCategory`](#errorcategory-2)
+
+<a id="httpstatus-5"></a>
+
+##### httpStatus?
+
+```ts
+readonly optional httpStatus?: number;
+```
+
+Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
+
+Unexpected response status for `HTTPError`; never implies an agent lifecycle state.
+
+###### Inherited from
+
+[`C2spTlogError`](#c2sptlogerror).[`httpStatus`](#httpstatus-2)
 
 <a id="message-5"></a>
 
@@ -3595,7 +3691,7 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai
 readonly transient: boolean;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L96)
+Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
 
 True when retrying the verification may succeed.
 
@@ -3611,7 +3707,7 @@ True when retrying the verification may succeed.
 readonly optional verifiedEntityKeyThumbprint?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
+Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
 
 Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only). Never echoes configured pins.
 
@@ -3627,7 +3723,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 readonly optional verifiedGovernanceId?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
+Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
 
 Observed verified governance ID (`CounterpartyNotAccepted` only). Never echoes configured policy.
 
@@ -3932,9 +4028,9 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:41](https://github.com/dnsid-a
 readonly optional agentState?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L98)
+Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
 
-Agent state reported by the status document, when the failure is state-related.
+Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP status.
 
 ###### Inherited from
 
@@ -3962,7 +4058,7 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
 readonly code: VerificationCode;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L94)
+Defined in: [packages/protocol/src/errors.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L100)
 
 Classification of the failure.
 
@@ -3985,6 +4081,22 @@ Lifecycle conformance category for this failure; defaults to `INVALID_EVIDENCE`.
 ###### Inherited from
 
 [`C2spTlogVerificationError`](#c2sptlogverificationerror).[`errorCategory`](#errorcategory-5)
+
+<a id="httpstatus-6"></a>
+
+##### httpStatus?
+
+```ts
+readonly optional httpStatus?: number;
+```
+
+Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
+
+Unexpected response status for `HTTPError`; never implies an agent lifecycle state.
+
+###### Inherited from
+
+[`C2spTlogVerificationError`](#c2sptlogverificationerror).[`httpStatus`](#httpstatus-5)
 
 <a id="message-6"></a>
 
@@ -4050,7 +4162,7 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai
 readonly transient: boolean;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L96)
+Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
 
 True when retrying the verification may succeed.
 
@@ -4066,7 +4178,7 @@ True when retrying the verification may succeed.
 readonly optional verifiedEntityKeyThumbprint?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
+Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
 
 Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only). Never echoes configured pins.
 
@@ -4082,7 +4194,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 readonly optional verifiedGovernanceId?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
+Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
 
 Observed verified governance ID (`CounterpartyNotAccepted` only). Never echoes configured policy.
 

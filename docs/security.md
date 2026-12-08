@@ -104,8 +104,13 @@ Node `fetchJson()` behavior:
 - Redirects are followed up to 5 hops, but every redirect must stay HTTPS and satisfy the same host policy.
 - Default timeout is 10 seconds per request; pass `timeoutMs` in transport options where you call `fetchJson` directly.
 - Default body cap is 1 MiB. Protocol verification uses tighter caps: 256 KiB for JWKS and 16 KiB for status.
-- Only HTTP 200 is accepted. HTTP 5xx responses and network-shaped transport failures are marked transient; TLS certificate failures and policy failures are not.
-- JSON parse failures are reported as record-invalid verification failures.
+- Only HTTP 200 is accepted. Unexpected responses raise `HTTPError` with `httpStatus`, without parsing the error body. Only HTTP 408, 429, and 500–599 are transient; other statuses, including non-200 2xx, 404, and 410, are not.
+- DNS/connect failures, per-request timeouts, and interrupted reads raise transient `JWKSUnavailable` for either JWKS endpoint or `StatusUnavailable` for status. Direct `fetchJson()` calls default to JWKS context; pass `resourceType: 'status'` for status documents. Invocation cancellation and deadlines remain separate.
+- TLS certificate, non-HTTPS URL/redirect, and redirect-host failures raise non-transient `TLSError`.
+- Destination-address policy rejection, URL credentials/fragments, and redirect-count exhaustion raise non-transient `FetchPolicyDenied`. These failures need changed input or configuration, not automatic retry. `httpStatus` is present only on `HTTPError`.
+- Malformed JSON, invalid JWKS/status documents, and decoded response-size violations raise non-transient `RecordInvalid`. Fetch, parse, and validation errors retain their underlying causes.
+
+These mappings apply to cold verification, `refreshDomain()`, cached status refreshes, and injected `JsonFetcher` implementations. Injected fetchers must enforce the supplied response cap and URL/redirect constraints. They must report HTTP failures with `VerificationError`, `code: VerificationCode.HTTPError`, and `httpStatus`; report TLS/HTTPS/redirect-host failures as non-transient `TLSError`, other fetch-policy rejections as `FetchPolicyDenied`, and size violations as `RecordInvalid`. The verifier classifies untyped transport errors by endpoint and recognizes TLS error codes, including nested causes. `classifyVerificationFetchError()` is available to custom transports. Browser APIs can hide TLS, DNS, CORS, and redirect-count failures behind the same `TypeError`; when the platform supplies no distinguishing evidence, the browser fetcher reports an unavailable endpoint.
 
 The core retry helper `retryTransientVerification()` defaults to 3 total attempts, 100 ms initial delay, multiplier 2, 2 second max delay, and full jitter. It retries only `VerificationError` instances marked `transient` unless you provide a custom `shouldRetry` callback. Integrity, policy, malformed-record, signature, and revocation failures are not retried by default.
 
@@ -164,17 +169,19 @@ Common error mapping:
 | DNS timeout, network failure, or ordinary SERVFAIL | Transient `VerificationError` with `DNSResolution` |
 | No `_dnsid` record (NXDOMAIN or NOERROR/NODATA), after DNSSEC policy passes | Non-transient `VerificationError` with `RecordNotFound`; later verification can succeed after publication |
 | DNSSEC failed/unknown under strict policy | `VerificationError` with `DNSSECFailed` |
-| Malformed TXT record, JWKS, status, or invalid JSON | `ParseError`, `ValidationError`, or `VerificationError` with `RecordInvalid` depending on layer |
-| TLS failure, expired certificate, hostname mismatch, timeout, unsafe address, disallowed redirect, oversized response | `VerificationError` with `TLSError` |
-| Non-200 response from the protocol JSON transport | `VerificationError` with `HTTPError`; HTTP server errors are transient |
+| Malformed TXT record, JWKS/status, invalid JSON, or decoded size violation during verification | Non-transient `VerificationError` with `RecordInvalid` |
+| TLS failure, expired certificate, hostname mismatch, non-HTTPS URL, or redirect-host violation | Non-transient `VerificationError` with `TLSError` |
+| Unsafe destination address, URL credentials/fragments, or redirect-count exhaustion | Non-transient `VerificationError` with `FetchPolicyDenied` |
+| JWKS DNS/connect/timeout failure or interrupted read | Transient `VerificationError` with `JWKSUnavailable` |
+| Unexpected response from a JWKS/status endpoint | `VerificationError` with `HTTPError` and `httpStatus`; only 408, 429, and 500–599 are transient |
 | Invalid record/JWT/JWS/HTTP signature | `VerificationError` with `SignatureInvalid` or `RecordInvalid` |
 | Expired JWT or JWT lifetime/claim violation | `VerificationError` with `RecordInvalid` |
-| Status unavailable or unusable | `VerificationError` with `StatusUnavailable` |
+| Status DNS/connect/timeout failure or interrupted read | Transient `VerificationError` with `StatusUnavailable` |
 | Revoked, retired, suspended, or otherwise non-active identity status | `VerificationError` with `StatusNotActive` and `agentState` |
 | Operational key older than `ka` | `VerificationError` with `KeyAgeExceeded` |
 | Lifecycle log read, continuity, or revocation-check failure | `VerificationError` with `LogError` |
 
-After authenticating the identity record signature, verification fetches operational keys and status concurrently. An operational-key HTTP failure does not cancel the status fetch: a non-active status takes precedence over that HTTP error. An HTTP 410 response alone is not proof of revocation. Other identity failures retain precedence, and caller cancellation stops both branches.
+After authenticating the identity record signature, verification fetches operational keys and status concurrently. Runtime JWKS HTTP errors and all transient identity errors, including JWKS outages and transient log failures, let status complete within the invocation budget. Validated non-ACTIVE status takes precedence over those failures. Observed permanent identity errors, including TLS, fetch-policy, key validation, key-age, and log-integrity failures, retain precedence. An unavailable, malformed, or ACTIVE status does not replace an identity failure. An HTTP 410 response alone is not proof of revocation. Any validated inactive status evicts cached ACTIVE evidence and prevents older workers from restoring it, even when another error is returned. Caller cancellation and deadlines take precedence over both branches. A returned transient verification failure is protocol INDETERMINATE, never verified-ACTIVE.
 
 ### Proxy and TLS behavior
 

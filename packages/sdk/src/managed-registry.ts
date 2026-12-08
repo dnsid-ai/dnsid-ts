@@ -1,4 +1,4 @@
-import { ArgumentError, type DnsIdJWK } from '@dnsid-ai/protocol';
+import { ArgumentError, VerificationCode, VerificationError, type DnsIdJWK } from '@dnsid-ai/protocol';
 import { assertRegistryBinding, validateRegistryApi, type AgentRegistration, type RegistryApi, type SubmissionOptions } from '@dnsid-ai/registry';
 import type { C2spTlogReader } from '@dnsid-ai/log-c2sp-tlog';
 
@@ -21,6 +21,17 @@ export interface ManagedRegistryBinding {
   /** Missing on pre-v2 records; read as v1. New operations always store it. */
   readonly registryApi?: RegistryApi;
   readonly registrationId?: string;
+}
+
+export function validateManagedOperation(operation: { operationId: string; idempotencyKey?: string }, api: RegistryApi): void {
+  if (typeof operation.operationId !== 'string' || !operation.operationId.trim()) {
+    throw new VerificationError('managed operation requires a stable operationId', { code: VerificationCode.LogError });
+  }
+  const key = operation.idempotencyKey;
+  if (api === 'v1' && (typeof key !== 'string' || !key || key.trim() !== key
+    || /[\u0000-\u001f\u007f]/.test(key) || new TextEncoder().encode(key).byteLength > 200)) {
+    throw new VerificationError('managed v1 idempotencyKey must contain 1 to 200 UTF-8 bytes without surrounding whitespace or control characters', { code: VerificationCode.LogError });
+  }
 }
 
 export function managementBinding(client: ManagedRegistryTarget, options: ManagedRegistryOptions, domain: string, logReference?: string): ManagedRegistryBinding {

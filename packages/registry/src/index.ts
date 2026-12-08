@@ -1007,11 +1007,11 @@ function isConnectionRefused(error: unknown): boolean {
 }
 
 function validateIdempotencyKey(value: string | undefined): asserts value is string {
-  if (typeof value !== 'string' || !value) throw new Error('idempotencyKey is required');
-  if (value.trim() !== value) throw new Error('idempotencyKey must not contain surrounding whitespace');
-  if (/[\u0000-\u001f\u007f]/.test(value)) throw new Error('idempotencyKey must not contain control characters');
+  if (typeof value !== 'string' || !value) throw new ArgumentError('idempotencyKey is required');
+  if (value.trim() !== value) throw new ArgumentError('idempotencyKey must not contain surrounding whitespace');
+  if (/[\u0000-\u001f\u007f]/.test(value)) throw new ArgumentError('idempotencyKey must not contain control characters');
   if (new TextEncoder().encode(value).byteLength > 200) {
-    throw new Error('idempotencyKey must not exceed 200 UTF-8 bytes');
+    throw new ArgumentError('idempotencyKey must not exceed 200 UTF-8 bytes');
   }
 }
 

@@ -29,9 +29,10 @@ async function main() {
     await demo.saveOldMessage(oldMessage);
     console.log('old key signs and verifies');
 
+    const operationId = randomUUID();
     rotation = await rotateManagedOperationalKey({
       domain, logReference, keyProvider, registryClient,
-      idempotencyKey: randomUUID(),
+      operationId, idempotencyKey: operationId,
       previousProviderReference: keyPath, newProviderReference: keyPath,
       ...coordination,
     });

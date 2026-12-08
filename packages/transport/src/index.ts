@@ -25,7 +25,7 @@ import { Agent, fetch as undiciFetch } from 'undici';
 import type { Dispatcher } from 'undici';
 
 import type { DNSResolver, TLSCertificate, TransportConfig, TXTRecord } from '@dnsid-ai/protocol';
-import { ArgumentError, DNSSECState, VerificationCode, VerificationError, normalizeFQDN, normalizePrivateAddressHost } from '@dnsid-ai/protocol';
+import { ArgumentError, DNSSECState, VerificationCode, VerificationError, classifyVerificationFetchError, normalizeFQDN, normalizePrivateAddressHost } from '@dnsid-ai/protocol';
 import { resolveTxtWithTtl } from './txt-wire.ts';
 
 /** Minimal WHATWG-fetch-compatible function signature returned by the fetch factories. */
@@ -41,6 +41,8 @@ export interface FetchResult {
 
 /** Options controlling {@link fetchJson}. */
 export interface HTTPSFetchOptions {
+  /** Endpoint context for transport failures. Defaults to `jwks`; use `status` for status documents. */
+  resourceType?: 'jwks' | 'status';
   /** Bypass local caches and revalidate upstream evidence. */
   revalidate?: boolean;
   /** Shared verification deadline/cancellation, including redirects. */
@@ -204,7 +206,7 @@ export function createResponseSignatureTransport(config: TransportConfig = {}): 
  * Every hostname is resolved (via the configured DNS server, or the system
  * resolver otherwise) and each resulting address is checked with
  * {@link isUnsafeIp} before connecting; requests resolving to an unsafe
- * address fail with a VerificationError (TLSError, surfaced through the
+ * address fail with a VerificationError (FetchPolicyDenied, surfaced through the
  * fetch rejection). Redirects are returned to the caller instead of followed
  * automatically so each destination can be explicitly policy-checked.
  *
@@ -222,7 +224,7 @@ export function createSsrfSafeFetch(config: TransportConfig = {}, options: SsrfS
     const url = new URL(input instanceof Request ? input.url : input);
     if (isUnsafeIp(url.hostname)) {
       throw new VerificationError(`unsafe target IP address: ${url.hostname}`, {
-        code: VerificationCode.TLSError,
+        code: VerificationCode.FetchPolicyDenied,
       });
     }
     if (options.decompress === false) {
@@ -349,15 +351,19 @@ export function createDnsResolverFromServer(server: string): DNSResolver {
  * @param url - Absolute HTTPS URL to fetch.
  * @param opts - Transport constraints; see {@link HTTPSFetchOptions}.
  * @returns The parsed JSON body and captured TLS certificate.
- * @throws VerificationError with `VerificationCode.TLSError` for policy or
- *   transport failures (non-HTTPS URL, disallowed or unsafe host, redirect
- *   violations, oversized body, timeout, TLS/connection errors); with
- *   `VerificationCode.HTTPError` for non-200 status; with
- *   `VerificationCode.RecordInvalid` when the body is not valid JSON.
- *   Network-shaped failures and HTTP server errors are marked `transient`.
+ * @throws VerificationError with non-transient `TLSError` for TLS/HTTPS/redirect-host failures;
+ *   non-transient `FetchPolicyDenied` for destination-address, credentials, fragment, or redirect-count denials;
+ *   transient `JWKSUnavailable` (or `StatusUnavailable` with `resourceType: 'status'`) for
+ *   DNS/connect/timeouts or interrupted reads; `HTTPError` with `httpStatus` for unexpected
+ *   responses (only 408, 429, and 500–599 are transient); non-transient `RecordInvalid` for
+ *   malformed JSON or a response-size violation. Underlying failures are retained as causes.
+ *   Invocation cancellation is passed through separately from per-request timeouts.
  */
 export function fetchJson(url: string, opts?: HTTPSFetchOptions): Promise<FetchResult> {
-  return fetchWithRedirects(url, opts ?? {}, 0);
+  return fetchWithRedirects(url, opts ?? {}, 0).catch(cause => {
+    if (opts?.signal?.aborted || cause instanceof ArgumentError) throw cause;
+    throw classifyVerificationFetchError(cause, opts?.resourceType);
+  });
 }
 
 /**
@@ -433,7 +439,7 @@ export function createLookup(dnsServer: string): NonNullable<https.RequestOption
 
 /**
  * Like {@link createLookup} but rejects any resolved address that
- * {@link isUnsafeIp} flags, surfacing a VerificationError (TLSError) through
+ * {@link isUnsafeIp} flags, surfacing a VerificationError (FetchPolicyDenied) through
  * the lookup callback. Falls back to the system resolver when no DNS server
  * is configured.
  */
@@ -465,7 +471,7 @@ function createSsrfSafeLookup(
       const unsafe = addresses.find(({ address }) => isUnsafeIp(address));
       if (unsafe && !(privateAddressHostMatches(hostname, privateAddressHosts) && addresses.every(({ address }) => isPrivateOrLoopbackIp(address)))) {
         throw new VerificationError(`unsafe resolved IP address for ${hostname}: ${unsafe.address}`, {
-          code: VerificationCode.TLSError,
+          code: VerificationCode.FetchPolicyDenied,
         });
       }
       if (all) cb(null, addresses);
@@ -765,7 +771,7 @@ const protocolAgent = new https.Agent({ keepAlive: true, maxCachedSessions: 0 })
 
 function fetchWithRedirects(url: string, opts: HTTPSFetchOptions, depth: number): Promise<FetchResult> {
   if (depth > 5) {
-    return Promise.reject(new VerificationError('too many redirects', { code: VerificationCode.TLSError }));
+    return Promise.reject(new VerificationError('too many redirects', { code: VerificationCode.FetchPolicyDenied }));
   }
 
   let urlObj: URL;
@@ -778,6 +784,9 @@ function fetchWithRedirects(url: string, opts: HTTPSFetchOptions, depth: number)
   if (urlObj.protocol !== 'https:') {
     return Promise.reject(new VerificationError('only HTTPS URLs are permitted', { code: VerificationCode.TLSError }));
   }
+  if (urlObj.username || urlObj.password || url.includes('#')) {
+    return Promise.reject(new VerificationError('URL credentials and fragments are not permitted', { code: VerificationCode.FetchPolicyDenied }));
+  }
   if (opts.allowedHost && !hostAllowed(urlObj.hostname, opts.allowedHost, opts.domainBoundary)) {
     return Promise.reject(new VerificationError(
       `URL host not permitted: expected ${opts.allowedHost}, got ${urlObj.hostname}`,
@@ -786,7 +795,7 @@ function fetchWithRedirects(url: string, opts: HTTPSFetchOptions, depth: number)
   }
   if (isUnsafeIp(urlObj.hostname)) {
     return Promise.reject(new VerificationError(`unsafe HTTPS target IP address: ${urlObj.hostname}`, {
-      code: VerificationCode.TLSError,
+      code: VerificationCode.FetchPolicyDenied,
     }));
   }
 
@@ -804,12 +813,8 @@ function fetchWithRedirects(url: string, opts: HTTPSFetchOptions, depth: number)
     if (opts.caBundlePath) requestOptions.ca = [...tls.rootCertificates, fs.readFileSync(opts.caBundlePath, 'utf8')];
 
     const req = https.get(url, requestOptions, (res) => {
-      if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400) {
+      if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         const location = res.headers.location;
-        if (!location) {
-          res.resume();
-          return reject(new VerificationError('redirect with no Location header', { code: VerificationCode.TLSError }));
-        }
         let redirectUrl: URL;
         try {
           redirectUrl = new URL(location, url);
@@ -836,7 +841,7 @@ function fetchWithRedirects(url: string, opts: HTTPSFetchOptions, depth: number)
         res.resume();
         return reject(new VerificationError(
           `unexpected HTTP status ${res.statusCode}`,
-          { code: VerificationCode.HTTPError, transient: (res.statusCode ?? 0) >= 500 },
+          { code: VerificationCode.HTTPError, httpStatus: res.statusCode },
         ));
       }
 
@@ -856,7 +861,7 @@ function fetchWithRedirects(url: string, opts: HTTPSFetchOptions, depth: number)
         res.resume();
         return reject(new VerificationError(
           `response body exceeds ${maxBodyBytes} byte limit`,
-          { code: VerificationCode.TLSError },
+          { code: VerificationCode.RecordInvalid, cause: new RangeError('Content-Length exceeds response limit') },
         ));
       }
 
@@ -872,7 +877,7 @@ function fetchWithRedirects(url: string, opts: HTTPSFetchOptions, depth: number)
           req.destroy();
           return reject(new VerificationError(
             `response body exceeds ${maxBodyBytes} byte limit`,
-            { code: VerificationCode.TLSError },
+            { code: VerificationCode.RecordInvalid, cause: new RangeError('decoded response exceeds limit') },
           ));
         }
         body += chunk;
@@ -880,27 +885,19 @@ function fetchWithRedirects(url: string, opts: HTTPSFetchOptions, depth: number)
       res.on('end', () => {
         try {
           resolve({ data: JSON.parse(body), tlsCert });
-        } catch {
-          reject(new VerificationError('response body is not valid JSON', { code: VerificationCode.RecordInvalid }));
+        } catch (cause) {
+          reject(new VerificationError('response body is not valid JSON', { code: VerificationCode.RecordInvalid, cause }));
         }
       });
-      res.on('error', (err: Error) => {
-        reject(new VerificationError(`response stream error: ${err.message}`, {
-          code: VerificationCode.TLSError,
-          transient: true,
-        }));
-      });
+      res.on('error', reject);
     });
 
     const timeoutMs = opts.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
     req.setTimeout(timeoutMs, () => {
       req.destroy();
-      reject(new VerificationError(`request timed out after ${timeoutMs}ms`, {
-        code: VerificationCode.TLSError,
-        transient: true,
-      }));
+      reject(Object.assign(new Error(`request timed out after ${timeoutMs}ms`), { code: 'ETIMEDOUT' }));
     });
 
-    req.on('error', (err: Error) => reject(httpsTransportError(err)));
+    req.on('error', reject);
   });
 }

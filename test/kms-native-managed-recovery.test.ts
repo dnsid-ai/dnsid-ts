@@ -215,7 +215,7 @@ for (const vendor of ['AWS', 'GCP'] as const) {
           },
         };
         const pending = await rotateManagedOperationalKey({ domain: DOMAIN, logReference: LR, keyProvider: provider,
-          registryClient: registry, idempotencyKey: 'native-recovery', ...coordination });
+          registryClient: registry, operationId: 'native-operation', idempotencyKey: 'native-recovery', ...coordination });
         assert.equal(pending.activated, false); assert(paused); assert.equal(submissions, 1);
         assert.deepEqual(await provider.signingKey(), old); assert.equal(JSON.stringify(config), configBefore);
         accepted = true;

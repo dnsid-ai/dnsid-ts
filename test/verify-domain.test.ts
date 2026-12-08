@@ -716,7 +716,7 @@ describe('IdentityManager.verifyDomain()', () => {
     const manager = new IdentityManager({ verification: { statusCheckInterval: 60 } }, { ...fixture, fetchJson });
     const cached = await manager.verifyDomain('agent.example.com');
     fetchJson.mockRejectedValue(new Error('offline'));
-    await expect(manager.refreshDomain('agent.example.com')).rejects.toMatchObject({ code: VerificationCode.TLSError, transient: true });
+    await expect(manager.refreshDomain('agent.example.com')).rejects.toMatchObject({ code: VerificationCode.JWKSUnavailable, transient: true });
     await expect(manager.verifyDomain('agent.example.com')).resolves.toBe(cached);
   });
 

@@ -1,5 +1,6 @@
 import { readBounded } from './doh-resolver.ts';
 import { ArgumentError, VerificationCode, VerificationError } from './errors.ts';
+import { classifyVerificationFetchError } from './fetch-errors.ts';
 import type { JsonFetcher } from './identity-manager.ts';
 import { normalizeFQDN } from './utils.ts';
 
@@ -11,7 +12,9 @@ const REQUEST_TIMEOUT_MS = 10_000;
  *
  * Mirrors the Node transport's policy: HTTPS only, `allowedHost` (with `domainBoundary`) enforced on
  * the final URL after any redirects, HTTP 200 required, bounded body, 10-second deadline, and the
- * same error codes. It omits credentials and bypasses the HTTP cache. Browsers do not expose the
+ * same error codes, including endpoint-specific unavailable errors via `resourceType` (default `jwks`).
+ * Unexpected statuses carry `httpStatus`; only 408, 429, and 500–599 are transient.
+ * It omits credentials and bypasses the HTTP cache. Browsers do not expose the
  * peer certificate, so results carry `tlsCert: null`: create the verifier with
  * `browserManagedTls: true`. Responses must allow CORS reads.
  *
@@ -30,8 +33,11 @@ export function createBrowserJsonFetcher(options: { serverRuntime?: 'no-private-
       && (!opts?.allowedHost || hostAllowed(url.hostname, opts.allowedHost, opts.domainBoundary));
     let url: URL;
     try { url = new URL(rawUrl); } catch { throw new VerificationError(`invalid URL: ${rawUrl}`, { code: VerificationCode.TLSError }); }
-    if (url.username || url.password || !allowed(url)) {
+    if (!allowed(url)) {
       throw new VerificationError(`URL not permitted: ${rawUrl}`, { code: VerificationCode.TLSError });
+    }
+    if (url.username || url.password || rawUrl.includes('#')) {
+      throw new VerificationError('URL credentials and fragments are not permitted', { code: VerificationCode.FetchPolicyDenied });
     }
     const signal = AbortSignal.any([...(opts?.signal ? [opts.signal] : []), AbortSignal.timeout(REQUEST_TIMEOUT_MS)]);
     let response: Response;
@@ -39,17 +45,22 @@ export function createBrowserJsonFetcher(options: { serverRuntime?: 'no-private-
       response = await fetch(url, { signal, credentials: 'omit', cache: 'no-store' });
     } catch (cause) {
       if (opts?.signal?.aborted) throw cause;
-      throw new VerificationError(`HTTPS request failed: ${rawUrl}`, { code: VerificationCode.TLSError, transient: true, cause });
+      throw classifyVerificationFetchError(cause, opts?.resourceType);
     }
     // Browsers hide intermediate redirect hops; the data's origin is the final URL.
-    if (!allowed(new URL(response.url || url))) {
-      await response.body?.cancel();
+    const finalUrl = new URL(response.url || url);
+    if (!allowed(finalUrl)) {
+      void response.body?.cancel().catch(() => {});
       throw new VerificationError(`redirect left the permitted host: ${response.url}`, { code: VerificationCode.TLSError });
     }
+    if (finalUrl.username || finalUrl.password || (response.url || rawUrl).includes('#')) {
+      void response.body?.cancel().catch(() => {});
+      throw new VerificationError('redirect URL credentials and fragments are not permitted', { code: VerificationCode.FetchPolicyDenied });
+    }
     if (response.status !== 200) {
-      await response.body?.cancel();
+      void response.body?.cancel().catch(() => {});
       throw new VerificationError(`unexpected HTTP status ${response.status}`, {
-        code: VerificationCode.HTTPError, transient: response.status >= 500,
+        code: VerificationCode.HTTPError, httpStatus: response.status,
       });
     }
     const maximum = opts?.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
@@ -57,15 +68,16 @@ export function createBrowserJsonFetcher(options: { serverRuntime?: 'no-private-
     try {
       bytes = await readBounded(response, maximum);
     } catch (cause) {
-      const tooLarge = (cause as Error)?.message === `response exceeds ${maximum} bytes`;
-      throw new VerificationError(tooLarge ? `response body exceeds ${maximum} byte limit` : `response stream error: ${(cause as Error)?.message}`, {
-        code: VerificationCode.TLSError, transient: !tooLarge, cause,
-      });
+      if (opts?.signal?.aborted) throw cause;
+      if ((cause as Error)?.message === `response exceeds ${maximum} bytes`) {
+        throw new VerificationError(`response body exceeds ${maximum} byte limit`, { code: VerificationCode.RecordInvalid, cause });
+      }
+      throw classifyVerificationFetchError(cause, opts?.resourceType);
     }
     try {
       return { data: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), tlsCert: null };
-    } catch {
-      throw new VerificationError('response body is not valid JSON', { code: VerificationCode.RecordInvalid });
+    } catch (cause) {
+      throw new VerificationError('response body is not valid JSON', { code: VerificationCode.RecordInvalid, cause });
     }
   };
 }

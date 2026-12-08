@@ -13,7 +13,7 @@ Part of [Protocol core](https://docs.dnsid.ai/reference/ts/dnsid-protocol/) (`@d
 
 ### ArgumentError
 
-Defined in: [packages/protocol/src/errors.ts:119](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L119)
+Defined in: [packages/protocol/src/errors.ts:130](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L130)
 
 Thrown when a caller passes an invalid or unusable argument to a DNSid API.
 
@@ -31,7 +31,7 @@ Thrown when a caller passes an invalid or unusable argument to a DNSid API.
 new ArgumentError(message): ArgumentError;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:120](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L120)
+Defined in: [packages/protocol/src/errors.ts:131](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L131)
 
 ###### Parameters
 
@@ -890,7 +890,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:327](https://github.com/dn
 
 ### IdentityManager
 
-Defined in: [packages/protocol/src/identity-manager.ts:324](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L324)
+Defined in: [packages/protocol/src/identity-manager.ts:336](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L336)
 
 Core DNSid protocol facade.
 
@@ -912,7 +912,7 @@ concrete key storage live in sibling packages.
 new IdentityManager(config?, deps?): IdentityManager;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:346](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L346)
+Defined in: [packages/protocol/src/identity-manager.ts:358](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L358)
 
 ###### Parameters
 
@@ -944,7 +944,7 @@ Injected runtime objects. The protocol core has no default DNS/HTTPS
 readonly config: DnsidConfig & object;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:326](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L326)
+Defined in: [packages/protocol/src/identity-manager.ts:338](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L338)
 
 Validated immutable snapshot. `identity` is absent for verification-only managers.
 
@@ -972,7 +972,7 @@ verification: VerificationConfig;
 canonicalizeLogEvent(event): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:409](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L409)
+Defined in: [packages/protocol/src/identity-manager.ts:421](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L421)
 
 ###### Parameters
 
@@ -992,7 +992,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:409](https://github.com/d
 createTxtRecord(): Promise<string>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:554](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L554)
+Defined in: [packages/protocol/src/identity-manager.ts:566](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L566)
 
 Builds and signs the `_dnsid` TXT record for DNS publication.
 
@@ -1008,7 +1008,7 @@ Builds and signs the `_dnsid` TXT record for DNS publication.
 evictDomain(domain): void;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1102)
+Defined in: [packages/protocol/src/identity-manager.ts:1080](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1080)
 
 Removes a domain from the IdentityManager cache.
 
@@ -1030,7 +1030,7 @@ Removes a domain from the IdentityManager cache.
 getEntityKeySet(): Promise<JWKS>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:516](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L516)
+Defined in: [packages/protocol/src/identity-manager.ts:528](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L528)
 
 Returns the accountable-entity public key set for ek JWKS publication.
 
@@ -1046,7 +1046,7 @@ Returns the accountable-entity public key set for ek JWKS publication.
 getKeyProvider(): KeyProvider;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:387](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L387)
+Defined in: [packages/protocol/src/identity-manager.ts:399](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L399)
 
 ###### Returns
 
@@ -1060,7 +1060,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:387](https://github.com/d
 getKeySet(): Promise<JWKS>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:509](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L509)
+Defined in: [packages/protocol/src/identity-manager.ts:521](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L521)
 
 Returns the local identity's operational public key set for ku JWKS publication.
 
@@ -1076,7 +1076,7 @@ Returns the local identity's operational public key set for ku JWKS publication.
 loadDomainLog(vd): Promise<DomainLog>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1088](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1088)
+Defined in: [packages/protocol/src/identity-manager.ts:1066](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1066)
 
 Loads the full verified event history for a domain from its bound lifecycle log.
 
@@ -1102,7 +1102,7 @@ refreshDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:610](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L610)
+Defined in: [packages/protocol/src/identity-manager.ts:622](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L622)
 
 Fully verifies new identity evidence without cached-result fallback.
 
@@ -1136,7 +1136,7 @@ Fully verifies new identity evidence without cached-result fallback.
 requiredLogSignatures(event): LogSignerRole[];
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:414](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L414)
+Defined in: [packages/protocol/src/identity-manager.ts:426](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L426)
 
 ###### Parameters
 
@@ -1156,7 +1156,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:414](https://github.com/d
 rotateOperationalKey(options): Promise<OperationalKeyRotationResult>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:524](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L524)
+Defined in: [packages/protocol/src/identity-manager.ts:536](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L536)
 
 Runs the draft-01 operational-key rotation transaction.
 
@@ -1178,7 +1178,7 @@ Runs the draft-01 operational-key rotation transaction.
 signAndWriteEvent(event): Promise<string>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:402](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L402)
+Defined in: [packages/protocol/src/identity-manager.ts:414](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L414)
 
 Signs and appends a lifecycle event to the local identity log.
 
@@ -1200,7 +1200,7 @@ Signs and appends a lifecycle event to the local identity log.
 signEvent(event, role): Promise<LogEvent>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:427](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L427)
+Defined in: [packages/protocol/src/identity-manager.ts:439](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L439)
 
 ###### Parameters
 
@@ -1229,7 +1229,7 @@ signEventWithProvider(
 ): Promise<LogEvent>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:437](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L437)
+Defined in: [packages/protocol/src/identity-manager.ts:449](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L449)
 
 ###### Parameters
 
@@ -1265,7 +1265,7 @@ verifyDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:605](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L605)
+Defined in: [packages/protocol/src/identity-manager.ts:617](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L617)
 
 Verifies a DNSid identity according to the protocol, then enforces configured
 `trustedEntities` acceptance. Acceptance runs per invocation, including cache hits,
@@ -1301,7 +1301,7 @@ and is never cached; a denial leaves valid protocol evidence cached.
 verifyLocalPublication(options?): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:615](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L615)
+Defined in: [packages/protocol/src/identity-manager.ts:627](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L627)
 
 Verifies fresh publication of this manager's own identity, without application-peer or counterparty acceptance checks.
 
@@ -1323,7 +1323,7 @@ Verifies fresh publication of this manager's own identity, without application-p
 writeSignedEvent(event): Promise<string>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:482](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L482)
+Defined in: [packages/protocol/src/identity-manager.ts:494](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L494)
 
 ###### Parameters
 
@@ -2063,7 +2063,7 @@ Verifies KEY_ROTATION continuity from ISSUANCE to the current operational key.
 
 ### ParseError
 
-Defined in: [packages/protocol/src/errors.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L53)
+Defined in: [packages/protocol/src/errors.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L57)
 
 Thrown when raw input (e.g. a TXT record or duration string) cannot be parsed into its structured form.
 
@@ -2081,7 +2081,7 @@ Thrown when raw input (e.g. a TXT record or duration string) cannot be parsed in
 new ParseError(message): ParseError;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L54)
+Defined in: [packages/protocol/src/errors.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L58)
 
 ###### Parameters
 
@@ -2307,7 +2307,7 @@ Error.prepareStackTrace
 
 ### ValidationError
 
-Defined in: [packages/protocol/src/errors.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L61)
+Defined in: [packages/protocol/src/errors.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L65)
 
 Thrown when parsed data is structurally sound but violates a DNSid protocol constraint.
 
@@ -2325,7 +2325,7 @@ Thrown when parsed data is structurally sound but violates a DNSid protocol cons
 new ValidationError(message): ValidationError;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L62)
+Defined in: [packages/protocol/src/errors.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L66)
 
 ###### Parameters
 
@@ -2551,7 +2551,7 @@ Error.prepareStackTrace
 
 ### VerificationError
 
-Defined in: [packages/protocol/src/errors.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L92)
+Defined in: [packages/protocol/src/errors.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L98)
 
 Thrown when DNSid identity verification fails.
 
@@ -2572,7 +2572,7 @@ flag indicating whether a retry may succeed (see `retryTransientVerification`).
 new VerificationError(message, init): VerificationError;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
+Defined in: [packages/protocol/src/errors.ts:114](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L114)
 
 ###### Parameters
 
@@ -2582,7 +2582,7 @@ Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dn
 
 ###### init
 
-`VerificationErrorInit`
+[`VerificationErrorInit`](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#verificationerrorinit)
 
 ###### Returns
 
@@ -2604,9 +2604,9 @@ Error.constructor
 readonly optional agentState?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L98)
+Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
 
-Agent state reported by the status document, when the failure is state-related.
+Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP status.
 
 <a id="cause-3"></a>
 
@@ -2632,7 +2632,7 @@ Error.cause
 readonly code: VerificationCode;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L94)
+Defined in: [packages/protocol/src/errors.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L100)
 
 Classification of the failure.
 
@@ -2644,9 +2644,21 @@ Classification of the failure.
 readonly optional errorCategory?: LifecycleErrorCategory;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L100)
+Defined in: [packages/protocol/src/errors.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L108)
 
 Lifecycle conformance category, when the failure maps to a lifecycle state-machine rule.
+
+<a id="httpstatus"></a>
+
+##### httpStatus?
+
+```ts
+readonly optional httpStatus?: number;
+```
+
+Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
+
+Unexpected response status for `HTTPError`; never implies an agent lifecycle state.
 
 <a id="message-3"></a>
 
@@ -2704,7 +2716,7 @@ Error.stack
 readonly transient: boolean;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L96)
+Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
 
 True when retrying the verification may succeed.
 
@@ -2716,7 +2728,7 @@ True when retrying the verification may succeed.
 readonly optional verifiedEntityKeyThumbprint?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
+Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
 
 Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only). Never echoes configured pins.
 
@@ -2728,7 +2740,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 readonly optional verifiedGovernanceId?: string;
 ```
 
-Defined in: [packages/protocol/src/errors.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L102)
+Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
 
 Observed verified governance ID (`CounterpartyNotAccepted` only). Never echoes configured policy.
 

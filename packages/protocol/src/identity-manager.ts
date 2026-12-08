@@ -28,6 +28,7 @@ interface IdentityEvidence {
 }
 
 import { DNSSECState, DNSSECMode } from './types.ts';
+import { classifyVerificationFetchError } from './fetch-errors.ts';
 import { validateAgentStatus } from './agent-status.ts';
 import type { KeyProvider } from './key-provider.ts';
 import type { DNSResolver } from './dns-resolver.ts';
@@ -51,6 +52,10 @@ import {
   matchesDnsName,
 } from './utils.ts';
 
+function statusMayReplaceIdentityError(error: unknown): boolean {
+  return error instanceof VerificationError && (error.transient || error.code === VerificationCode.HTTPError);
+}
+
 export interface FetchResult {
   data: unknown;
   /** null means browser-validated HTTPS without certificate access; accepted only with `deps.browserManagedTls`. */
@@ -73,6 +78,8 @@ export const JWKS_MAX_RESPONSE_BYTES = 256 * 1024;
 export const STATUS_MAX_RESPONSE_BYTES = 16 * 1024;
 
 export interface JsonFetchOptions {
+  /** Endpoint context for transport failures. Defaults to `jwks`. */
+  resourceType?: 'jwks' | 'status';
   signal?: AbortSignal;
   allowedHost?: string;
   domainBoundary?: boolean;
@@ -81,6 +88,14 @@ export interface JsonFetchOptions {
   revalidate?: boolean;
 }
 
+/**
+ * HTTPS JSON fetcher. Enforce URL/redirect policy and `maxResponseBytes` while reading.
+ * Report unexpected statuses as `HTTPError` with `httpStatus`, TLS/HTTPS/redirect-host failures as permanent
+ * `TLSError`, destination-address/credentials/fragments/redirect-count denials as `FetchPolicyDenied`,
+ * and malformed JSON or decoded size violations as permanent `RecordInvalid`, retaining
+ * causes. The verifier maps untyped transport failures to endpoint-specific unavailable errors.
+ * Invocation cancellation must remain distinct from a per-request timeout.
+ */
 export type JsonFetcher = (url: string, opts?: JsonFetchOptions) => Promise<FetchResult>;
 
 /** Runtime objects injected into {@link IdentityManager}. Configuration data lives in {@link DnsidConfig}. */
@@ -157,11 +172,8 @@ async function verifyDraft01RecordSignature(sg: string, canonicalBytes: Uint8Arr
 function parseAgentStatus(data: unknown): AgentStatus {
   try {
     return validateAgentStatus(data);
-  } catch (e) {
-    if (e instanceof ValidationError) {
-      throw new VerificationError(e.message, { code: VerificationCode.RecordInvalid });
-    }
-    throw e;
+  } catch (cause) {
+    throw new VerificationError('invalid status document', { code: VerificationCode.RecordInvalid, cause });
   }
 }
 
@@ -669,7 +681,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
   private async verifyReusableIdentity(domain: string, peerCert: TLSCertificate | undefined, signal: AbortSignal, refresh: boolean, enforceAcceptance: boolean): Promise<VerifiedDomain> {
     if (refresh) {
       const existing = this.inFlightRefreshes.get(domain);
-      const result = await this.joinShared(existing ?? this.startShared(this.inFlightRefreshes, domain, child => this.verifyDomainUncached(domain, child, true)), signal);
+      const result = await this.joinShared(existing ?? this.startShared(this.inFlightRefreshes, domain, (child, onInactive) => this.verifyDomainUncached(domain, child, true, onInactive)), signal);
       if (existing && result.dnsTTL === 0) return this.verifyDomainUncached(domain, signal, true);
       return result;
     }
@@ -680,7 +692,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
       if (statusCheckIntervalMs > 0 && Date.now() - cached.lastStatusCheckAt.getTime() < statusCheckIntervalMs) {
         return cached;
       }
-      return this.joinShared(this.inFlightStatusRefreshes.get(domain) ?? this.startShared(this.inFlightStatusRefreshes, domain, child => this.refreshStatus(domain, cached, child)), signal);
+      return this.joinShared(this.inFlightStatusRefreshes.get(domain) ?? this.startShared(this.inFlightStatusRefreshes, domain, (child, onInactive) => this.refreshStatus(domain, cached, child, onInactive)), signal);
     }
 
     const existing = this.inFlightVerifications.get(domain);
@@ -691,10 +703,10 @@ export class IdentityManager implements RefreshingIdentityResolver {
       return this.verifyDomainUncached(domain, signal);
     }
 
-    return this.joinShared(this.startShared(this.inFlightVerifications, domain, child => this.verifyDomainUncached(domain, child)), signal);
+    return this.joinShared(this.startShared(this.inFlightVerifications, domain, (child, onInactive) => this.verifyDomainUncached(domain, child, false, onInactive)), signal);
   }
 
-  private startShared(map: Map<string, SharedVerification>, domain: string, operation: (signal: AbortSignal) => Promise<VerifiedDomain>): SharedVerification {
+  private startShared(map: Map<string, SharedVerification>, domain: string, operation: (signal: AbortSignal, onInactive: () => void) => Promise<VerifiedDomain>): SharedVerification {
     const controller = new AbortController();
     const shared = { controller, callers: 0 } as SharedVerification;
     if (map === this.inFlightRefreshes) {
@@ -702,7 +714,9 @@ export class IdentityManager implements RefreshingIdentityResolver {
       this.inFlightStatusRefreshes.delete(domain);
     }
     // ponytail: shared work has a 30s cap; expose a worker budget if longer scans become necessary.
-    shared.promise = withVerificationBudget(operation, { signal: controller.signal }).then(result => {
+    shared.promise = withVerificationBudget(signal => operation(signal, () => {
+      if (map.get(domain) === shared) this.evictDomain(domain);
+    }), { signal: controller.signal }).then(result => {
       if (!controller.signal.aborted && map.get(domain) === shared) {
         if (map === this.inFlightRefreshes) {
           // Older lookups/status checks must not overwrite the refreshed key state.
@@ -712,9 +726,6 @@ export class IdentityManager implements RefreshingIdentityResolver {
         this.cache.put(domain, result);
       }
       return result;
-    }).catch(error => {
-      if (map.get(domain) === shared && error instanceof VerificationError && error.code === VerificationCode.StatusNotActive) this.cache.evict(domain);
-      throw error;
     }).finally(() => { shared.finished = true; if (map.get(domain) === shared) map.delete(domain); });
     map.set(domain, shared);
     return shared;
@@ -726,23 +737,8 @@ export class IdentityManager implements RefreshingIdentityResolver {
     finally { if (--shared.callers === 0 && !shared.finished) shared.controller.abort(); }
   }
 
-  private async refreshStatus(domain: string, cached: VerifiedDomain, signal: AbortSignal): Promise<VerifiedDomain> {
-    let status: AgentStatus;
-    try {
-      const { data } = await this.fetchProtocolJson(cached.record.su, { maxResponseBytes: STATUS_MAX_RESPONSE_BYTES, signal });
-      status = parseAgentStatus(data);
-    } catch (e) {
-      if (e instanceof VerificationError) throw e;
-      throw new VerificationError(`status re-fetch failed: ${(e as Error).message}`, {
-        code: VerificationCode.StatusUnavailable, transient: true,
-      });
-    }
-    if (status.state !== 'ACTIVE') {
-      throw new VerificationError(`agent is not ACTIVE: ${status.state}`, {
-        code: VerificationCode.StatusNotActive,
-        agentState: status.state,
-      });
-    }
+  private async refreshStatus(domain: string, cached: VerifiedDomain, signal: AbortSignal, onInactive: () => void): Promise<VerifiedDomain> {
+    const status = await this.fetchActiveStatus(cached.record.su, signal, false, onInactive);
 
     const refreshed = new VerifiedDomain({
       domain: cached.domain,
@@ -774,7 +770,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
     }
   }
 
-  private async verifyDomainUncached(domain: string, signal: AbortSignal, revalidate = false): Promise<VerifiedDomain> {
+  private async verifyDomainUncached(domain: string, signal: AbortSignal, revalidate = false, onInactive = () => this.evictDomain(domain)): Promise<VerifiedDomain> {
     const dnsAcquiredAt = Date.now(); // Lookup start is conservative even for injected resolvers.
     let txtRecords: TXTRecord[];
     let dnssecState: DNSSECState;
@@ -874,30 +870,24 @@ export class IdentityManager implements RefreshingIdentityResolver {
 
     let recordSigningJwks: JWKS;
     let recordSigningTlsCert: TLSCertificate | null;
+    const signingResult = await this.fetchProtocolJson(record.signatureVerificationKeyURI(), {
+      signal, revalidate,
+      allowedHost: record.signatureVerificationKeyAllowedHost(),
+      domainBoundary: true,
+      maxResponseBytes: JWKS_MAX_RESPONSE_BYTES,
+    });
     try {
-      const result = await this.fetchProtocolJson(record.signatureVerificationKeyURI(), {
-        signal, revalidate,
-        allowedHost: record.signatureVerificationKeyAllowedHost(),
-        domainBoundary: true,
-        maxResponseBytes: JWKS_MAX_RESPONSE_BYTES,
-      });
-      const jwksData = result.data as { keys?: unknown[] };
+      const jwksData = signingResult.data as { keys?: unknown[] };
       if (!Array.isArray(jwksData?.keys)) {
-        throw new VerificationError('record-signing JWKS response missing keys array', { code: VerificationCode.RecordInvalid });
+        throw new ValidationError('record-signing JWKS response missing keys array');
       }
       recordSigningJwks = new JWKS(jwksData.keys as DnsIdJWK[]);
-      recordSigningTlsCert = this.requireTlsCert(result.tlsCert);
+      recordSigningTlsCert = this.requireTlsCert(signingResult.tlsCert);
       await recordSigningJwks.validateRecordSigningKeyset();
     } catch (e) {
       if (e instanceof VerificationError) throw e;
-      if (e instanceof ValidationError) {
-        throw new VerificationError(`record-signing JWKS validation failed: ${e.message}`, {
-          code: VerificationCode.RecordInvalid,
-          cause: e,
-        });
-      }
-      throw new VerificationError(`record-signing JWKS fetch failed: ${(e as Error).message}`, {
-        code: VerificationCode.TLSError, transient: true,
+      throw new VerificationError(`record-signing JWKS validation failed: ${(e as Error).message}`, {
+        code: VerificationCode.RecordInvalid, cause: e,
       });
     }
 
@@ -905,30 +895,31 @@ export class IdentityManager implements RefreshingIdentityResolver {
     const signingKey = await verifyDraft01RecordSignature(record.sg, canonicalBytes, recordSigningJwks);
 
     // sg is authenticated: record-derived locations (ku, lr, su) may now be followed.
-    // Identity/log work and the status fetch are independent, so run them
-    // concurrently. An HTTP refusal from ku may be a revoked-key tombstone:
-    // let su finish and prefer its inactive state over the HTTP failure.
+    // Runtime HTTP and transient identity failures must let authenticated status complete.
     const fanout = new AbortController();
     const onAbort = () => fanout.abort();
     signal.addEventListener('abort', onAbort, { once: true });
     let identity: PromiseSettledResult<IdentityEvidence>;
     let statusCheck: PromiseSettledResult<AgentStatus>;
     try {
-      const cancelSiblingOnFailure = <T>(branch: Promise<T>) => branch.catch((e: unknown) => { fanout.abort(); throw e; });
       [identity, statusCheck] = await Promise.allSettled([
         this.verifyIdentityEvidence(domain, record, recordSigningJwks, recordSigningTlsCert, signingKey, fanout.signal, revalidate).catch((e: unknown) => {
-          if (!(e instanceof VerificationError && e.code === VerificationCode.HTTPError)) fanout.abort();
+          if (!statusMayReplaceIdentityError(e)) fanout.abort();
           throw e;
         }),
-        cancelSiblingOnFailure(this.fetchActiveStatus(record.su, fanout.signal, revalidate)),
+        this.fetchActiveStatus(record.su, fanout.signal, revalidate, onInactive).catch((e: unknown) => {
+          if (e instanceof VerificationError && e.code === VerificationCode.StatusNotActive && e.agentState) fanout.abort();
+          throw e;
+        }),
       ]);
     } finally {
       signal.removeEventListener('abort', onAbort);
     }
     // Parent cancellation wins over any sibling result.
     if (signal.aborted) throw cancellationError();
-    if (identity.status === 'rejected' && identity.reason instanceof VerificationError && identity.reason.code === VerificationCode.HTTPError &&
-        statusCheck.status === 'rejected' && statusCheck.reason instanceof VerificationError && statusCheck.reason.code === VerificationCode.StatusNotActive) {
+    if (identity.status === 'rejected' && statusMayReplaceIdentityError(identity.reason) &&
+        statusCheck.status === 'rejected' && statusCheck.reason instanceof VerificationError &&
+        statusCheck.reason.code === VerificationCode.StatusNotActive && statusCheck.reason.agentState) {
       throw statusCheck.reason;
     }
     for (const settled of [identity, statusCheck]) {
@@ -976,29 +967,23 @@ export class IdentityManager implements RefreshingIdentityResolver {
     let jwks = recordSigningJwks;
     let tlsCert = recordSigningTlsCert;
     if (record.runtimeKeyURI() !== record.signatureVerificationKeyURI()) {
+      const result = await this.fetchProtocolJson(record.runtimeKeyURI(), {
+        signal, revalidate,
+        allowedHost: record.runtimeKeyAllowedHost(),
+        maxResponseBytes: JWKS_MAX_RESPONSE_BYTES,
+      });
       try {
-        const result = await this.fetchProtocolJson(record.runtimeKeyURI(), {
-          signal, revalidate,
-          allowedHost: record.runtimeKeyAllowedHost(),
-          maxResponseBytes: JWKS_MAX_RESPONSE_BYTES,
-        });
         const jwksData = result.data as { keys?: unknown[] };
         if (!Array.isArray(jwksData?.keys)) {
-          throw new VerificationError('runtime JWKS response missing keys array', { code: VerificationCode.RecordInvalid });
+          throw new ValidationError('runtime JWKS response missing keys array');
         }
         jwks = new JWKS(jwksData.keys as DnsIdJWK[]);
         tlsCert = this.requireTlsCert(result.tlsCert);
         jwks.validateOperational();
       } catch (e) {
         if (e instanceof VerificationError) throw e;
-        if (e instanceof ValidationError) {
-          throw new VerificationError(`runtime JWKS validation failed: ${e.message}`, {
-            code: VerificationCode.RecordInvalid,
-            cause: e,
-          });
-        }
-        throw new VerificationError(`runtime JWKS fetch failed: ${(e as Error).message}`, {
-          code: VerificationCode.TLSError, transient: true,
+        throw new VerificationError(`runtime JWKS validation failed: ${(e as Error).message}`, {
+          code: VerificationCode.RecordInvalid, cause: e,
         });
       }
     }
@@ -1064,18 +1049,11 @@ export class IdentityManager implements RefreshingIdentityResolver {
   }
 
   /** Post-sg status branch: fetch su and require ACTIVE. */
-  private async fetchActiveStatus(su: string, signal: AbortSignal, revalidate: boolean): Promise<AgentStatus> {
-    let status: AgentStatus;
-    try {
-      const { data } = await this.fetchProtocolJson(su, { maxResponseBytes: STATUS_MAX_RESPONSE_BYTES, signal, revalidate });
-      status = parseAgentStatus(data);
-    } catch (e) {
-      if (e instanceof VerificationError) throw e;
-      throw new VerificationError(`status fetch failed: ${(e as Error).message}`, {
-        code: VerificationCode.StatusUnavailable, transient: true,
-      });
-    }
+  private async fetchActiveStatus(su: string, signal: AbortSignal, revalidate: boolean, onInactive: () => void): Promise<AgentStatus> {
+    const { data } = await this.fetchProtocolJson(su, { resourceType: 'status', maxResponseBytes: STATUS_MAX_RESPONSE_BYTES, signal, revalidate });
+    const status = parseAgentStatus(data);
     if (status.state !== 'ACTIVE') {
+      onInactive();
       throw new VerificationError(`agent is not ACTIVE: ${status.state}`, {
         code: VerificationCode.StatusNotActive,
         agentState: status.state,
@@ -1129,7 +1107,13 @@ export class IdentityManager implements RefreshingIdentityResolver {
         transient: false,
       });
     }
-    return opts?.signal ? waitForVerification(() => this.fetchJson!(url, opts), opts.signal) : this.fetchJson(url, opts);
+    try {
+      return await (opts?.signal ? waitForVerification(() => this.fetchJson!(url, opts), opts.signal) : this.fetchJson(url, opts));
+    } catch (cause) {
+      if (opts?.signal?.aborted || isCancellation(cause)) throw cancellationError(cause);
+      if (cause instanceof ArgumentError) throw cause;
+      throw classifyVerificationFetchError(cause, opts?.resourceType);
+    }
   }
 }
 
