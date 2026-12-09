@@ -165,7 +165,7 @@ export async function rotateManagedOperationalKey(
     raw = await options.registryClient.prepareKeyRotation(domain, {
       previousKeyId: previousThumbprint,
       publicKey: newKey,
-    }, options.registryClient.api === 'v1' ? options.idempotencyKey : undefined);
+    }, options.idempotencyKey);
   } catch (cause) {
     throw new VerificationError('managed key rotation preparation is unavailable', {
       code: VerificationCode.LogError,
@@ -268,7 +268,7 @@ async function submitManagedRotation(
 ): Promise<ManagedKeyRotationResult> {
   let submission: SubmissionResult;
   try {
-    submission = await options.registryClient.submitPreparedEvent(rotation.domain, rotation.entryBytes, rotation.registryApi === 'v2' ? undefined : rotation.idempotencyKey, submissionOptions(rotation, options));
+    submission = await options.registryClient.submitPreparedEvent(rotation.domain, rotation.entryBytes, rotation.idempotencyKey, submissionOptions(rotation, options));
   } catch (cause) {
     const retryWithSameBytes = structuredRetryWithSameBytes(cause);
     throw new ManagedKeyRotationSubmissionError(
