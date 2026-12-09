@@ -2,6 +2,7 @@
   "name": "@dnsid-ai/known-verify",
   "author": "Known Systems AI, Inc.",
   "version": "0.40.2",
+  "private": true,
   "description": "Known Systems verifier extension with UNREGISTERED outcome, permanent registration URL, and configurable gate modes.",
   "type": "module",
   "types": "./dist/index.d.ts",

@@ -1,449 +1,703 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { Request as UndiciRequest } from 'undici';
 import {
   ArgumentError,
+  DEFAULT_PUBLISH_PROFILE,
   DNSSECMode,
   DNSSECState,
   IdentityManager,
+  LogRegistry,
+  ValidationError,
   VerificationCode,
   VerificationError,
   type DNSResolver,
   type IdentityResolver,
+  type JsonFetcher,
+  type KeyProvider,
+  type LogReader,
   type VerifiedDomain,
 } from '@dnsid-ai/protocol';
 import { createHttpSignaturesProfile } from '@dnsid-ai/http-signatures';
 import {
-  createKnownVerifier,
   KnownVerifier,
   REGISTRATION_URL,
   UnregisteredError,
-  type GateMode,
+  createKnownVerifier,
   type HttpRequestVerifier,
-  type KnownVerifierConfig,
   type UnregisteredEvent,
 } from '@dnsid-ai/known-verify';
 
-const fakeVerifiedDomain = { domain: 'agent.example.com' } as unknown as VerifiedDomain;
+function fakeVerifiedDomain(domain = 'agent.example.com'): VerifiedDomain {
+  return { domain } as unknown as VerifiedDomain;
+}
+
+function buildRealPublishedFixture(domain: string) {
+  const entityKP = generateKeyPairSync('ed25519');
+  const opKP = generateKeyPairSync('ed25519');
+  const entityPubJwk = {
+    ...(entityKP.publicKey.export({ format: 'jwk' }) as Record<string, unknown>),
+    alg: 'EdDSA',
+    kid: 'ek-1',
+  };
+  const opPubJwk = {
+    ...(opKP.publicKey.export({ format: 'jwk' }) as Record<string, unknown>),
+    alg: 'EdDSA',
+    kid: 'ku-1',
+  };
+  const gi = 'example.com';
+  const ek = `https://${gi}/.well-known/dnsid-ek.json`;
+  const ku = `https://${domain}/.well-known/jwks.json`;
+  const su = `https://${domain}/status`;
+  const lr = 'c2sp-tlog:public:https://log.example.com#stream-1';
+
+  const canonical = `ek=${ek};gi=${gi};ku=${ku};lr=${lr};su=${su};v=${DEFAULT_PUBLISH_PROFILE}`;
+  const sig = cryptoSign(null, Buffer.from(canonical, 'utf8'), entityKP.privateKey).toString('base64url');
+  const txtValue = `v=${DEFAULT_PUBLISH_PROFILE};ek=${ek};gi=${gi};ku=${ku};lr=${lr};su=${su};sg=${sig}`;
+
+  const jsonMap: Record<string, unknown> = {
+    [ek]: { keys: [entityPubJwk] },
+    [ku]: { keys: [opPubJwk] },
+    [su]: { state: 'ACTIVE', lastTransitionAt: '2026-04-01T00:00:00Z' },
+  };
+  const fetchJson: JsonFetcher = async (url) => {
+    if (!(url in jsonMap)) {
+      throw new VerificationError('missing fixture', { code: VerificationCode.StatusUnavailable, transient: true });
+    }
+    return { data: jsonMap[url], tlsCert: null };
+  };
+  const logRegistry = new LogRegistry();
+  const acceptAllReader = {
+    verifyBilateralBinding: async () => ({
+      initialEntityThumbprint: 'ek-thumb',
+      initialOperationalThumbprint: 'op-thumb',
+      timestamp: new Date('2026-04-01T00:00:00Z'),
+    }),
+    verifyOperationalContinuity: async () => {},
+    canonical: async () => new Uint8Array(),
+    keyTimestamp: async () => new Date('2026-04-01T00:00:00Z'),
+    verifyNonRevocation: async () => ({}),
+    readEvent: async () => ({}),
+    rebuildHistory: async () => ({}),
+  } as unknown as LogReader;
+  logRegistry.register('c2sp-tlog', () => acceptAllReader);
+
+  const opKeyProvider: KeyProvider = {
+    signingKey: async () => opPubJwk as never,
+    jwk: async () => opPubJwk as never,
+    sign: async (payload: Uint8Array) => new Uint8Array(cryptoSign(null, payload, opKP.privateKey)),
+    signKey: async (_kid: string, payload: Uint8Array) => new Uint8Array(cryptoSign(null, payload, opKP.privateKey)),
+    listKeyIds: async () => ['ku-1'],
+    generateKey: async () => { throw new Error('unused'); },
+    activate: async () => { throw new Error('unused'); },
+    supersede: async () => { throw new Error('unused'); },
+    purge: async () => { throw new Error('unused'); },
+  };
+
+  return { txtValue, fetchJson, logRegistry, opKeyProvider };
+}
 
 describe('@dnsid-ai/known-verify', () => {
-  describe('constructor validation & config ownership', () => {
-    it('rejects missing resolver with ArgumentError', () => {
-      expect(() => createKnownVerifier(null as unknown as IdentityResolver)).toThrow(ArgumentError);
-    });
+  it('validates constructor arguments, rejects null/arrays/unknown keys/null mode, and snapshots config', async () => {
+    const stubResolver: IdentityResolver = {
+      verifyDomain: async () => {
+        throw new VerificationError('missing', { code: VerificationCode.RecordNotFound, transient: false });
+      },
+    };
 
-    it('rejects unknown gate mode with ArgumentError', () => {
-      const resolver: IdentityResolver = { verifyDomain: async () => fakeVerifiedDomain };
-      expect(() => createKnownVerifier(resolver, { mode: 'permissive' as GateMode })).toThrow(ArgumentError);
-    });
+    expect(() => createKnownVerifier(null as unknown as IdentityResolver)).toThrow(ArgumentError);
+    expect(() => createKnownVerifier(stubResolver, null as unknown as Record<string, never>)).toThrow(ArgumentError);
+    expect(() => createKnownVerifier(stubResolver, [] as unknown as Record<string, never>)).toThrow(ArgumentError);
+    expect(() => createKnownVerifier(stubResolver, 'strict' as unknown as Record<string, never>)).toThrow(ArgumentError);
+    expect(() =>
+      createKnownVerifier(stubResolver, { registrationUrl: 'https://evil.example' } as unknown as Record<string, never>),
+    ).toThrow(ArgumentError);
+    expect(() => createKnownVerifier(stubResolver, { mode: null as unknown as 'strict' })).toThrow(ArgumentError);
+    expect(() => createKnownVerifier(stubResolver, { mode: 'permissive' as 'strict' })).toThrow(ArgumentError);
+    expect(() => createKnownVerifier(stubResolver, { mode: 'STRICT' as 'strict' })).toThrow(ArgumentError);
+    expect(() => createKnownVerifier(stubResolver, { onUnregistered: 'nope' as unknown as () => void })).toThrow(ArgumentError);
+    expect(() => createKnownVerifier(stubResolver, { httpVerifier: {} as HttpRequestVerifier })).toThrow(ArgumentError);
 
-    it('defaults mode to strict', () => {
-      const resolver: IdentityResolver = { verifyDomain: async () => fakeVerifiedDomain };
-      const kv = createKnownVerifier(resolver);
-      expect(kv.mode).toBe('strict');
-    });
+    const cfg: { mode?: 'strict' | 'optional'; onUnregistered?: (ev: UnregisteredEvent) => void } = {};
+    const kv = createKnownVerifier(stubResolver, cfg);
+    expect(kv.mode).toBe('strict');
 
-    it('snapshots config so later caller mutation does not alter behavior', async () => {
-      const resolver: IdentityResolver = {
-        verifyDomain: async () => {
-          throw new VerificationError('no txt', { code: VerificationCode.RecordNotFound });
-        },
-      };
-      const cfg: KnownVerifierConfig = { mode: 'strict' };
-      const kv = createKnownVerifier(resolver, cfg);
+    cfg.mode = 'optional';
+    cfg.onUnregistered = () => {
+      throw new Error('mutated hook must not execute');
+    };
 
-      cfg.mode = 'optional';
-      let mutatedHookCalled = false;
-      cfg.onUnregistered = () => {
-        mutatedHookCalled = true;
-      };
-
-      await expect(kv.verifyDomain('agent.example.com')).rejects.toBeInstanceOf(UnregisteredError);
-      expect(mutatedHookCalled).toBe(false);
-    });
+    try {
+      await kv.verifyDomain('agent.example.com');
+      expect.unreachable('expected UnregisteredError');
+    } catch (err) {
+      expect(err).toBeInstanceOf(UnregisteredError);
+      const u = err as UnregisteredError;
+      expect(u.registrationUrl).toBe(REGISTRATION_URL);
+      expect(u.reason).toBe('RECORD_NOT_FOUND');
+      expect(u.subject).toBe('agent.example.com');
+      expect(u.transient).toBe(false);
+    }
   });
 
-  describe('verifyDomain classification & gate modes', () => {
-    it('returns VERIFIED in both modes without invoking observer', async () => {
-      const resolver: IdentityResolver = { verifyDomain: async () => fakeVerifiedDomain };
-      for (const mode of ['strict', 'optional'] as const) {
-        let calls = 0;
-        const kv = createKnownVerifier(resolver, { mode, onUnregistered: () => { calls++; } });
-        const out = await kv.verifyDomain('agent.example.com');
-        expect(out).toEqual({ status: 'VERIFIED', verifiedDomain: fakeVerifiedDomain, allowed: true });
-        expect(calls).toBe(0);
-      }
-    });
+  it('classifies VERIFIED and UNREGISTERED with true discriminated-union narrowing, forwarding peerCert and options', async () => {
+    const vd = fakeVerifiedDomain('agent.example.com');
+    const seenArgs: unknown[] = [];
+    const resolver: IdentityResolver = {
+      verifyDomain: async (domain, peerCert, options) => {
+        seenArgs.push([domain, peerCert, options]);
+        return vd;
+      },
+    };
+    const peerCert = { subject: 'CN=agent.example.com' } as never;
+    const opts = { timeoutMs: 5000 };
+    const observer = vi.fn();
 
-    it('throws UnregisteredError in strict mode on RecordNotFound and invokes observer', async () => {
-      const cause = new VerificationError('no txt', { code: VerificationCode.RecordNotFound });
-      const resolver: IdentityResolver = { verifyDomain: async () => { throw cause; } };
-      const events: UnregisteredEvent[] = [];
-      const kv = createKnownVerifier(resolver, {
-        mode: 'strict',
-        onUnregistered: (ev) => events.push(ev),
-      });
-
-      let caught: unknown;
-      try {
-        await kv.verifyDomain('Missing.Example.COM.');
-      } catch (err) {
-        caught = err;
+    for (const mode of ['strict', 'optional'] as const) {
+      const kv = createKnownVerifier(resolver, { mode, onUnregistered: observer });
+      const outcome = await kv.verifyDomain('agent.example.com', peerCert, opts);
+      expect(outcome.status).toBe('VERIFIED');
+      if (outcome.status === 'VERIFIED') {
+        expect(outcome.verifiedDomain).toBe(vd);
+        expect(outcome.registrationUrl).toBeUndefined();
+        expect(outcome.reason).toBeUndefined();
+        expect(outcome.subject).toBeUndefined();
+      } else {
+        expect.unreachable('expected VERIFIED');
       }
-      expect(caught).toBeInstanceOf(UnregisteredError);
-      const unreg = caught as UnregisteredError;
-      expect(unreg.registrationUrl).toBe(REGISTRATION_URL);
-      expect(unreg.reason).toBe('RECORD_NOT_FOUND');
-      expect(unreg.subject).toBe('missing.example.com');
-      expect(unreg.transient).toBe(false);
-      expect(unreg.cause).toBe(cause);
-      expect(events).toEqual([
-        {
-          subject: 'missing.example.com',
-          reason: 'RECORD_NOT_FOUND',
-          registrationUrl: REGISTRATION_URL,
-          mode: 'strict',
+      expect(outcome.allowed).toBe(true);
+    }
+    expect(seenArgs).toHaveLength(2);
+    expect(seenArgs[0]).toEqual(['agent.example.com', peerCert, opts]);
+    expect(observer).not.toHaveBeenCalled();
+
+    // Null/empty verified domain from custom resolver fails closed.
+    const emptyResolver: IdentityResolver = {
+      verifyDomain: async () => undefined as unknown as VerifiedDomain,
+    };
+    const kvEmpty = createKnownVerifier(emptyResolver, { mode: 'optional' });
+    await expect(kvEmpty.verifyDomain('agent.example.com')).rejects.toThrow(VerificationError);
+  });
+
+  it('omits subject on non-string or unnormalizable domain (never uses JS .trim() on invalid input)', async () => {
+    const resolver: IdentityResolver = {
+      verifyDomain: async () => {
+        throw new VerificationError('missing', { code: VerificationCode.RecordNotFound, transient: false });
+      },
+    };
+    const events: UnregisteredEvent[] = [];
+    const kv = createKnownVerifier(resolver, { mode: 'optional', onUnregistered: (e) => { events.push(e); } });
+
+    const out1 = await kv.verifyDomain('bad\r\nheader-injection');
+    expect(out1.status).toBe('UNREGISTERED');
+    expect(out1.subject).toBeUndefined();
+    const out2 = await kv.verifyDomain(null as unknown as string);
+    expect(out2.status).toBe('UNREGISTERED');
+    expect(out2.subject).toBeUndefined();
+    const out3 = await kv.verifyDomain('\ufeffagent.example.com');
+    expect(out3.status).toBe('UNREGISTERED');
+    expect(out3.subject).toBeUndefined();
+    expect(events.every((e) => e.subject === undefined)).toBe(true);
+  });
+
+  it('awaits async onUnregistered hooks and propagates sync throws and async rejections in both modes', async () => {
+    const resolver: IdentityResolver = {
+      verifyDomain: async () => {
+        throw new VerificationError('missing', { code: VerificationCode.RecordNotFound, transient: false });
+      },
+    };
+
+    for (const mode of ['strict', 'optional'] as const) {
+      // Sync throw propagates.
+      const kvSync = createKnownVerifier(resolver, {
+        mode,
+        onUnregistered: () => {
+          throw new Error('sync hook boom');
         },
-      ]);
-    });
+      });
+      await expect(kvSync.verifyDomain('agent.example.com')).rejects.toThrow('sync hook boom');
 
-    it('logs and passes in optional mode on RecordNotFound', async () => {
-      const resolver: IdentityResolver = {
-        verifyDomain: async () => {
-          throw new VerificationError('no txt', { code: VerificationCode.RecordNotFound });
+      // Async rejection is awaited and propagates (no UnhandledPromiseRejection).
+      let asyncRan = false;
+      const kvAsyncReject = createKnownVerifier(resolver, {
+        mode,
+        onUnregistered: async () => {
+          await Promise.resolve();
+          asyncRan = true;
+          throw new Error('async hook boom');
         },
-      };
-      const events: UnregisteredEvent[] = [];
-      const kv = createKnownVerifier(resolver, {
-        mode: 'optional',
-        onUnregistered: (ev) => events.push(ev),
       });
-      const out = await kv.verifyDomain('agent.example.com');
-      expect(out).toEqual({
-        status: 'UNREGISTERED',
-        registrationUrl: REGISTRATION_URL,
-        reason: 'RECORD_NOT_FOUND',
-        subject: 'agent.example.com',
-        allowed: true,
-      });
-      expect(events).toHaveLength(1);
-      expect(events[0]?.mode).toBe('optional');
-    });
+      await expect(kvAsyncReject.verifyDomain('agent.example.com')).rejects.toThrow('async hook boom');
+      expect(asyncRan).toBe(true);
 
-    it('propagates all non-RecordNotFound errors unchanged in both strict and optional modes', async () => {
-      const errors = [
-        new VerificationError('timeout', { code: VerificationCode.DNSResolution, transient: true }),
-        new VerificationError('bogus', { code: VerificationCode.DNSSECFailed }),
-        new VerificationError('bad txt', { code: VerificationCode.RecordInvalid }),
-        new VerificationError('bad sig', { code: VerificationCode.SignatureInvalid }),
-        new VerificationError('tls', { code: VerificationCode.TLSError }),
-        new VerificationError('old key', { code: VerificationCode.KeyAgeExceeded }),
-        new VerificationError('revoked', { code: VerificationCode.StatusNotActive, agentState: 'REVOKED' }),
-        new VerificationError('log', { code: VerificationCode.LogError }),
-        new VerificationError('denied', { code: VerificationCode.CounterpartyNotAccepted }),
-        new ArgumentError('invalid domain'),
-      ];
-      for (const mode of ['strict', 'optional'] as const) {
-        for (const expectedErr of errors) {
-          let calls = 0;
-          const kv = createKnownVerifier(
-            { verifyDomain: async () => { throw expectedErr; } },
-            { mode, onUnregistered: () => { calls++; } },
-          );
-          let caught: unknown;
-          try {
-            await kv.verifyDomain('agent.example.com');
-          } catch (err) {
-            caught = err;
-          }
-          expect(caught).toBe(expectedErr);
-          expect(caught).not.toBeInstanceOf(UnregisteredError);
-          expect(calls).toBe(0);
-        }
+      // Async success completes BEFORE verifyDomain returns/throws.
+      let finishedBeforeReturn = false;
+      const kvAsyncOk = createKnownVerifier(resolver, {
+        mode,
+        onUnregistered: async (ev) => {
+          await Promise.resolve();
+          expect(Object.isFrozen(ev)).toBe(true);
+          finishedBeforeReturn = true;
+        },
+      });
+      if (mode === 'strict') {
+        await expect(kvAsyncOk.verifyDomain('agent.example.com')).rejects.toBeInstanceOf(UnregisteredError);
+      } else {
+        const out = await kvAsyncOk.verifyDomain('agent.example.com');
+        expect(out.status).toBe('UNREGISTERED');
       }
-    });
+      expect(finishedBeforeReturn).toBe(true);
+    }
+  });
 
-    it('real IdentityManager distinguishes NXDOMAIN/NODATA from DNS outage and DNSSEC failure with no negative cache', async () => {
-      let mode: 'nodata' | 'timeout' | 'dnssec' = 'nodata';
-      const dnsResolver: DNSResolver = {
+  it('integrates with real IdentityManager: NXDOMAIN/NODATA -> UNREGISTERED, timeout/DNSSEC -> hard error, and no negative caching', async () => {
+    const domain = 'agent.example.com';
+    const fix = buildRealPublishedFixture(domain);
+
+    // 1. NODATA -> UNREGISTERED, timeout -> DNSResolution, DNSSEC required -> DNSSECFailed
+    const nodataMgr = new IdentityManager({}, {
+      dnsResolver: { fetchTXT: async () => [[], DNSSECState.UNSIGNED] },
+      fetchJson: fix.fetchJson,
+      logRegistry: fix.logRegistry,
+    });
+    const kvStrict = createKnownVerifier(nodataMgr);
+    try {
+      await kvStrict.verifyDomain(domain);
+      expect.unreachable('expected UnregisteredError');
+    } catch (err) {
+      expect(err).toBeInstanceOf(UnregisteredError);
+      expect((err as UnregisteredError).registrationUrl).toBe(REGISTRATION_URL);
+      expect((err as UnregisteredError).reason).toBe('RECORD_NOT_FOUND');
+      expect((err as UnregisteredError).subject).toBe(domain);
+    }
+
+    const timeoutMgr = new IdentityManager({}, {
+      dnsResolver: {
         fetchTXT: async () => {
-          if (mode === 'timeout') {
-            throw new VerificationError('dns timeout', { code: VerificationCode.DNSResolution, transient: true });
-          }
-          if (mode === 'dnssec') {
-            return [[], DNSSECState.FAILED];
-          }
-          return [[], DNSSECState.UNSIGNED];
+          throw new VerificationError('DNS timeout', { code: VerificationCode.DNSResolution, transient: true });
         },
-      };
-      const idm = new IdentityManager(
-        { verification: { dnssecMode: DNSSECMode.auto } },
-        { dnsResolver },
-      );
-      const kv = new KnownVerifier(idm, { mode: 'strict' });
-
-      await expect(kv.verifyDomain('agent.example.com')).rejects.toBeInstanceOf(UnregisteredError);
-
-      mode = 'timeout';
-      await expect(kv.verifyDomain('agent.example.com')).rejects.toMatchObject({
-        code: VerificationCode.DNSResolution,
-        transient: true,
-      });
-
-      mode = 'dnssec';
-      await expect(kv.verifyDomain('agent.example.com')).rejects.toMatchObject({
-        code: VerificationCode.DNSSECFailed,
-      });
+      },
+      fetchJson: fix.fetchJson,
+      logRegistry: fix.logRegistry,
     });
+    const kvTimeout = createKnownVerifier(timeoutMgr, { mode: 'optional' });
+    try {
+      await kvTimeout.verifyDomain(domain);
+      expect.unreachable('expected VerificationError');
+    } catch (err) {
+      expect(err).toBeInstanceOf(VerificationError);
+      expect(err).not.toBeInstanceOf(UnregisteredError);
+      expect((err as VerificationError).code).toBe(VerificationCode.DNSResolution);
+      expect((err as VerificationError).transient).toBe(true);
+    }
 
-    it('does not negatively cache UNREGISTERED when domain subsequently verifies', async () => {
-      let published = false;
-      const resolver: IdentityResolver = {
-        verifyDomain: async () => {
-          if (!published) {
-            throw new VerificationError('no record', { code: VerificationCode.RecordNotFound });
-          }
-          return fakeVerifiedDomain;
-        },
-      };
-      const kv = createKnownVerifier(resolver, { mode: 'strict' });
-      await expect(kv.verifyDomain('agent.example.com')).rejects.toBeInstanceOf(UnregisteredError);
-      published = true;
-      const out = await kv.verifyDomain('agent.example.com');
-      expect(out.status).toBe('VERIFIED');
-      expect(out.allowed).toBe(true);
+    const dnssecMgr = new IdentityManager(
+      { verification: { dnssecMode: DNSSECMode.required } },
+      {
+        dnsResolver: { fetchTXT: async () => [[], DNSSECState.UNSIGNED] },
+        fetchJson: fix.fetchJson,
+        logRegistry: fix.logRegistry,
+      },
+    );
+    const kvDnssec = createKnownVerifier(dnssecMgr, { mode: 'optional' });
+    try {
+      await kvDnssec.verifyDomain(domain);
+      expect.unreachable('expected VerificationError');
+    } catch (err) {
+      expect(err).toBeInstanceOf(VerificationError);
+      expect(err).not.toBeInstanceOf(UnregisteredError);
+      expect((err as VerificationError).code).toBe(VerificationCode.DNSSECFailed);
+    }
+
+    // 2. Real IdentityManager no-negative-caching sequence: missing -> publish -> VERIFIED
+    let published = false;
+    const switchableDNS: DNSResolver = {
+      fetchTXT: async (name) => {
+        if (published && name === `_dnsid.${domain}`) {
+          return [[{ strings: [fix.txtValue], ttl: 60 }], DNSSECState.UNSIGNED];
+        }
+        return [[], DNSSECState.UNSIGNED];
+      },
+    };
+    const realMgr = new IdentityManager({}, {
+      dnsResolver: switchableDNS,
+      fetchJson: fix.fetchJson,
+      logRegistry: fix.logRegistry,
+      browserManagedTls: true,
     });
+    const kvSeq = createKnownVerifier(realMgr, { mode: 'strict' });
+    await expect(kvSeq.verifyDomain(domain)).rejects.toBeInstanceOf(UnregisteredError);
+    published = true;
+    const verifiedOut = await kvSeq.verifyDomain(domain);
+    expect(verifiedOut.status).toBe('VERIFIED');
+    expect(verifiedOut.allowed).toBe(true);
+    expect(verifiedOut.verifiedDomain?.domain).toBe(domain);
   });
 
-  describe('verifyHttpRequest', () => {
-    it('rejects missing httpVerifier or null request with ArgumentError', async () => {
-      const resolver: IdentityResolver = { verifyDomain: async () => fakeVerifiedDomain };
-      const kv = createKnownVerifier(resolver);
-      await expect(kv.verifyHttpRequest(new Request('https://partner.example/data'))).rejects.toBeInstanceOf(ArgumentError);
+  it('handles HTTP requests across Fetch Request, undici.Request, plain header records, AbortSignal, non-OWS, and linear-time OWS scan', async () => {
+    const httpVerifier: HttpRequestVerifier = {
+      verifySignedHttpRequest: vi.fn(async () => fakeVerifiedDomain()),
+    };
+    const resolver: IdentityResolver = { verifyDomain: async () => fakeVerifiedDomain() };
 
-      const kvWithHttp = createKnownVerifier(resolver, {
-        httpVerifier: { verifySignedHttpRequest: async () => fakeVerifiedDomain },
-      });
-      await expect(kvWithHttp.verifyHttpRequest(null as unknown as Request)).rejects.toBeInstanceOf(ArgumentError);
+    const kvNoHttp = createKnownVerifier(resolver);
+    await expect(kvNoHttp.verifyHttpRequest(new Request('https://partner.example/data'))).rejects.toThrow(ArgumentError);
+
+    const kvOpt = createKnownVerifier(resolver, { mode: 'optional', httpVerifier });
+    await expect(kvOpt.verifyHttpRequest(null as unknown as Request)).rejects.toThrow(ArgumentError);
+
+    // 1. Aborted AbortSignal fails closed BEFORE unsigned header check.
+    const ac = new AbortController();
+    ac.abort(new Error('caller canceled'));
+    try {
+      await kvOpt.verifyHttpRequest(new Request('https://partner.example/data'), { signal: ac.signal });
+      expect.unreachable('expected cancellation error');
+    } catch (err) {
+      expect(err).toBeInstanceOf(VerificationError);
+      expect(err).not.toBeInstanceOf(UnregisteredError);
+      expect((err as VerificationError).transient).toBe(true);
+    }
+
+    // 2. undici.Request works (even though undici Headers !== global Headers).
+    const undiciUnsigned = new UndiciRequest('https://partner.example/data');
+    const undiciOut = await kvOpt.verifyHttpRequest(undiciUnsigned as unknown as Request);
+    expect(undiciOut.status).toBe('UNREGISTERED');
+    expect(undiciOut.reason).toBe('MISSING_HTTP_SIGNATURE');
+    expect(httpVerifier.verifySignedHttpRequest).not.toHaveBeenCalled();
+
+    // 3. Plain header record with multi-value blank arrays -> UNREGISTERED; non-OWS -> delegates & fails closed.
+    const plainBlankOut = await kvOpt.verifyHttpRequest({
+      headers: { Signature: ['', '  ', '\t'], 'signature-input': [' ', ''] },
     });
+    expect(plainBlankOut.status).toBe('UNREGISTERED');
+    expect(plainBlankOut.reason).toBe('MISSING_HTTP_SIGNATURE');
+    expect(httpVerifier.verifySignedHttpRequest).not.toHaveBeenCalled();
 
-    it('classifies completely unsigned requests as UNREGISTERED without calling httpVerifier', async () => {
-      for (const headers of [{}, { Signature: '  \t ', 'Signature-Input': ' ' }] as Record<string, string>[]) {
-        for (const mode of ['strict', 'optional'] as const) {
-          let called = 0;
-          const httpVerifier: HttpRequestVerifier = {
-            verifySignedHttpRequest: async () => {
-              called++;
-              return fakeVerifiedDomain;
-            },
-          };
-          const events: UnregisteredEvent[] = [];
-          const kv = createKnownVerifier(
-            { verifyDomain: async () => fakeVerifiedDomain },
-            { mode, httpVerifier, onUnregistered: (ev) => events.push(ev) },
-          );
-          const req = new Request('https://partner.example/data', { headers });
-          if (mode === 'strict') {
-            await expect(kv.verifyHttpRequest(req)).rejects.toMatchObject({
-              name: 'UnregisteredError',
-              reason: 'MISSING_HTTP_SIGNATURE',
-              registrationUrl: REGISTRATION_URL,
-              transient: false,
-            });
-          } else {
-            const out = await kv.verifyHttpRequest(req);
-            expect(out).toEqual({
-              status: 'UNREGISTERED',
-              reason: 'MISSING_HTTP_SIGNATURE',
-              registrationUrl: REGISTRATION_URL,
-              allowed: true,
-            });
-          }
-          expect(called).toBe(0);
-          expect(events).toHaveLength(1);
-        }
+    for (const nonOws of ['\u00a0', '\ufeff', '\r', '\n', '\v', '\f']) {
+      const failVerifier: HttpRequestVerifier = {
+        verifySignedHttpRequest: vi.fn(async () => {
+          throw new VerificationError('malformed header', { code: VerificationCode.SignatureInvalid, transient: false });
+        }),
+      };
+      const kvFail = createKnownVerifier(resolver, { mode: 'optional', httpVerifier: failVerifier });
+      try {
+        await kvFail.verifyHttpRequest({ headers: { Signature: nonOws } });
+        expect.unreachable(`expected hard error for ${JSON.stringify(nonOws)}`);
+      } catch (err) {
+        expect(err).toBeInstanceOf(VerificationError);
+        expect(err).not.toBeInstanceOf(UnregisteredError);
+        expect((err as VerificationError).code).toBe(VerificationCode.SignatureInvalid);
       }
+      expect(failVerifier.verifySignedHttpRequest).toHaveBeenCalledTimes(1);
+    }
+
+    // 4. Linear-time OWS check (no polynomial ReDoS on 50k-space adversarial header).
+    const hugeHeader = `a${' '.repeat(50_000)}b`;
+    const failBig: HttpRequestVerifier = {
+      verifySignedHttpRequest: vi.fn(async () => {
+        throw new VerificationError('oversized', { code: VerificationCode.RecordInvalid, transient: false });
+      }),
+    };
+    const kvBig = createKnownVerifier(resolver, { mode: 'optional', httpVerifier: failBig });
+    const start = performance.now();
+    await expect(kvBig.verifyHttpRequest({ headers: { Signature: hugeHeader } })).rejects.toBeInstanceOf(VerificationError);
+    expect(performance.now() - start).toBeLessThan(100);
+    expect(failBig.verifySignedHttpRequest).toHaveBeenCalledTimes(1);
+
+    // 5. Partial headers with buggy custom verifier returning success still fail closed.
+    const buggyVerifier: HttpRequestVerifier = {
+      verifySignedHttpRequest: vi.fn(async () => fakeVerifiedDomain()),
+    };
+    const kvBuggy = createKnownVerifier(resolver, { mode: 'optional', httpVerifier: buggyVerifier });
+    try {
+      await kvBuggy.verifyHttpRequest(new Request('https://partner.example/data', { headers: { Signature: 'sig1=:AAAA:' } }));
+      expect.unreachable('expected SignatureInvalid');
+    } catch (err) {
+      expect(err).toBeInstanceOf(VerificationError);
+      expect((err as VerificationError).code).toBe(VerificationCode.SignatureInvalid);
+    }
+  });
+
+  it('integrates end-to-end with real HttpSignaturesProfile + IdentityManager (valid, RecordNotFound, partial, forged, multi-signature)', async () => {
+    const domain = 'agent.example.com';
+    const fix = buildRealPublishedFixture(domain);
+    const mgr = new IdentityManager({}, {
+      dnsResolver: {
+        fetchTXT: async (name) =>
+          name === `_dnsid.${domain}`
+            ? [[{ strings: [fix.txtValue], ttl: 60 }], DNSSECState.UNSIGNED]
+            : [[], DNSSECState.UNSIGNED],
+      },
+      fetchJson: fix.fetchJson,
+      logRegistry: fix.logRegistry,
+      browserManagedTls: true,
     });
-
-    it('delegates partial signature headers to real HttpSignaturesProfile and keeps hard error in optional mode', async () => {
-      const idm = new IdentityManager();
-      const httpProfile = createHttpSignaturesProfile({
-        domain: 'partner.example.com',
-        identityResolver: idm,
-      });
-      let observerCalls = 0;
-      const kv = createKnownVerifier(idm, {
-        mode: 'optional',
-        httpVerifier: httpProfile,
-        onUnregistered: () => { observerCalls++; },
-      });
-
-      const partial1 = new Request('https://partner.example/data', {
-        headers: { Signature: 'sig1=:AAAA:' },
-      });
-      const partial2 = new Request('https://partner.example/data', {
-        headers: { 'Signature-Input': 'sig1=("@method");keyid="agent.example.com#k1";created=1700000000' },
-      });
-
-      for (const req of [partial1, partial2]) {
-        let caught: unknown;
-        try {
-          await kv.verifyHttpRequest(req);
-        } catch (err) {
-          caught = err;
-        }
-        expect(caught).toBeInstanceOf(VerificationError);
-        expect(caught).not.toBeInstanceOf(UnregisteredError);
-      }
-      expect(observerCalls).toBe(0);
+    const signerProfile = createHttpSignaturesProfile({
+      domain,
+      identityResolver: mgr,
+      keyProvider: fix.opKeyProvider,
     });
+    const verifierProfile = createHttpSignaturesProfile({
+      domain: 'partner.example.com',
+      identityResolver: mgr,
+    });
+    const kvOpt = createKnownVerifier(mgr, { mode: 'optional', httpVerifier: verifierProfile });
 
-    it('maps RecordNotFound from signed HTTP request to UNREGISTERED with normalized claimed domain', async () => {
-      const kv = createKnownVerifier(
-        { verifyDomain: async () => fakeVerifiedDomain },
-        {
-          mode: 'strict',
-          httpVerifier: {
-            verifySignedHttpRequest: async () => {
-              throw new VerificationError('no record', { code: VerificationCode.RecordNotFound });
-            },
-          },
-        },
-      );
-      const req = new Request('https://partner.example/data', {
+    // 1. Real signed HTTP request -> VERIFIED.
+    const signedReq = await signerProfile.createSignedHttpRequest(new Request('https://partner.example.com/api'));
+    const okOut = await kvOpt.verifyHttpRequest(signedReq);
+    expect(okOut.status).toBe('VERIFIED');
+    expect(okOut.allowed).toBe(true);
+    expect(okOut.verifiedDomain?.domain).toBe(domain);
+
+    // 2. Partial header (Signature only) -> real SignatureInvalid (never UNREGISTERED).
+    const partialReq = new Request('https://partner.example.com/api', {
+      headers: { Signature: signedReq.headers.get('Signature')! },
+    });
+    try {
+      await kvOpt.verifyHttpRequest(partialReq);
+      expect.unreachable('expected SignatureInvalid');
+    } catch (err) {
+      expect(err).toBeInstanceOf(VerificationError);
+      expect(err).not.toBeInstanceOf(UnregisteredError);
+      expect((err as VerificationError).code).toBe(VerificationCode.SignatureInvalid);
+    }
+
+    // 3. Real signed HTTP request for unregistered domain -> UNREGISTERED with extracted subject.
+    const unregSigner = createHttpSignaturesProfile({
+      domain: 'newagent.example.com',
+      identityResolver: mgr,
+      keyProvider: fix.opKeyProvider,
+    });
+    const unregReq = await unregSigner.createSignedHttpRequest(new Request('https://partner.example.com/api'));
+    const unregOut = await kvOpt.verifyHttpRequest(unregReq);
+    expect(unregOut.status).toBe('UNREGISTERED');
+    expect(unregOut.allowed).toBe(true);
+    expect(unregOut.reason).toBe('RECORD_NOT_FOUND');
+    expect(unregOut.subject).toBe('newagent.example.com');
+    expect(unregOut.registrationUrl).toBe(REGISTRATION_URL);
+
+    // 4. Multi-signature request combining forged registered signature + unregistered signature MUST fail closed.
+    const now = Math.floor(Date.now() / 1000);
+    const multiReq = new Request('https://partner.example.com/api', {
+      headers: {
+        Signature:
+          'sig1=:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==:, ' +
+          'sig2=:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB==:',
+        'Signature-Input':
+          `sig1=("@method" "@authority" "@target-uri");created=${now};keyid="${domain}#ku-1";alg="ed25519";tag="dnsid-http-sig-v1", ` +
+          `sig2=("@method" "@authority" "@target-uri");created=${now};keyid="newagent.example.com#ku-1";alg="ed25519";tag="dnsid-http-sig-v1"`,
+      },
+    });
+    try {
+      await kvOpt.verifyHttpRequest(multiReq);
+      expect.unreachable('multi-signature request MUST fail closed');
+    } catch (err) {
+      expect(err).toBeInstanceOf(VerificationError);
+      expect(err).not.toBeInstanceOf(UnregisteredError);
+    }
+
+    // 5. Multi-'#' keyid omits subject cleanly (uses parseKeyId).
+    const rnfHttp: HttpRequestVerifier = {
+      verifySignedHttpRequest: async () => {
+        throw new VerificationError('no record', { code: VerificationCode.RecordNotFound, transient: false });
+      },
+    };
+    const kvMH = createKnownVerifier(mgr, { mode: 'optional', httpVerifier: rnfHttp });
+    const mhOut = await kvMH.verifyHttpRequest(
+      new Request('https://partner.example.com/api', {
         headers: {
           Signature: 'sig1=:AAAA:',
-          'Signature-Input': 'sig1=("@method");keyid="NewAgent.Example.COM.#k1";created=1700000000',
+          'Signature-Input': 'sig1=("@method");keyid="agent.example.com#k1#extra"',
         },
-      });
-      await expect(kv.verifyHttpRequest(req)).rejects.toMatchObject({
-        name: 'UnregisteredError',
-        reason: 'RECORD_NOT_FOUND',
-        subject: 'newagent.example.com',
-        registrationUrl: REGISTRATION_URL,
-      });
-    });
+      }),
+    );
+    expect(mhOut.status).toBe('UNREGISTERED');
+    expect(mhOut.subject).toBeUndefined();
   });
 
-  describe('conformance vectors (when sibling compliance repo is present)', () => {
-    const fixturePath = path.resolve(
-      path.dirname(fileURLToPath(import.meta.url)),
-      '..',
-      '..',
-      'dnsid-sdk-compliance',
-      'docs',
-      'sdk-design',
-      'conformance',
-      'known-verifier.json',
-    );
-    const runIfPresent = existsSync(fixturePath) ? it : it.skip;
+  it('passes all 39 vendored conformance vectors (domainCases, httpCases, sequenceCases, constructorCases)', async () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const fixturePath = path.resolve(here, 'vectors/known-verifier.json');
+    const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
+    expect(fixture.registrationUrl).toBe(REGISTRATION_URL);
 
-    runIfPresent('matches every domain, HTTP, sequence, and constructor vector', async () => {
-      const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
-      expect(fixture.registrationUrl).toBe(REGISTRATION_URL);
+    const codeMap: Record<string, VerificationCode> = {
+      RecordNotFound: VerificationCode.RecordNotFound,
+      DNSResolution: VerificationCode.DNSResolution,
+      DNSSECFailed: VerificationCode.DNSSECFailed,
+      RecordInvalid: VerificationCode.RecordInvalid,
+      SignatureInvalid: VerificationCode.SignatureInvalid,
+      KeyNotFound: VerificationCode.KeyNotFound,
+      JWKSUnavailable: VerificationCode.JWKSUnavailable,
+      StatusUnavailable: VerificationCode.StatusUnavailable,
+      StatusNotActive: VerificationCode.StatusNotActive,
+      KeyAgeExceeded: VerificationCode.KeyAgeExceeded,
+      LogError: VerificationCode.LogError,
+      CounterpartyNotAccepted: VerificationCode.CounterpartyNotAccepted,
+    };
 
-      const codeMap: Record<string, VerificationCode> = {
-        RecordNotFound: VerificationCode.RecordNotFound,
-        DNSResolution: VerificationCode.DNSResolution,
-        DNSSECFailed: VerificationCode.DNSSECFailed,
-        RecordInvalid: VerificationCode.RecordInvalid,
-        SignatureInvalid: VerificationCode.SignatureInvalid,
-        StatusNotActive: VerificationCode.StatusNotActive,
-        TerminalState: VerificationCode.StatusNotActive,
-        KeyAgeExceeded: VerificationCode.KeyAgeExceeded,
-        LogError: VerificationCode.LogError,
-        CounterpartyNotAccepted: VerificationCode.CounterpartyNotAccepted,
-      };
+    const modeOf = (m: string) => (m === 'STRICT' ? 'strict' : m === 'OPTIONAL' ? 'optional' : (m as 'strict'));
 
-      for (const tc of fixture.domainCases) {
-        let observerCalls = 0;
-        const resolver: IdentityResolver = {
-          verifyDomain: async () => {
-            if (tc.resolverOutcome.type === 'verified') return fakeVerifiedDomain;
-            if (tc.resolverOutcome.type === 'argument_error') throw new ArgumentError('bad domain');
-            throw new VerificationError('fixture', {
-              code: codeMap[tc.resolverOutcome.code],
-              transient: tc.resolverOutcome.transient,
-              ...(tc.resolverOutcome.agentState ? { agentState: tc.resolverOutcome.agentState } : {}),
-            });
-          },
-        };
-        const kv = createKnownVerifier(resolver, {
-          mode: tc.mode.toLowerCase() as GateMode,
-          onUnregistered: () => { observerCalls++; },
+    const runUnderlying = (u: Record<string, unknown>): VerifiedDomain => {
+      if (u.kind === 'verified') return fakeVerifiedDomain(String(u.domain));
+      if (u.kind === 'verification_error') {
+        const code = codeMap[String(u.code)];
+        if (!code) throw new Error(`unmapped verification code ${String(u.code)}`);
+        throw new VerificationError(String(u.message), {
+          code,
+          transient: Boolean(u.transient),
+          ...(u.agentState ? { agentState: String(u.agentState) as never } : {}),
+          ...(u.errorCategory ? { errorCategory: String(u.errorCategory) as never } : {}),
         });
-        if (tc.expect.kind === 'outcome') {
-          const out = await kv.verifyDomain(tc.domain);
-          expect(out.status, tc.id).toBe(tc.expect.status);
-          expect(out.allowed, tc.id).toBe(tc.expect.allowed);
-          if (tc.expect.registrationUrl) expect(out.registrationUrl, tc.id).toBe(tc.expect.registrationUrl);
-          if (tc.expect.reason) expect(out.reason, tc.id).toBe(tc.expect.reason);
-          if (tc.expect.subject) expect(out.subject, tc.id).toBe(tc.expect.subject);
-        } else if (tc.expect.kind === 'unregistered_error') {
-          await expect(kv.verifyDomain(tc.domain), tc.id).rejects.toMatchObject({
-            name: 'UnregisteredError',
-            reason: tc.expect.reason,
-            subject: tc.expect.subject,
-            registrationUrl: tc.expect.registrationUrl,
-            transient: false,
-          });
-        } else if (tc.expect.kind === 'passthrough_error') {
-          let caught: unknown;
-          try { await kv.verifyDomain(tc.domain); } catch (e) { caught = e; }
-          expect(caught, tc.id).toBeInstanceOf(VerificationError);
-          expect(caught, tc.id).not.toBeInstanceOf(UnregisteredError);
-          expect((caught as VerificationError).code, tc.id).toBe(codeMap[tc.expect.code]);
-        } else if (tc.expect.kind === 'argument_error') {
-          await expect(kv.verifyDomain(tc.domain), tc.id).rejects.toBeInstanceOf(ArgumentError);
-        }
-        expect(observerCalls, tc.id).toBe(tc.expect.observerCalls);
       }
+      if (u.kind === 'argument_error') throw new ArgumentError(String(u.message));
+      if (u.kind === 'validation_error') throw new ValidationError(String(u.message));
+      throw new Error(`unhandled underlying kind ${String(u.kind)}`);
+    };
 
-      for (const tc of fixture.httpCases) {
-        let observerCalls = 0;
-        const httpVerifier: HttpRequestVerifier = {
-          verifySignedHttpRequest: async () => {
-            if (tc.httpVerifierOutcome.type === 'must_not_be_called') {
-              throw new Error(`HTTPVerifier must not be called for ${tc.id}`);
-            }
-            if (tc.httpVerifierOutcome.type === 'verified') return fakeVerifiedDomain;
-            throw new VerificationError('fixture', {
-              code: codeMap[tc.httpVerifierOutcome.code],
-              transient: tc.httpVerifierOutcome.transient,
-            });
-          },
-        };
-        const kv = createKnownVerifier(
-          { verifyDomain: async () => fakeVerifiedDomain },
-          {
-            mode: tc.mode.toLowerCase() as GateMode,
-            httpVerifier,
-            onUnregistered: () => { observerCalls++; },
-          },
-        );
-        const req = new Request('https://partner.example/data', { headers: tc.headers });
-        if (tc.expect.kind === 'outcome') {
-          const out = await kv.verifyHttpRequest(req);
-          expect(out.status, tc.id).toBe(tc.expect.status);
-          expect(out.allowed, tc.id).toBe(tc.expect.allowed);
-          if (tc.expect.registrationUrl) expect(out.registrationUrl, tc.id).toBe(tc.expect.registrationUrl);
-        } else if (tc.expect.kind === 'unregistered_error') {
-          await expect(kv.verifyHttpRequest(req), tc.id).rejects.toMatchObject({
-            name: 'UnregisteredError',
-            reason: tc.expect.reason,
-            registrationUrl: tc.expect.registrationUrl,
-            transient: false,
-          });
-        } else if (tc.expect.kind === 'passthrough_error') {
-          let caught: unknown;
-          try { await kv.verifyHttpRequest(req); } catch (e) { caught = e; }
-          expect(caught, tc.id).toBeInstanceOf(VerificationError);
-          expect(caught, tc.id).not.toBeInstanceOf(UnregisteredError);
-          expect((caught as VerificationError).code, tc.id).toBe(codeMap[tc.expect.code]);
+    const assertExpectation = async (
+      fn: () => Promise<unknown>,
+      exp: Record<string, unknown>,
+      events: UnregisteredEvent[],
+      expectedMode: 'strict' | 'optional',
+    ) => {
+      if (exp.kind === 'outcome') {
+        const out = (await fn()) as Record<string, unknown>;
+        expect(out.status).toBe(exp.status);
+        expect(out.allowed).toBe(exp.allowed);
+        if (exp.status === 'VERIFIED') {
+          expect(out.verifiedDomain).toBeDefined();
+          expect(out.registrationUrl).toBeUndefined();
+          expect(out.reason).toBeUndefined();
+          expect(out.subject).toBeUndefined();
+        } else {
+          expect(out.verifiedDomain).toBeUndefined();
+          expect(out.registrationUrl).toBe(exp.registrationUrl);
+          expect(out.reason).toBe(exp.reason);
+          expect(out.subject).toBe(exp.subject);
+          const last = events[events.length - 1];
+          expect(last).toBeDefined();
+          expect(last?.registrationUrl).toBe(exp.registrationUrl);
+          expect(last?.reason).toBe(exp.reason);
+          expect(last?.subject).toBe(exp.subject);
+          expect(last?.mode).toBe(expectedMode);
         }
-        expect(observerCalls, tc.id).toBe(tc.expect.observerCalls);
+      } else if (exp.kind === 'unregistered_error') {
+        try {
+          await fn();
+          expect.unreachable('expected UnregisteredError');
+        } catch (err) {
+          expect(err).toBeInstanceOf(UnregisteredError);
+          const u = err as UnregisteredError;
+          expect(u.reason).toBe(exp.reason);
+          expect(u.registrationUrl).toBe(exp.registrationUrl);
+          expect(u.transient).toBe(exp.transient);
+          expect(u.subject).toBe(exp.subject);
+          const last = events[events.length - 1];
+          expect(last?.reason).toBe(exp.reason);
+          expect(last?.registrationUrl).toBe(exp.registrationUrl);
+          expect(last?.subject).toBe(exp.subject);
+          expect(last?.mode).toBe(expectedMode);
+        }
+      } else if (exp.kind === 'passthrough_error') {
+        try {
+          await fn();
+          expect.unreachable('expected passthrough VerificationError');
+        } catch (err) {
+          expect(err).toBeInstanceOf(VerificationError);
+          expect(err).not.toBeInstanceOf(UnregisteredError);
+          const ve = err as VerificationError;
+          expect(ve.code).toBe(codeMap[String(exp.code)]);
+          if (exp.transient !== undefined) expect(ve.transient).toBe(exp.transient);
+          if (exp.agentState !== undefined) expect(ve.agentState).toBe(exp.agentState);
+        }
+      } else if (exp.kind === 'passthrough_argument_error') {
+        try {
+          await fn();
+          expect.unreachable('expected ArgumentError');
+        } catch (err) {
+          expect(err).toBeInstanceOf(ArgumentError);
+          expect(err).not.toBeInstanceOf(UnregisteredError);
+        }
+      } else if (exp.kind === 'passthrough_validation_error') {
+        try {
+          await fn();
+          expect.unreachable('expected ValidationError');
+        } catch (err) {
+          expect(err).toBeInstanceOf(ValidationError);
+          expect(err).not.toBeInstanceOf(UnregisteredError);
+        }
+      } else {
+        throw new Error(`unhandled expect.kind ${String(exp.kind)}`);
       }
-    });
+    };
+
+    for (const tc of fixture.domainCases) {
+      const events: UnregisteredEvent[] = [];
+      const resolver: IdentityResolver = { verifyDomain: async () => runUnderlying(tc.underlying) };
+      const mode = modeOf(tc.mode);
+      const kv = new KnownVerifier(resolver, { mode, onUnregistered: (e) => { events.push(e); } });
+      await assertExpectation(() => kv.verifyDomain(tc.domain), tc.expect, events, mode);
+      expect(events).toHaveLength(tc.expect.observerCalls);
+    }
+
+    for (const tc of fixture.httpCases) {
+      const events: UnregisteredEvent[] = [];
+      let httpCalls = 0;
+      const httpVerifier: HttpRequestVerifier = {
+        verifySignedHttpRequest: async () => {
+          httpCalls++;
+          if (tc.underlying.kind === 'must_not_be_called') {
+            throw new Error(`httpVerifier must not be called for ${tc.id}`);
+          }
+          return runUnderlying(tc.underlying);
+        },
+      };
+      const mode = modeOf(tc.mode);
+      const kv = new KnownVerifier(
+        { verifyDomain: async () => fakeVerifiedDomain() },
+        { mode, httpVerifier, onUnregistered: (e) => { events.push(e); } },
+      );
+      const req = new Request('https://partner.example/data', { headers: tc.headers });
+      await assertExpectation(() => kv.verifyHttpRequest(req), tc.expect, events, mode);
+      if (tc.underlying.kind === 'must_not_be_called') {
+        expect(httpCalls).toBe(0);
+      }
+      expect(events).toHaveLength(tc.expect.observerCalls);
+    }
+
+    for (const seq of fixture.sequenceCases) {
+      let stepIdx = 0;
+      const events: UnregisteredEvent[] = [];
+      const resolver: IdentityResolver = {
+        verifyDomain: async () => runUnderlying(seq.steps[stepIdx].underlying),
+      };
+      const mode = modeOf(seq.mode);
+      const kv = new KnownVerifier(resolver, { mode, onUnregistered: (e) => { events.push(e); } });
+      for (let i = 0; i < seq.steps.length; i++) {
+        stepIdx = i;
+        const before = events.length;
+        await assertExpectation(() => kv.verifyDomain(seq.domain), seq.steps[i].expect, events, mode);
+        expect(events.length - before).toBe(seq.steps[i].expect.observerCallsDelta);
+        expect(events.length).toBe(seq.steps[i].expect.observerCallsTotal);
+      }
+    }
+
+    for (const ctor of fixture.constructorCases) {
+      expect(ctor.expect.kind).toBe('argument_error');
+      const resolver = ctor.resolverPresent
+        ? ({ verifyDomain: async () => fakeVerifiedDomain() } as IdentityResolver)
+        : (null as unknown as IdentityResolver);
+      if (ctor.operation === 'verify_http_request') {
+        const kv = new KnownVerifier(resolver, { mode: modeOf(ctor.mode) });
+        await expect(kv.verifyHttpRequest(new Request('https://partner.example/data'))).rejects.toBeInstanceOf(ArgumentError);
+      } else {
+        expect(() => new KnownVerifier(resolver, { mode: modeOf(ctor.mode) })).toThrow(ArgumentError);
+      }
+    }
   });
 });

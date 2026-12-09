@@ -91,6 +91,7 @@ A runnable version lives in [`examples/validate-domain`](examples/validate-domai
 | `@dnsid-ai/web-bot-auth` | DNSid Web Bot Auth request signing/verification and signed key directories. |
 | `@dnsid-ai/registry` | Registry client and TXT publishing helpers. |
 | `@dnsid-ai/foundry` | Private, unreleased Node.js Known Foundry creation and durable recovery. Server acceptance gates remain open; see the [package README](packages/foundry/README.md). |
+| `@dnsid-ai/known-verify` | Private, unreleased runtime-neutral Known Verifier extension adding `UNREGISTERED` outcomes, permanent registration URL, and `strict`/`optional` gate modes; see the [package README](packages/known-verify/README.md). |
 | `@dnsid-ai/log-c2sp-tlog` | Portable C2SP lifecycle reader/verifier with Node transport defaults and an injected browser transport; `/writer` and `/version` subpaths support lightweight consumers. |
 | `@dnsid-ai/key-aws` | AWS KMS-backed key provider. |
 

@@ -96,6 +96,8 @@ import {
 } from '@dnsid-ai/sdk';
 import { LocalKeyProvider, createNodeIdentityManager } from '@dnsid-ai/sdk/node';
 import { AwsKmsKeyProvider, AwsSdkKmsFacade } from '@dnsid-ai/key-aws';
+import * as sdkNamespace from '@dnsid-ai/sdk';
+import * as coreNamespace from '@dnsid-ai/protocol';
 import { create as createFoundry, FileFoundryStore, SigningPaused } from '@dnsid-ai/foundry';
 import { createKnownVerifier, KnownVerifier, UnregisteredError, REGISTRATION_URL } from '@dnsid-ai/known-verify';
 import { GcpCloudKmsKeyProvider } from '@dnsid-ai/key-gcp';
@@ -106,6 +108,10 @@ for (const value of [IdentityManager, RootIdentityManager, LocalKeyProvider, Log
 for (const value of [createFoundry, FileFoundryStore, SigningPaused]) if (typeof value !== 'function') throw new Error('expected Foundry ESM function export');
 for (const value of [createKnownVerifier, KnownVerifier, UnregisteredError]) if (typeof value !== 'function') throw new Error('expected Known Verifier ESM function export');
 if (REGISTRATION_URL !== 'https://knownsystems.ai/register') throw new Error('expected Known Verifier REGISTRATION_URL export');
+for (const forbidden of ['createKnownVerifier', 'KnownVerifier', 'UnregisteredError', 'REGISTRATION_URL']) {
+  if (forbidden in sdkNamespace) throw new Error('core @dnsid-ai/sdk ESM must not re-export ' + forbidden);
+  if (forbidden in coreNamespace) throw new Error('core @dnsid-ai/protocol ESM must not re-export ' + forbidden);
+}
 if (DNSSECState.VALID !== 'VALID') throw new Error('expected root DNSSECState export');
 if (JWKS_MAX_RESPONSE_BYTES !== 256 * 1024) throw new Error('expected root JWKS_MAX_RESPONSE_BYTES export');
 if (STATUS_MAX_RESPONSE_BYTES !== 16 * 1024) throw new Error('expected root STATUS_MAX_RESPONSE_BYTES export');
@@ -137,7 +143,8 @@ for (const value of [foundry.create, foundry.FileFoundryStore, foundry.SigningPa
 for (const value of [knownVerify.createKnownVerifier, knownVerify.KnownVerifier, knownVerify.UnregisteredError]) if (typeof value !== 'function') throw new Error('expected Known Verifier CJS function export');
 if (knownVerify.REGISTRATION_URL !== 'https://knownsystems.ai/register') throw new Error('expected Known Verifier CJS REGISTRATION_URL export');
 if ('create' in sdk || 'FoundryIdentity' in sdk) throw new Error('core must not re-export Foundry');
-if ('createKnownVerifier' in sdk || 'KnownVerifier' in sdk || 'UnregisteredError' in sdk) throw new Error('core must not re-export Known Verifier');
+if ('createKnownVerifier' in sdk || 'KnownVerifier' in sdk || 'UnregisteredError' in sdk || 'REGISTRATION_URL' in sdk) throw new Error('core @dnsid-ai/sdk CJS must not re-export Known Verifier');
+if ('createKnownVerifier' in core || 'KnownVerifier' in core || 'UnregisteredError' in core || 'REGISTRATION_URL' in core) throw new Error('core @dnsid-ai/protocol CJS must not re-export Known Verifier');
 if (sdk.DNSSECState.VALID !== 'VALID') throw new Error('expected root DNSSECState export');
 if (sdk.JWKS_MAX_RESPONSE_BYTES !== 256 * 1024) throw new Error('expected root JWKS_MAX_RESPONSE_BYTES export');
 if (sdk.STATUS_MAX_RESPONSE_BYTES !== 16 * 1024) throw new Error('expected root STATUS_MAX_RESPONSE_BYTES export');
@@ -223,6 +230,12 @@ import {
   issueManagedIdentity,
   rotateManagedOperationalKey,
 } from '@dnsid-ai/sdk';
+import {
+  createKnownVerifier,
+  KnownVerifier,
+  UnregisteredError,
+  REGISTRATION_URL,
+} from '@dnsid-ai/known-verify';
 
 globalThis.__dnsidBrowserExports = [
   DomainLog,
@@ -230,6 +243,10 @@ globalThis.__dnsidBrowserExports = [
   createIdentityManager,
   issueManagedIdentity,
   rotateManagedOperationalKey,
+  createKnownVerifier,
+  KnownVerifier,
+  UnregisteredError,
+  REGISTRATION_URL,
 ];
 `);
 
