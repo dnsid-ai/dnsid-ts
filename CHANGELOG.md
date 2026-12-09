@@ -1,4 +1,12 @@
 
+## [0.40.2] - 2026-12-09
+
+### Bug Fixes
+
+- fix: align verification and managed recovery with compliance design ([#190](https://github.com/dnsid-ai/dnsid-ts/pull/190))
+- fix(sdk): preserve recovery keys for managed registry clients ([#192](https://github.com/dnsid-ai/dnsid-ts/pull/192))
+
+
 ## [0.40.1] - 2026-12-08
 
 ### Documentation

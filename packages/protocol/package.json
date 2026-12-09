@@ -1,7 +1,7 @@
 {
   "name": "@dnsid-ai/protocol",
   "author": "Known Systems AI, Inc.",
-  "version": "0.40.1",
+  "version": "0.40.2",
   "description": "DNSid protocol core contracts, TXT record parsing, JWKS validation, and identity verification engine.",
   "type": "module",
   "types": "./dist/index.d.ts",
