@@ -591,8 +591,9 @@ describe('IdentityManager.verifyDomain()', () => {
       expect(fetchTXT).toHaveBeenCalledTimes(2);
     });
 
-    it('does not let an evicted status refresh remove newer verification', async () => {
+    it('invalidates newer verification when an evicted status refresh observes revocation', async () => {
       const { fixture } = await setup();
+      const fetchTXT = vi.spyOn(fixture.dnsResolver, 'fetchTXT');
       const staleStatus = deferred();
       const cache = new InMemoryIdentityCache();
       let statusCalls = 0;
@@ -616,11 +617,12 @@ describe('IdentityManager.verifyDomain()', () => {
 
       const oldRefresh = manager.verifyDomain('agent.example.com');
       manager.evictDomain('agent.example.com');
-      const newResult = await manager.verifyDomain('agent.example.com');
+      await manager.verifyDomain('agent.example.com');
       staleStatus.resolve();
       await expect(oldRefresh).rejects.toMatchObject({ code: VerificationCode.StatusNotActive });
 
-      expect((await manager.verifyDomain('agent.example.com')).verifiedAt).toEqual(newResult.verifiedAt);
+      await manager.verifyDomain('agent.example.com');
+      expect(fetchTXT).toHaveBeenCalledTimes(3);
       expect(cache.get('agent.example.com')).toBeNull(); // Domain-only keys cannot cross manager namespaces.
     });
 

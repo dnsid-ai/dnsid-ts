@@ -714,9 +714,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
       this.inFlightStatusRefreshes.delete(domain);
     }
     // ponytail: shared work has a 30s cap; expose a worker budget if longer scans become necessary.
-    shared.promise = withVerificationBudget(signal => operation(signal, () => {
-      if (map.get(domain) === shared) this.evictDomain(domain);
-    }), { signal: controller.signal }).then(result => {
+    shared.promise = withVerificationBudget(signal => operation(signal, () => this.evictDomain(domain)), { signal: controller.signal }).then(result => {
       if (!controller.signal.aborted && map.get(domain) === shared) {
         if (map === this.inFlightRefreshes) {
           // Older lookups/status checks must not overwrite the refreshed key state.
