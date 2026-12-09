@@ -1,7 +1,7 @@
 {
   "name": "@dnsid-ai/web-bot-auth",
   "author": "Known Systems AI, Inc.",
-  "version": "0.40.1",
+  "version": "0.40.2",
   "description": "DNSid Web Bot Auth profile helpers.",
   "type": "module",
   "types": "./dist/index.d.ts",
@@ -36,8 +36,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@dnsid-ai/protocol": "^0.40.1",
-    "@dnsid-ai/http-signatures": "^0.40.1"
+    "@dnsid-ai/protocol": "^0.40.2",
+    "@dnsid-ai/http-signatures": "^0.40.2"
   },
   "publishConfig": {
     "access": "public"
