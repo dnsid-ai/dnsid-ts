@@ -56,6 +56,48 @@ JOSE, HTTP Message Signature, and OIDC profiles may use this verifier as their
 `identityResolver` while omitting `keyProvider`. Their signing or minting methods
 then fail with `ArgumentError`.
 
+### Registry management API selection
+
+`RegistryClient` defaults to Identity Digital v1. Select Open DNSid Server
+contract 0.3.0 with `api: 'v2'` and an explicit `baseUrl`, or set
+`DNSID_REGISTRY_API=v2` and `DNSID_REGISTRY_URL` for
+`createRegistryClientFromEnvironment()`. Deployment files accept `registry.api`.
+Explicit client options override loaded values.
+
+Managed issuance and rotation retain the existing `idempotencyKey` and exact
+signed bytes on both APIs. Keep the key stable through retries and recovery.
+V1 sends it as transport metadata; v2 uses it only as the local recovery
+identifier and sends no idempotency header. Existing saved states need no
+additional operation-identifier field or migration.
+
+Managed issuance and rotation use the same common results for both APIs. For v2,
+pass the original `registration` when starting an operation. Saved operations
+retain the registry URL, API, immutable registration ID, stream and exact bytes.
+Resume rejects a different saved registry URL or API before key access or network
+requests. A missing saved `registryApi` means v1; new operations always store it.
+Legacy v1 records may inherit a missing URL from the supplied v1 client.
+v2 records require an explicit saved URL and API; they cannot use this fallback.
+
+A matching v2 `logged` response is accepted directly. Queued and indeterminate
+submissions are followed through status, not blindly resubmitted. v2 requires a
+`confirmationReader` bound to the saved `logReference` on both start and resume.
+The SDK builds a `SubmissionSearch` from its verified stream read and passes it
+on every submission, including recovery. Issuance supplies its trusted entity
+key; a rotation reader needs that trust configured or established by prior
+bilateral verification. The SDK does not derive log trust from registry answers.
+Without a history search or a verified exact-byte match, the result stays
+`indeterminate` and signing stays paused. Do not resubmit or prepare a new event;
+recovery requires an explicit application or operator decision. Search read or
+verification failures return an indeterminate result with the original `cause`.
+v2 appends a rotation before publishing the new key; activation still waits for
+both verified publication and continuity.
+
+Foundry requires v1 and rejects a v2 selection, including an injected client,
+before onboarding or key provisioning. `UnsupportedRegistry` is shared by
+Foundry, registry and SDK exports; it has `category: 'UnsupportedRegistry'` and
+`resumable: false`, `transient: false`, and the selected `api` and `operation`.
+It is not a subclass of `FoundryError`. Injected registry clients and wrappers must report their `registryUrl` and `api`.
+
 ### Registry-managed C2SP key rotation
 
 `rotateManagedOperationalKey()` composes the registry client, C2SP prepared-event
@@ -74,7 +116,7 @@ but local key-state reconciliation is incomplete. Resume with the error's exact
 rotation state; already-completed activation or supersession is not repeated.
 
 Rotation requires `persistRotation`, `setApplicationSigningPaused`,
-`setApplicationSigner`, and `verifyPublicationEvidence`. The verifier must return
+`setApplicationSigner`, and `identityManager`. The verifier must return
 fresh protocol-verified signed TXT/ku evidence; evict old publication evidence
 before verification. Acceptance is checked against the saved bytes/hash, new
 key, and indexed log reference before publication and continuity checks.
@@ -83,7 +125,7 @@ Supply stable `previousProviderReference` and `newProviderReference` values;
 `targetKeyProvider` optionally selects another provider. Recovery uses
 `resolveKeyProvider(reference)` to restore the saved providers, not current
 deployment settings. It restores the saved new signer before unpausing.
-Old rotation records without the new bindings must not be resumed automatically.
+Old rotation records without saved provider references must not be resumed automatically.
 Recovery rejects unrelated active source keys. A removed previous key is accepted
 only with saved acceptance and the exact saved target key already active; for
 cross-provider recovery, the source must have no active key. Provider lookup
@@ -338,7 +380,7 @@ Machine-readable classification of a DNSid verification failure, carried on [Ver
 CounterpartyNotAccepted: "CounterpartyNotAccepted";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L28)
+Defined in: [packages/protocol/src/errors.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L32)
 
 Configured `trustedEntities` policy denied a protocol-valid counterparty. Always permanent.
 
@@ -366,6 +408,18 @@ Defined in: [packages/protocol/src/errors.ts:6](https://github.com/dnsid-ai/dnsi
 
 DNSSEC validation failed, or the zone is unsigned when the configured DNSSEC mode requires signing.
 
+<a id="fetchpolicydenied"></a>
+
+##### FetchPolicyDenied
+
+```ts
+FetchPolicyDenied: "FetchPolicyDenied";
+```
+
+Defined in: [packages/protocol/src/errors.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L18)
+
+Destination-address policy, URL credentials/fragments, or redirect-count limit denied the fetch. Non-transient.
+
 <a id="httperror"></a>
 
 ##### HTTPError
@@ -374,9 +428,21 @@ DNSSEC validation failed, or the zone is unsigned when the configured DNSSEC mod
 HTTPError: "HTTPError";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L18)
+Defined in: [packages/protocol/src/errors.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L20)
 
-An HTTPS endpoint returned an unexpected HTTP status. Server errors are transient.
+Unexpected HTTP status, carried in `httpStatus`. Only 408, 429, and 500–599 are transient.
+
+<a id="jwksunavailable"></a>
+
+##### JWKSUnavailable
+
+```ts
+JWKSUnavailable: "JWKSUnavailable";
+```
+
+Defined in: [packages/protocol/src/errors.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L22)
+
+A required JWKS could not be reached or completely read due to a transport failure. Transient.
 
 <a id="keyageexceeded"></a>
 
@@ -386,7 +452,7 @@ An HTTPS endpoint returned an unexpected HTTP status. Server errors are transien
 KeyAgeExceeded: "KeyAgeExceeded";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L20)
+Defined in: [packages/protocol/src/errors.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L24)
 
 The operational key is older than the identity record's `ka` maximum key age.
 
@@ -410,7 +476,7 @@ An application signature's key ID is absent from the signer's verified operation
 LogError: "LogError";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L26)
+Defined in: [packages/protocol/src/errors.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L30)
 
 A transparency log read, entry check, or consistency verification failed.
 
@@ -424,7 +490,7 @@ RecordInvalid: "RecordInvalid";
 
 Defined in: [packages/protocol/src/errors.ts:10](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L10)
 
-The identity record or a fetched JWKS is malformed or fails protocol validation.
+The identity record, fetched JWKS/status, JSON, or decoded response size fails validation.
 
 <a id="recordnotfound"></a>
 
@@ -458,7 +524,7 @@ The identity record signature (or a bilateral binding signature) does not verify
 StatusNotActive: "StatusNotActive";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L24)
+Defined in: [packages/protocol/src/errors.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L28)
 
 The agent status document reports a state other than active (e.g. revoked or retired).
 
@@ -470,9 +536,9 @@ The agent status document reports a state other than active (e.g. revoked or ret
 StatusUnavailable: "StatusUnavailable";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L22)
+Defined in: [packages/protocol/src/errors.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L26)
 
-The agent status endpoint is unreachable or returned an unusable response.
+The status endpoint could not be reached or completely read due to a transport failure. Transient.
 
 <a id="tlserror"></a>
 
@@ -484,7 +550,7 @@ TLSError: "TLSError";
 
 Defined in: [packages/protocol/src/errors.ts:16](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L16)
 
-An HTTPS fetch of the JWKS or status endpoint failed at the transport/TLS layer.
+TLS certificate validation, HTTPS-only policy, or redirect host policy failed. Non-transient.
 
 ## Type Aliases
 
@@ -514,7 +580,7 @@ Defined in: [packages/protocol/src/types.ts:14](https://github.com/dnsid-ai/dnsi
 type CreateIdentityManagerDependencies = IdentityManagerDependencies & Required<Pick<IdentityManagerDependencies, "dnsResolver" | "fetchJson">>;
 ```
 
-Defined in: [packages/sdk/src/index.ts:103](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/index.ts#L103)
+Defined in: [packages/sdk/src/index.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/index.ts#L106)
 
 Runtime-neutral dependencies: DNS and JSON fetching must be injected.
 
@@ -528,7 +594,14 @@ Runtime-neutral dependencies: DNS and JSON fetching must be injected.
 type JsonFetcher = (url, opts?) => Promise<FetchResult>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L84)
+Defined in: [packages/protocol/src/identity-manager.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L99)
+
+HTTPS JSON fetcher. Enforce URL/redirect policy and `maxResponseBytes` while reading.
+Report unexpected statuses as `HTTPError` with `httpStatus`, TLS/HTTPS/redirect-host failures as permanent
+`TLSError`, destination-address/credentials/fragments/redirect-count denials as `FetchPolicyDenied`,
+and malformed JSON or decoded size violations as permanent `RecordInvalid`, retaining
+causes. The verifier maps untyped transport failures to endpoint-specific unavailable errors.
+Invocation cancellation must remain distinct from a per-request timeout.
 
 #### Parameters
 
@@ -572,7 +645,7 @@ type LifecycleErrorCategory =
   | "CHECKPOINT_STORE_ERROR";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L32)
+Defined in: [packages/protocol/src/errors.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L36)
 
 Stable, language-neutral categories used by lifecycle conformance vectors.
 
@@ -642,16 +715,10 @@ Defined in: [packages/protocol/src/log.ts:4](https://github.com/dnsid-ai/dnsid-t
 ### ManagedIssuanceSubmission
 
 ```ts
-type ManagedIssuanceSubmission =
-  | SubmissionResult
-  | {
-  entryHash: string;
-  errorCode?: string;
-  state: "indeterminate";
-};
+type ManagedIssuanceSubmission = SubmissionResult;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L45)
+Defined in: [packages/sdk/src/managed-issuance.ts:48](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L48)
 
 ***
 
@@ -731,7 +798,7 @@ Pre-RFC moving verification selector. Never published while version 1 is a draft
 const JWKS_MAX_RESPONSE_BYTES: number;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L72)
+Defined in: [packages/protocol/src/identity-manager.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L77)
 
 ***
 
@@ -811,7 +878,7 @@ Defined in: [packages/protocol/src/jwks.ts:6](https://github.com/dnsid-ai/dnsid-
 const STATUS_MAX_RESPONSE_BYTES: number;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L73)
+Defined in: [packages/protocol/src/identity-manager.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L78)
 
 ***
 
@@ -872,7 +939,7 @@ lifecycle state.
 function canonicalIssuanceBinding(event): Uint8Array;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1144](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1144)
+Defined in: [packages/protocol/src/identity-manager.ts:1126](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1126)
 
 Canonical bytes covered by BOTH the entity signature and the operational
 countersignature of a draft-01 bilateral ISSUANCE event. Both signatures
@@ -893,6 +960,38 @@ Replace with the spec's canonicalization/test vectors once they land.
 
 ***
 
+<a id="classifyverificationfetcherror"></a>
+
+### classifyVerificationFetchError()
+
+```ts
+function classifyVerificationFetchError(cause, resourceType?): VerificationError;
+```
+
+Defined in: [packages/protocol/src/fetch-errors.ts:10](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/fetch-errors.ts#L10)
+
+Classifies a JSON verification fetch failure, preserving its cause.
+Fetchers must report HTTP failures as `VerificationError` with `HTTPError` and `httpStatus`,
+TLS/HTTPS/redirect-host failures as non-transient `TLSError`, and other fetch-policy rejections as
+non-transient `FetchPolicyDenied`. Pass invocation cancellation through separately.
+Untyped failures are transport failures unless they identify TLS or malformed JSON/document data.
+
+#### Parameters
+
+##### cause
+
+`unknown`
+
+##### resourceType?
+
+`"jwks"` \| `"status"`
+
+#### Returns
+
+[`VerificationError`](https://docs.dnsid.ai/reference/ts/dnsid-classes/#verificationerror)
+
+***
+
 <a id="createbrowserjsonfetcher"></a>
 
 ### createBrowserJsonFetcher()
@@ -901,13 +1000,15 @@ Replace with the spec's canonicalization/test vectors once they land.
 function createBrowserJsonFetcher(options?): JsonFetcher;
 ```
 
-Defined in: [packages/protocol/src/browser-json-fetcher.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/browser-json-fetcher.ts#L23)
+Defined in: [packages/protocol/src/browser-json-fetcher.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/browser-json-fetcher.ts#L26)
 
 `fetchJson` for browsers: protocol JSON (JWKS, entity keys, status) over browser-validated HTTPS.
 
 Mirrors the Node transport's policy: HTTPS only, `allowedHost` (with `domainBoundary`) enforced on
 the final URL after any redirects, HTTP 200 required, bounded body, 10-second deadline, and the
-same error codes. It omits credentials and bypasses the HTTP cache. Browsers do not expose the
+same error codes, including endpoint-specific unavailable errors via `resourceType` (default `jwks`).
+Unexpected statuses carry `httpStatus`; only 408, 429, and 500–599 are transient.
+It omits credentials and bypasses the HTTP cache. Browsers do not expose the
 peer certificate, so results carry `tlsCert: null`: create the verifier with
 `browserManagedTls: true`. Responses must allow CORS reads.
 
@@ -972,7 +1073,7 @@ in docs/security.md, for example `createDohResolver('https://cloudflare-dns.com/
 function createIdentityManager(config, deps): IdentityManager;
 ```
 
-Defined in: [packages/sdk/src/index.ts:127](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/index.ts#L127)
+Defined in: [packages/sdk/src/index.ts:130](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/index.ts#L130)
 
 Creates a DNSid IdentityManager from explicitly injected runtime dependencies.
 
@@ -1019,7 +1120,7 @@ const verified = await idm.verifyDomain('agent.example');
 function createIdentityVerifier(config, deps): IdentityManager;
 ```
 
-Defined in: [packages/sdk/src/index.ts:137](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/index.ts#L137)
+Defined in: [packages/sdk/src/index.ts:140](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/index.ts#L140)
 
 Creates a verification-only IdentityManager: same constructor, `config.identity` omitted.
 
@@ -1295,7 +1396,7 @@ ValidationError if the name is empty, contains empty labels, has any label over 
 function normalizePrivateAddressHost(entry): string;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:183](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L183)
+Defined in: [packages/protocol/src/identity-manager.ts:195](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L195)
 
 Validates one `TransportConfig.privateAddressHosts` entry and returns it normalized: lowercase,
 no trailing dot, leading dot preserved for suffix entries such as `.test`. IP literals, ports,
@@ -1488,7 +1589,7 @@ ArgumentError if the key ID is malformed.
 function requireLocalDomain(manager): string;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:117](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L117)
+Defined in: [packages/protocol/src/identity-manager.ts:132](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L132)
 
 Returns `config.identity.domain` or throws `ArgumentError` for verification-only managers.
 
@@ -1512,7 +1613,7 @@ Returns `config.identity.domain` or throws `ArgumentError` for verification-only
 function resumeManagedIssuance(options): Promise<ManagedIssuanceState>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:144](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L144)
+Defined in: [packages/sdk/src/managed-issuance.ts:145](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L145)
 
 Resumes only the durable operation, reusing its preparation key or exact completed bytes.
 
@@ -1536,10 +1637,10 @@ Resumes only the durable operation, reusing its preparation key or exact complet
 function resumeManagedOperationalKeyRotation(options): Promise<ManagedKeyRotationResult>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:217](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L217)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:226](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L226)
 
 Continues a persisted rotation from its saved state:
-- not accepted: pause signing and resubmit the exact saved bytes with the same idempotency key;
+- not accepted: pause signing and reconcile the exact saved bytes through the registry adapter;
 - accepted, not activated: pause signing, verify the new publication, activate, and resume signing;
 - activated, signing paused: restore the signer and resume signing without network calls;
 - activated, signing resumed: restore the signer only. This state is terminal: archive it, and
@@ -1601,7 +1702,7 @@ retried unless callers explicitly override shouldRetry.
 function rotateManagedOperationalKey(options): Promise<ManagedKeyRotationResult>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:125](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L125)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:131](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L131)
 
 Runs C2SP registry-managed rotation. The registry owns managed ku publication
 and append reconciliation; local activation happens only after an accepted
@@ -1701,7 +1802,7 @@ Validates the DNSid JSON status profile returned by the `su` endpoint.
 function validateDnsidConfig(config?): DnsidConfig;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:308](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L308)
+Defined in: [packages/protocol/src/identity-manager.ts:320](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L320)
 
 Validates and snapshots a [DnsidConfig](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#dnsidconfig). Shared by every constructor and loader so all
 initialization paths apply identical defaults and rejections.
@@ -1732,7 +1833,7 @@ function verifyBilateralBinding(
 }>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1181](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1181)
+Defined in: [packages/protocol/src/identity-manager.ts:1163](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1163)
 
 draft-01 step-5 bilateral binding check. ISSUANCE is bilateral: it is only
 valid when BOTH the accountable-entity record-signing key (ek) and the initial
@@ -1966,6 +2067,14 @@ Re-exports [publishToRegistry](https://docs.dnsid.ai/reference/ts/dnsid-registry
 
 ***
 
+<a id="registryapi-3"></a>
+
+### RegistryApi
+
+Re-exports [RegistryApi](https://docs.dnsid.ai/reference/ts/dnsid-registry/#registryapi-2)
+
+***
+
 <a id="registryclient-4"></a>
 
 ### RegistryClient
@@ -1979,6 +2088,30 @@ Re-exports [RegistryClient](https://docs.dnsid.ai/reference/ts/dnsid-registry/#r
 ### RegistryWorkflowError
 
 Re-exports [RegistryWorkflowError](https://docs.dnsid.ai/reference/ts/dnsid-registry/#registryworkflowerror)
+
+***
+
+<a id="submissionoptions"></a>
+
+### SubmissionOptions
+
+Re-exports [SubmissionOptions](https://docs.dnsid.ai/reference/ts/dnsid-registry/#submissionoptions)
+
+***
+
+<a id="submissionsearch"></a>
+
+### SubmissionSearch
+
+Re-exports [SubmissionSearch](https://docs.dnsid.ai/reference/ts/dnsid-registry/#submissionsearch)
+
+***
+
+<a id="unsupportedregistry"></a>
+
+### UnsupportedRegistry
+
+Re-exports [UnsupportedRegistry](https://docs.dnsid.ai/reference/ts/dnsid-registry/#unsupportedregistry)
 
 ***
 
@@ -2040,6 +2173,9 @@ Documented on [Core SDK: interfaces](https://docs.dnsid.ai/reference/ts/dnsid-in
 - [ManagedKeyRotationCoordination](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#managedkeyrotationcoordination)
 - [ManagedKeyRotationRegistry](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#managedkeyrotationregistry)
 - [ManagedKeyRotationResult](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#managedkeyrotationresult)
+- [ManagedRegistryBinding](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#managedregistrybinding)
+- [ManagedRegistryOptions](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#managedregistryoptions)
+- [ManagedRegistryTarget](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#managedregistrytarget)
 - [MigrationEvent](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#migrationevent)
 - [OperationalKeyRotationOptions](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#operationalkeyrotationoptions)
 - [OperationalKeyRotationResult](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#operationalkeyrotationresult)
@@ -2057,4 +2193,5 @@ Documented on [Core SDK: interfaces](https://docs.dnsid.ai/reference/ts/dnsid-in
 - [TrustedEntity](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#trustedentity)
 - [TXTRecord](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#txtrecord)
 - [VerificationConfig](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationconfig)
+- [VerificationErrorInit](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationerrorinit)
 - [VerificationOptions](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions)

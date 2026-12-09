@@ -1097,7 +1097,7 @@ describe('C2SP stream bundles', () => {
     await expect(value.options.trustedCheckpointStore.load(ORIGIN)).resolves.toBeUndefined();
   });
 
-  it('uses one default-reader bundle snapshot for binding, continuity, and key age', async () => {
+  it('uses one default-reader bundle snapshot for binding, continuity, key age, and non-revocation', async () => {
     const value = fixture();
     const endpoint = 'https://log.example/dnsid/streams/agent.example?format=bundle';
     let response = value.bytes;
@@ -1132,12 +1132,12 @@ describe('C2SP stream bundles', () => {
       checkpoint: new Uint8Array(Buffer.from(value.object.checkpoint as string, 'base64url')),
       freshnessTime: expect.any(Date),
     });
-    expect(fetchBounded).toHaveBeenCalledTimes(2);
+    expect(fetchBounded).toHaveBeenCalledOnce();
 
     response = canonicalBytes({});
     const invalidReader = registry.newReader(LR) as C2spTlogReader;
     await expect(invalidReader.verifyBilateralBinding(record, issuance.ek, issuance.ku)).rejects.toThrow('members');
-    expect(fetchBounded).toHaveBeenCalledTimes(3);
+    expect(fetchBounded).toHaveBeenCalledTimes(2);
   });
 
   it('binds bundle authorization to the proofed readEvent entry', async () => {

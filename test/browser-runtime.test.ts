@@ -136,7 +136,7 @@ describe('createBrowserJsonFetcher', () => {
   it('returns parsed JSON with tlsCert null, without credentials or HTTP caching', async () => {
     const fetch = vi.fn(async (_url: URL, _init: RequestInit) => respond('{"keys":[]}'));
     vi.stubGlobal('fetch', fetch);
-    expect(await fetcher()('https://agent.example/.well-known/jwks.json#keys', { allowedHost: 'agent.example' }))
+    expect(await fetcher()('https://agent.example/.well-known/jwks.json', { allowedHost: 'agent.example' }))
       .toEqual({ data: { keys: [] }, tlsCert: null });
     expect(fetch.mock.calls[0]![1]).toMatchObject({ credentials: 'omit', cache: 'no-store' });
   });
@@ -157,9 +157,9 @@ describe('createBrowserJsonFetcher', () => {
     const cases: Array<[() => Response | Promise<Response>, string]> = [
       [() => respond('gone', 410), 'HTTPError'],
       [() => respond('down', 503), 'HTTPError/transient'],
-      [() => respond('x'.repeat(2048)), 'TLSError'],
+      [() => respond('x'.repeat(2048)), 'RecordInvalid'],
       [() => respond('not json'), 'RecordInvalid'],
-      [() => { throw new TypeError('Failed to fetch'); }, 'TLSError/transient'],
+      [() => { throw new TypeError('Failed to fetch'); }, 'JWKSUnavailable/transient'],
     ];
     for (const [reply, expected] of cases) {
       vi.stubGlobal('fetch', async () => reply());

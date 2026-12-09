@@ -97,7 +97,7 @@ describe('Foundry registry adapters', () => {
         gi: { domain: GI, state: 'pending', gate_authorized: false }, ek: { status: 'pending' } };
       for (const member of missing) delete body[member];
       const send = vi.fn<typeof fetch>(async () => Response.json(body));
-      const registry = new RegistryClient({ fetch: send as typeof fetch });
+      const registry = new RegistryClient({ baseUrl: f.registry.registryUrl, fetch: send as typeof fetch });
       await expect(create('agent', { ...f.options, registryClient: registry })).rejects.toMatchObject({
         category: 'workflow-outcome', message: 'organization onboarding is not ready', resumable: true,
       });
@@ -113,7 +113,7 @@ describe('Foundry registry adapters', () => {
       const body: Record<string, unknown> = { org_id: ORG, governance_domain: GI, gi, ek: { status: 'verified' } };
       if (missing in gi) delete gi[missing]; else delete body[missing];
       const send = vi.fn<typeof fetch>(async () => Response.json(body));
-      const registry = new RegistryClient({ fetch: send as typeof fetch });
+      const registry = new RegistryClient({ baseUrl: f.registry.registryUrl, fetch: send as typeof fetch });
       await expect(create('agent', { ...f.options, registryClient: registry })).rejects.toMatchObject({ category: 'UnsupportedRegistry', resumable: false });
       expect(send).toHaveBeenCalledOnce();
     });

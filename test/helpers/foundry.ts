@@ -49,6 +49,7 @@ export async function foundryFixture(directory: string, gi = GI) {
     options: {} as CreateOptions,
   };
   const registry: FoundryRegistry = {
+    registryUrl: 'https://registry.example', api: 'v1',
     getOrganizationOnboarding: vi.fn(async () => ({ organizationId: fixture.organizationId, governanceId: fixture.governanceId, ready: fixture.ready,
       gi: { domain: fixture.governanceId, state: fixture.ready ? 'verified' : 'pending', gateAuthorized: fixture.ready }, entityKeyStatus: 'verified' })),
     registerLiveAgent: vi.fn(async (input, idempotencyKey) => {
@@ -57,7 +58,7 @@ export async function foundryFixture(directory: string, gi = GI) {
         ...(fixture.replayWithoutDomain ? {} : { domain: DOMAIN }) };
     }),
     getRegistration: vi.fn(async (): Promise<AgentRegistration> => ({ id: 'agent-1', domain: DOMAIN, publicationAuthority: 'registry',
-      registryStatus: fixture.registryStatus, publicationConfig: pub, registryUrl: 'https://registry.example', oidcIssuerUrl: 'https://issuer.example/exact' })),
+      registryStatus: fixture.registryStatus, publicationConfig: pub, registryUrl: 'https://registry.example', registryApi: 'v1', oidcIssuerUrl: 'https://issuer.example/exact' })),
     prepareIssuance: vi.fn(async () => {
       if (accepted) throw new RegistryRequestError(409, 'TLOG_PREPARATION_MISMATCH', 'issuance already exists');
       const event: C2spIssuanceEvent = {

@@ -45,12 +45,7 @@ export class SigningPaused extends FoundryError {
   }
 }
 
-export class UnsupportedRegistry extends FoundryError {
-  constructor(facts: Omit<FoundryErrorFacts, 'resumable'> = {}) {
-    super('UnsupportedRegistry', 'registry does not serve the Identity Digital onboarding contract', { ...facts, resumable: false });
-    this.name = 'UnsupportedRegistry';
-  }
-}
+export { UnsupportedRegistry } from '@dnsid-ai/registry';
 
 /** One budget per public call; non-cancellable work is awaited before releasing its lock. */
 export class Deadline {

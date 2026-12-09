@@ -3,6 +3,7 @@ on: pull_request
 permissions:
   contents: read
   issues: write
+  packages: read # The registry interop job pulls the internal v2 server image.
 jobs:
   compliance:
     # The private compliance harness is not available to fork pull requests.

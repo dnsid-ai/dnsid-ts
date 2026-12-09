@@ -213,7 +213,13 @@ export class C2spTlogReader implements LogReader {
     if (this.options.checkpointMaxAge === undefined) throw new VerificationError('non-revocation verification requires checkpointMaxAge', { code: VerificationCode.LogError });
     const trustedEntityKey = this.options.entityKey ?? this.trustedEntityKey;
     if (!trustedEntityKey) throw new VerificationError('C2SP lifecycle verification requires a trusted entity key', { code: VerificationCode.LogError });
-    const verified = await withVerificationBudget(signal => this.loadAndVerifyHistory(domain, trustedEntityKey, signal), { signal: this.options.signal });
+    // Reuse this reader's snapshot while checkpointMaxAge still accepts it; a second fetch adds no freshness guarantee.
+    const cached = this.cachedHistory;
+    const kept = cached?.domain === domain && cached.entityKey === trustedEntityKey
+      && cached.validUntilMs !== undefined && Date.now() < cached.validUntilMs ? await cached.promise : undefined;
+    const verified = kept && Date.now() - kept.checkpointWitnessTime.getTime() <= this.options.checkpointMaxAge
+      ? kept
+      : await withVerificationBudget(signal => this.loadAndVerifyHistory(domain, trustedEntityKey, signal), { signal: this.options.signal });
     this.assertFresh(verified.checkpointWitnessTime);
     const snapshot = new DomainLog(domain, verified.events).snapshotAt(at);
     if (snapshot.historicalState === 'REVOKED' || snapshot.historicalState === 'RETIRED') {
@@ -296,6 +302,23 @@ export class C2spTlogReader implements LogReader {
     }
     await verifyLifecycle([...history.slice(0, position), { ...entry, event, leafHash: leafHash(entry.bytes) }], { ...this.verifierOptions(this.parsed, entityKey, witnessTime), signal, verifyMigration: migration ? async () => migration : undefined });
     return event;
+  }
+
+  /** Finds exact submitted bytes in this stream's verified lifecycle history. Absence is unresolved. */
+  async confirmSubmission(domain: string, bytes: Uint8Array, options: { signal?: AbortSignal; entityKey?: DnsIdJWK } = {}): Promise<{ index: number; logRef: string } | undefined> {
+    bytes = bytes.slice();
+    const signal = options.signal && this.options.signal ? AbortSignal.any([options.signal, this.options.signal]) : options.signal ?? this.options.signal;
+    return withVerificationBudget(async child => {
+      const entity = options.entityKey ?? this.options.entityKey ?? this.trustedEntityKey;
+      if (!entity) throw new C2spTlogVerificationError('submission confirmation requires a trusted entity key');
+      const history = await this.loadAndVerifyHistory(domain, entity, child);
+      const entry = history.authenticatedEntries.find(entry => equalBytes(entry.bytes, bytes));
+      if (!entry) return undefined;
+      const event = await parseC2spEventEntry(entry.bytes, this.context());
+      if (event.domain !== domain) throw new C2spTlogVerificationError('submission domain mismatch');
+      await this.verifyOccurrence(entry, event, history.indexedEvents, entity, history.checkpointWitnessTime, child, history.migration);
+      return { index: entry.index, logRef: `${this.parsed.lr}@${entry.index}` };
+    }, { signal });
   }
 
   async rebuildHistory(domain: string): Promise<LogEvent[]> { return (await this.loadCompleteHistory(domain)).events; }
