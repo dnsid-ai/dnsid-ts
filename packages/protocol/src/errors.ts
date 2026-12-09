@@ -6,19 +6,23 @@ export enum VerificationCode {
   DNSSECFailed = 'DNSSECFailed',
   /** No `_dnsid` TXT record exists (NXDOMAIN or NOERROR/NODATA). Non-transient; later verification may succeed after publication. */
   RecordNotFound = 'RecordNotFound',
-  /** The identity record or a fetched JWKS is malformed or fails protocol validation. */
+  /** The identity record, fetched JWKS/status, JSON, or decoded response size fails validation. */
   RecordInvalid = 'RecordInvalid',
   /** The identity record signature (or a bilateral binding signature) does not verify against the entity key. */
   SignatureInvalid = 'SignatureInvalid',
   /** An application signature's key ID is absent from the signer's verified operational JWKS. Permanent. */
   KeyNotFound = 'KeyNotFound',
-  /** An HTTPS fetch of the JWKS or status endpoint failed at the transport/TLS layer. */
+  /** TLS certificate validation, HTTPS-only policy, or redirect host policy failed. Non-transient. */
   TLSError = 'TLSError',
-  /** An HTTPS endpoint returned an unexpected HTTP status. Server errors are transient. */
+  /** Destination-address policy, URL credentials/fragments, or redirect-count limit denied the fetch. Non-transient. */
+  FetchPolicyDenied = 'FetchPolicyDenied',
+  /** Unexpected HTTP status, carried in `httpStatus`. Only 408, 429, and 500–599 are transient. */
   HTTPError = 'HTTPError',
+  /** A required JWKS could not be reached or completely read due to a transport failure. Transient. */
+  JWKSUnavailable = 'JWKSUnavailable',
   /** The operational key is older than the identity record's `ka` maximum key age. */
   KeyAgeExceeded = 'KeyAgeExceeded',
-  /** The agent status endpoint is unreachable or returned an unusable response. */
+  /** The status endpoint could not be reached or completely read due to a transport failure. Transient. */
   StatusUnavailable = 'StatusUnavailable',
   /** The agent status document reports a state other than active (e.g. revoked or retired). */
   StatusNotActive = 'StatusNotActive',
@@ -71,10 +75,12 @@ export interface VerificationErrorInit {
   code: VerificationCode;
   /** Lifecycle conformance category, when the failure maps to a lifecycle state-machine rule. */
   errorCategory?: LifecycleErrorCategory;
-  /** True when retrying the verification may succeed (e.g. network timeouts). Defaults to false. */
+  /** Retry eligibility. Inferred from `httpStatus` for `HTTPError`; otherwise defaults to false. */
   transient?: boolean;
-  /** Agent state reported by the status document, when the failure is state-related. */
+  /** Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP status. */
   agentState?: string;
+  /** Required for `HTTPError` only: the unexpected response status. Absent for all other codes. */
+  httpStatus?: number;
   /** Observed verified governance ID; set only for `CounterpartyNotAccepted`. */
   verifiedGovernanceId?: string;
   /** Observed verified record-signing key RFC 7638 thumbprint; set only for `CounterpartyNotAccepted`. */
@@ -94,8 +100,10 @@ export class VerificationError extends Error {
   readonly code: VerificationCode;
   /** True when retrying the verification may succeed. */
   readonly transient: boolean;
-  /** Agent state reported by the status document, when the failure is state-related. */
+  /** Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP status. */
   readonly agentState?: string;
+  /** Unexpected response status for `HTTPError`; never implies an agent lifecycle state. */
+  readonly httpStatus?: number;
   /** Lifecycle conformance category, when the failure maps to a lifecycle state-machine rule. */
   readonly errorCategory?: LifecycleErrorCategory;
   /** Observed verified governance ID (`CounterpartyNotAccepted` only). Never echoes configured policy. */
@@ -107,8 +115,11 @@ export class VerificationError extends Error {
     super(message, { cause: init.cause });
     this.name = 'VerificationError';
     this.code = init.code;
-    this.transient = init.transient ?? false;
+    this.transient = init.code === VerificationCode.HTTPError && init.httpStatus !== undefined
+      ? init.httpStatus === 408 || init.httpStatus === 429 || (init.httpStatus >= 500 && init.httpStatus <= 599)
+      : init.transient ?? false;
     this.agentState = init.agentState;
+    this.httpStatus = init.code === VerificationCode.HTTPError ? init.httpStatus : undefined;
     this.errorCategory = init.errorCategory;
     this.verifiedGovernanceId = init.verifiedGovernanceId;
     this.verifiedEntityKeyThumbprint = init.verifiedEntityKeyThumbprint;

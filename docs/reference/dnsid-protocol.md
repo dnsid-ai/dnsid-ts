@@ -221,7 +221,7 @@ Machine-readable classification of a DNSid verification failure, carried on [Ver
 CounterpartyNotAccepted: "CounterpartyNotAccepted";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L28)
+Defined in: [packages/protocol/src/errors.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L32)
 
 Configured `trustedEntities` policy denied a protocol-valid counterparty. Always permanent.
 
@@ -249,6 +249,18 @@ Defined in: [packages/protocol/src/errors.ts:6](https://github.com/dnsid-ai/dnsi
 
 DNSSEC validation failed, or the zone is unsigned when the configured DNSSEC mode requires signing.
 
+<a id="fetchpolicydenied"></a>
+
+##### FetchPolicyDenied
+
+```ts
+FetchPolicyDenied: "FetchPolicyDenied";
+```
+
+Defined in: [packages/protocol/src/errors.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L18)
+
+Destination-address policy, URL credentials/fragments, or redirect-count limit denied the fetch. Non-transient.
+
 <a id="httperror"></a>
 
 ##### HTTPError
@@ -257,9 +269,21 @@ DNSSEC validation failed, or the zone is unsigned when the configured DNSSEC mod
 HTTPError: "HTTPError";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L18)
+Defined in: [packages/protocol/src/errors.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L20)
 
-An HTTPS endpoint returned an unexpected HTTP status. Server errors are transient.
+Unexpected HTTP status, carried in `httpStatus`. Only 408, 429, and 500–599 are transient.
+
+<a id="jwksunavailable"></a>
+
+##### JWKSUnavailable
+
+```ts
+JWKSUnavailable: "JWKSUnavailable";
+```
+
+Defined in: [packages/protocol/src/errors.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L22)
+
+A required JWKS could not be reached or completely read due to a transport failure. Transient.
 
 <a id="keyageexceeded"></a>
 
@@ -269,7 +293,7 @@ An HTTPS endpoint returned an unexpected HTTP status. Server errors are transien
 KeyAgeExceeded: "KeyAgeExceeded";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L20)
+Defined in: [packages/protocol/src/errors.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L24)
 
 The operational key is older than the identity record's `ka` maximum key age.
 
@@ -293,7 +317,7 @@ An application signature's key ID is absent from the signer's verified operation
 LogError: "LogError";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L26)
+Defined in: [packages/protocol/src/errors.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L30)
 
 A transparency log read, entry check, or consistency verification failed.
 
@@ -307,7 +331,7 @@ RecordInvalid: "RecordInvalid";
 
 Defined in: [packages/protocol/src/errors.ts:10](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L10)
 
-The identity record or a fetched JWKS is malformed or fails protocol validation.
+The identity record, fetched JWKS/status, JSON, or decoded response size fails validation.
 
 <a id="recordnotfound"></a>
 
@@ -341,7 +365,7 @@ The identity record signature (or a bilateral binding signature) does not verify
 StatusNotActive: "StatusNotActive";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L24)
+Defined in: [packages/protocol/src/errors.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L28)
 
 The agent status document reports a state other than active (e.g. revoked or retired).
 
@@ -353,9 +377,9 @@ The agent status document reports a state other than active (e.g. revoked or ret
 StatusUnavailable: "StatusUnavailable";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L22)
+Defined in: [packages/protocol/src/errors.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L26)
 
-The agent status endpoint is unreachable or returned an unusable response.
+The status endpoint could not be reached or completely read due to a transport failure. Transient.
 
 <a id="tlserror"></a>
 
@@ -367,7 +391,7 @@ TLSError: "TLSError";
 
 Defined in: [packages/protocol/src/errors.ts:16](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L16)
 
-An HTTPS fetch of the JWKS or status endpoint failed at the transport/TLS layer.
+TLS certificate validation, HTTPS-only policy, or redirect host policy failed. Non-transient.
 
 ## Type Aliases
 
@@ -397,7 +421,14 @@ Defined in: [packages/protocol/src/types.ts:14](https://github.com/dnsid-ai/dnsi
 type JsonFetcher = (url, opts?) => Promise<FetchResult>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L84)
+Defined in: [packages/protocol/src/identity-manager.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L99)
+
+HTTPS JSON fetcher. Enforce URL/redirect policy and `maxResponseBytes` while reading.
+Report unexpected statuses as `HTTPError` with `httpStatus`, TLS/HTTPS/redirect-host failures as permanent
+`TLSError`, destination-address/credentials/fragments/redirect-count denials as `FetchPolicyDenied`,
+and malformed JSON or decoded size violations as permanent `RecordInvalid`, retaining
+causes. The verifier maps untyped transport failures to endpoint-specific unavailable errors.
+Invocation cancellation must remain distinct from a per-request timeout.
 
 #### Parameters
 
@@ -441,7 +472,7 @@ type LifecycleErrorCategory =
   | "CHECKPOINT_STORE_ERROR";
 ```
 
-Defined in: [packages/protocol/src/errors.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L32)
+Defined in: [packages/protocol/src/errors.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L36)
 
 Stable, language-neutral categories used by lifecycle conformance vectors.
 
@@ -582,7 +613,7 @@ Pre-RFC moving verification selector. Never published while version 1 is a draft
 const JWKS_MAX_RESPONSE_BYTES: number;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L72)
+Defined in: [packages/protocol/src/identity-manager.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L77)
 
 ***
 
@@ -648,7 +679,7 @@ Defined in: [packages/protocol/src/jwks.ts:6](https://github.com/dnsid-ai/dnsid-
 const STATUS_MAX_RESPONSE_BYTES: number;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L73)
+Defined in: [packages/protocol/src/identity-manager.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L78)
 
 ***
 
@@ -709,7 +740,7 @@ lifecycle state.
 function canonicalIssuanceBinding(event): Uint8Array;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1144](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1144)
+Defined in: [packages/protocol/src/identity-manager.ts:1126](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1126)
 
 Canonical bytes covered by BOTH the entity signature and the operational
 countersignature of a draft-01 bilateral ISSUANCE event. Both signatures
@@ -730,6 +761,38 @@ Replace with the spec's canonicalization/test vectors once they land.
 
 ***
 
+<a id="classifyverificationfetcherror"></a>
+
+### classifyVerificationFetchError()
+
+```ts
+function classifyVerificationFetchError(cause, resourceType?): VerificationError;
+```
+
+Defined in: [packages/protocol/src/fetch-errors.ts:10](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/fetch-errors.ts#L10)
+
+Classifies a JSON verification fetch failure, preserving its cause.
+Fetchers must report HTTP failures as `VerificationError` with `HTTPError` and `httpStatus`,
+TLS/HTTPS/redirect-host failures as non-transient `TLSError`, and other fetch-policy rejections as
+non-transient `FetchPolicyDenied`. Pass invocation cancellation through separately.
+Untyped failures are transport failures unless they identify TLS or malformed JSON/document data.
+
+#### Parameters
+
+##### cause
+
+`unknown`
+
+##### resourceType?
+
+`"jwks"` \| `"status"`
+
+#### Returns
+
+[`VerificationError`](https://docs.dnsid.ai/reference/ts/dnsid-protocol-classes/#verificationerror)
+
+***
+
 <a id="createbrowserjsonfetcher"></a>
 
 ### createBrowserJsonFetcher()
@@ -738,13 +801,15 @@ Replace with the spec's canonicalization/test vectors once they land.
 function createBrowserJsonFetcher(options?): JsonFetcher;
 ```
 
-Defined in: [packages/protocol/src/browser-json-fetcher.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/browser-json-fetcher.ts#L23)
+Defined in: [packages/protocol/src/browser-json-fetcher.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/browser-json-fetcher.ts#L26)
 
 `fetchJson` for browsers: protocol JSON (JWKS, entity keys, status) over browser-validated HTTPS.
 
 Mirrors the Node transport's policy: HTTPS only, `allowedHost` (with `domainBoundary`) enforced on
 the final URL after any redirects, HTTP 200 required, bounded body, 10-second deadline, and the
-same error codes. It omits credentials and bypasses the HTTP cache. Browsers do not expose the
+same error codes, including endpoint-specific unavailable errors via `resourceType` (default `jwks`).
+Unexpected statuses carry `httpStatus`; only 408, 429, and 500–599 are transient.
+It omits credentials and bypasses the HTTP cache. Browsers do not expose the
 peer certificate, so results carry `tlsCert: null`: create the verifier with
 `browserManagedTls: true`. Responses must allow CORS reads.
 
@@ -1030,7 +1095,7 @@ ValidationError if the name is empty, contains empty labels, has any label over 
 function normalizePrivateAddressHost(entry): string;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:183](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L183)
+Defined in: [packages/protocol/src/identity-manager.ts:195](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L195)
 
 Validates one `TransportConfig.privateAddressHosts` entry and returns it normalized: lowercase,
 no trailing dot, leading dot preserved for suffix entries such as `.test`. IP literals, ports,
@@ -1223,7 +1288,7 @@ ArgumentError if the key ID is malformed.
 function requireLocalDomain(manager): string;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:117](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L117)
+Defined in: [packages/protocol/src/identity-manager.ts:132](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L132)
 
 Returns `config.identity.domain` or throws `ArgumentError` for verification-only managers.
 
@@ -1357,7 +1422,7 @@ Validates the DNSid JSON status profile returned by the `su` endpoint.
 function validateDnsidConfig(config?): DnsidConfig;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:308](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L308)
+Defined in: [packages/protocol/src/identity-manager.ts:320](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L320)
 
 Validates and snapshots a [DnsidConfig](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#dnsidconfig). Shared by every constructor and loader so all
 initialization paths apply identical defaults and rejections.
@@ -1388,7 +1453,7 @@ function verifyBilateralBinding(
 }>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1181](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1181)
+Defined in: [packages/protocol/src/identity-manager.ts:1163](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1163)
 
 draft-01 step-5 bilateral binding check. ISSUANCE is bilateral: it is only
 valid when BOTH the accountable-entity record-signing key (ek) and the initial
@@ -1594,4 +1659,5 @@ Documented on [Protocol core: interfaces](https://docs.dnsid.ai/reference/ts/dns
 - [TrustedEntity](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#trustedentity)
 - [TXTRecord](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#txtrecord)
 - [VerificationConfig](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#verificationconfig)
+- [VerificationErrorInit](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#verificationerrorinit)
 - [VerificationOptions](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#verificationoptions)

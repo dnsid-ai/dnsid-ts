@@ -22,18 +22,18 @@ import {
   signPreparedC2spTlogEvent,
 } from '@dnsid-ai/log-c2sp-tlog/writer';
 
-import { managementBinding, validateManagementBinding, submissionOptions, type ManagedRegistryTarget, type ManagedRegistryOptions, type ManagedRegistryBinding } from './managed-registry.ts';
+import { managementBinding, validateManagementBinding, validateManagedIdempotencyKey, submissionOptions, type ManagedRegistryTarget, type ManagedRegistryOptions, type ManagedRegistryBinding } from './managed-registry.ts';
 
 export interface ManagedKeyRotationRegistry extends ManagedRegistryTarget {
   prepareKeyRotation(
     domain: string,
     request: KeyRotationPreparationRequest,
-    idempotencyKey: string,
+    idempotencyKey?: string,
   ): Promise<PreparedRegistryEvent>;
   submitPreparedEvent(
     domain: string,
     entryBytes: Uint8Array,
-    idempotencyKey: string,
+    idempotencyKey?: string,
     options?: SubmissionOptions,
   ): Promise<SubmissionResult>;
 }
@@ -65,6 +65,7 @@ export interface RotateManagedOperationalKeyOptions extends ManagedKeyRotationCo
   targetAlgorithm?: 'EdDSA' | 'ES256';
   newProviderReference: string;
   registryClient: ManagedKeyRotationRegistry;
+  /** Stable recovery key on both APIs; sent as transport metadata only on v1. */
   idempotencyKey: string;
 }
 
@@ -84,6 +85,7 @@ export interface ManagedKeyRotationResult extends ManagedRegistryBinding {
    * Callers must pause new application signing until this rotation is accepted.
    */
   readonly entryBytes: Uint8Array;
+  /** Stable recovery key on both APIs; sent as transport metadata only on v1. */
   readonly idempotencyKey: string;
   readonly submission?: SubmissionResult;
   readonly activated: boolean;
@@ -132,7 +134,8 @@ export async function rotateManagedOperationalKey(
   assertCoordination(options);
   const domain = normalizeFQDN(options.domain, true);
   const binding = managementBinding(options.registryClient, options, domain, options.logReference);
-  assertOperationReferences(options.previousProviderReference, options.newProviderReference, options.idempotencyKey);
+  validateManagedIdempotencyKey(options.idempotencyKey, options.registryClient.api);
+  assertOperationReferences(options.previousProviderReference, options.newProviderReference);
   const target = options.targetKeyProvider ?? options.keyProvider;
   if ((target === options.keyProvider) !== (options.previousProviderReference === options.newProviderReference)) {
     throw new ArgumentError('provider references must identify the selected previous and target providers');
@@ -162,7 +165,7 @@ export async function rotateManagedOperationalKey(
     raw = await options.registryClient.prepareKeyRotation(domain, {
       previousKeyId: previousThumbprint,
       publicKey: newKey,
-    }, options.idempotencyKey);
+    }, options.registryClient.api === 'v1' ? options.idempotencyKey : undefined);
   } catch (cause) {
     throw new VerificationError('managed key rotation preparation is unavailable', {
       code: VerificationCode.LogError,
@@ -229,7 +232,8 @@ export async function resumeManagedOperationalKeyRotation(
   try {
     const binding = validateManagementBinding(rotation, options.registryClient, options, rotation.domain, rotation.logReference);
     rotation = { ...rotation, ...binding };
-    assertOperationReferences(rotation.previousProviderReference, rotation.newProviderReference, rotation.idempotencyKey);
+    validateManagedIdempotencyKey(rotation.idempotencyKey, options.registryClient.api);
+    assertOperationReferences(rotation.previousProviderReference, rotation.newProviderReference);
     const previous = await options.resolveKeyProvider(rotation.previousProviderReference);
     const target = rotation.newProviderReference === rotation.previousProviderReference
       ? previous : await options.resolveKeyProvider(rotation.newProviderReference);
@@ -264,7 +268,7 @@ async function submitManagedRotation(
 ): Promise<ManagedKeyRotationResult> {
   let submission: SubmissionResult;
   try {
-    submission = await options.registryClient.submitPreparedEvent(rotation.domain, rotation.entryBytes, rotation.idempotencyKey, submissionOptions(rotation, options));
+    submission = await options.registryClient.submitPreparedEvent(rotation.domain, rotation.entryBytes, rotation.registryApi === 'v2' ? undefined : rotation.idempotencyKey, submissionOptions(rotation, options));
   } catch (cause) {
     const retryWithSameBytes = structuredRetryWithSameBytes(cause);
     throw new ManagedKeyRotationSubmissionError(
@@ -373,10 +377,9 @@ function assertCoordination(options: ManagedKeyRotationCoordination): void {
   }
 }
 
-function assertOperationReferences(previous: string, next: string, idempotencyKey: string): void {
-  if (!previous?.trim() || !next?.trim() || !idempotencyKey
-    || idempotencyKey.trim() !== idempotencyKey || idempotencyKey.length > 200) {
-    throw permanentRotationError('managed rotation requires provider references and a valid idempotency key');
+function assertOperationReferences(previous: string, next: string): void {
+  if (!previous?.trim() || !next?.trim()) {
+    throw permanentRotationError('managed rotation requires provider references');
   }
 }
 
@@ -393,7 +396,7 @@ async function activeKey(provider: KeyProvider, listedIds: string[]): Promise<Dn
 }
 
 async function validateSavedRotation(rotation: ManagedKeyRotationResult, previous: KeyProvider, target: KeyProvider): Promise<void> {
-  assertOperationReferences(rotation.previousProviderReference, rotation.newProviderReference, rotation.idempotencyKey);
+  assertOperationReferences(rotation.previousProviderReference, rotation.newProviderReference);
   if (typeof rotation.activated !== 'boolean' || typeof rotation.applicationSigningPaused !== 'boolean'
     || normalizeFQDN(rotation.domain, true) !== rotation.domain
     || await sha256Hex(rotation.entryBytes) !== rotation.entryHash) {

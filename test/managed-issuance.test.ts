@@ -63,7 +63,7 @@ class IssuanceRegistry implements ManagedIssuanceRegistry {
   logRefOverride?: string;
   prepareCalls = 0;
   governanceId = GOVERNANCE;
-  readonly submissions: Array<{ bytes: Uint8Array; key: string }> = [];
+  readonly submissions: Array<{ bytes: Uint8Array; key?: string }> = [];
 
   constructor(
     private readonly entity: Awaited<ReturnType<typeof key>>,
@@ -101,7 +101,7 @@ class IssuanceRegistry implements ManagedIssuanceRegistry {
     return { entryBytes: canonicalBytes(prepared.envelope) };
   }
 
-  async submitPreparedEvent(_domain: string, bytes: Uint8Array, key: string): Promise<SubmissionResult> {
+  async submitPreparedEvent(_domain: string, bytes: Uint8Array, key?: string): Promise<SubmissionResult> {
     this.submissions.push({ bytes: bytes.slice(), key });
     if (this.submissionError) throw this.submissionError;
     const entryHash = await sha256Hex(bytes);
@@ -198,7 +198,7 @@ describe('managed ISSUANCE coordination', () => {
     expect(registry.submissions).toHaveLength(0);
   });
 
-  it('rejects idempotency keys longer than the shared 200-character limit', async () => {
+  it('rejects v1 idempotency keys longer than 200 UTF-8 bytes', async () => {
     const entity = await key('entity');
     const operational = await key('op');
     const registry = new IssuanceRegistry(entity, operational.publicJwk);

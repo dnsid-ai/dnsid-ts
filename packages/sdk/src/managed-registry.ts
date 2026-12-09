@@ -1,4 +1,4 @@
-import { ArgumentError, type DnsIdJWK } from '@dnsid-ai/protocol';
+import { ArgumentError, VerificationCode, VerificationError, type DnsIdJWK } from '@dnsid-ai/protocol';
 import { assertRegistryBinding, validateRegistryApi, type AgentRegistration, type RegistryApi, type SubmissionOptions } from '@dnsid-ai/registry';
 import type { C2spTlogReader } from '@dnsid-ai/log-c2sp-tlog';
 
@@ -21,6 +21,15 @@ export interface ManagedRegistryBinding {
   /** Missing on pre-v2 records; read as v1. New operations always store it. */
   readonly registryApi?: RegistryApi;
   readonly registrationId?: string;
+}
+
+export function validateManagedIdempotencyKey(key: string, api: RegistryApi): void {
+  // V2 keys stay local; keep their existing character-count limit.
+  if (typeof key !== 'string' || !key || key.trim() !== key
+    || (api === 'v2' ? key.length > 200
+      : /[\u0000-\u001f\u007f]/.test(key) || new TextEncoder().encode(key).byteLength > 200)) {
+    throw new VerificationError('managed idempotencyKey must contain 1 to 200 characters (UTF-8 bytes on v1) without surrounding whitespace', { code: VerificationCode.LogError });
+  }
 }
 
 export function managementBinding(client: ManagedRegistryTarget, options: ManagedRegistryOptions, domain: string, logReference?: string): ManagedRegistryBinding {

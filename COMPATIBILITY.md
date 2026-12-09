@@ -20,7 +20,23 @@ A v2 list page can contain fewer than the requested limit and still return
 `nextCursor`. Continue until that cursor is absent. The server targets 1 MiB per
 page but returns an oversized single row alone.
 
+## Verification error baseline
+
+Verification fetch errors follow compliance commit `1b07343`. `VerificationError.httpStatus`
+carries unexpected response statuses. Only HTTP 408, 429, and 500–599 are transient.
+Network failures use `JWKSUnavailable` or `StatusUnavailable`. TLS/HTTPS/redirect-host
+failures use non-transient `TLSError`; address policy, credentials/fragments, and redirect-count
+denials use non-transient `FetchPolicyDenied`. The default fetchers reject URL fragments. Malformed JSON, invalid JWKS/status documents, and decoded
+response-size violations use non-transient `RecordInvalid`. Update handlers that previously
+used transient `TLSError` for JWKS network failures. These changes apply to cold verification,
+full and status-only refreshes, and injected fetchers. Registry submission outcomes and
+optional low-level v2 idempotency behavior are unchanged. Validated inactive status now takes
+precedence over all transient identity failures as well as runtime JWKS HTTP errors; observed
+permanent integrity or policy failures retain precedence.
+
 ## Caller migrations
+
+- Managed issuance/rotation options and saved states retain the existing `idempotencyKey` on both APIs. V2 uses it only as a local recovery identifier and sends no idempotency header. Existing states need no additional operation-identifier field or migration.
 
 - Injected managed-registry clients and wrappers must expose `registryUrl` and `api`; old three-method wrappers need an update. Runtime tests reject missing target fields before key access or I/O.
 - Missing saved API fields mean v1. Only legacy v1 recovery can inherit a missing URL from the original supplied v1 client. Explicit target mismatches fail; v2 needs complete saved registration and stream bindings.

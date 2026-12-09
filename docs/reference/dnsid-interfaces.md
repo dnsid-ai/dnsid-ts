@@ -771,7 +771,7 @@ The record set and the DNSSEC validation state of the response.
 
 ### FetchResult
 
-Defined in: [packages/protocol/src/identity-manager.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L54)
+Defined in: [packages/protocol/src/identity-manager.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L59)
 
 #### Properties
 
@@ -783,7 +783,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:54](https://github.com/dn
 data: unknown;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L55)
+Defined in: [packages/protocol/src/identity-manager.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L60)
 
 <a id="tlscert-1"></a>
 
@@ -793,7 +793,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:55](https://github.com/dn
 tlsCert: TLSCertificate | null;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L57)
+Defined in: [packages/protocol/src/identity-manager.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L62)
 
 null means browser-validated HTTPS without certificate access; accepted only with `deps.browserManagedTls`.
 
@@ -1022,7 +1022,7 @@ HTTPS URL for the lifecycle status endpoint (`su` tag).
 
 ### IdentityManagerDependencies
 
-Defined in: [packages/protocol/src/identity-manager.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L87)
+Defined in: [packages/protocol/src/identity-manager.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L102)
 
 Runtime objects injected into [IdentityManager](https://docs.dnsid.ai/reference/ts/dnsid-classes/#identitymanager). Configuration data lives in [DnsidConfig](#dnsidconfig).
 
@@ -1036,7 +1036,7 @@ Runtime objects injected into [IdentityManager](https://docs.dnsid.ai/reference/
 optional browserManagedTls?: boolean;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L100)
+Defined in: [packages/protocol/src/identity-manager.ts:115](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L115)
 
 Accept `tlsCert: null` from `fetchJson` because a browser validated HTTPS but cannot expose
 the certificate. Disables identity caching. Without it, a missing certificate fails closed.
@@ -1049,7 +1049,7 @@ the certificate. Disables identity caching. Without it, a missing certificate fa
 optional cache?: IdentityCache;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L94)
+Defined in: [packages/protocol/src/identity-manager.ts:109](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L109)
 
 <a id="dnsresolver-1"></a>
 
@@ -1059,7 +1059,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:94](https://github.com/dn
 optional dnsResolver?: DNSResolver;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L93)
+Defined in: [packages/protocol/src/identity-manager.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L108)
 
 <a id="entitykeyprovider"></a>
 
@@ -1069,7 +1069,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:93](https://github.com/dn
 optional entityKeyProvider?: KeyProvider;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L91)
+Defined in: [packages/protocol/src/identity-manager.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L106)
 
 Accountable-entity key provider for `_dnsid` signing and lifecycle events. Rejected without `config.identity`.
 
@@ -1081,7 +1081,7 @@ Accountable-entity key provider for `_dnsid` signing and lifecycle events. Rejec
 optional fetchJson?: JsonFetcher;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L95)
+Defined in: [packages/protocol/src/identity-manager.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L110)
 
 <a id="keyprovider"></a>
 
@@ -1091,7 +1091,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:95](https://github.com/dn
 optional keyProvider?: KeyProvider;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L89)
+Defined in: [packages/protocol/src/identity-manager.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L104)
 
 Local operational signer. Required with `config.identity`; rejected without it.
 
@@ -1103,7 +1103,7 @@ Local operational signer. Required with `config.identity`; rejected without it.
 optional logRegistry?: LogRegistry;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L92)
+Defined in: [packages/protocol/src/identity-manager.ts:107](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L107)
 
 ***
 
@@ -1111,7 +1111,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:92](https://github.com/dn
 
 ### IdentityResolver
 
-Defined in: [packages/protocol/src/identity-manager.ts:103](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L103)
+Defined in: [packages/protocol/src/identity-manager.ts:118](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L118)
 
 #### Extended by
 
@@ -1132,7 +1132,7 @@ verifyDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L104)
+Defined in: [packages/protocol/src/identity-manager.ts:119](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L119)
 
 ###### Parameters
 
@@ -1518,7 +1518,7 @@ RFC 7638 JWK thumbprint of `jwk`.
 
 ### IssueManagedIdentityOptions
 
-Defined in: [packages/sdk/src/managed-issuance.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L63)
+Defined in: [packages/sdk/src/managed-issuance.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L64)
 
 #### Extends
 
@@ -1534,7 +1534,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:63](https://github.com/dnsid-a
 activateAcceptedIssuance: (issuance) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L60)
+Defined in: [packages/sdk/src/managed-issuance.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L61)
 
 Publishes/converges status only after exact-byte log acceptance is durably bound.
 Must be idempotent because a crash can replay it before `activated` is persisted.
@@ -1577,7 +1577,7 @@ Required for v2. The SDK builds SubmissionSearch from this original stream's ver
 createIssuance: (intent) => Promise<ManagedIssuanceState | undefined>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L53)
+Defined in: [packages/sdk/src/managed-issuance.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L54)
 
 Atomically creates the intent; returns the existing operation if the create lost a race.
 
@@ -1603,7 +1603,7 @@ Atomically creates the intent; returns the existing operation if the create lost
 domain: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L64)
+Defined in: [packages/sdk/src/managed-issuance.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L65)
 
 <a id="entitykey-2"></a>
 
@@ -1613,7 +1613,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:64](https://github.com/dnsid-a
 entityKey: DnsIdJWK;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L67)
+Defined in: [packages/sdk/src/managed-issuance.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L68)
 
 Trusted accountable-entity public key whose existing `sigs.ae` is required.
 
@@ -1625,7 +1625,7 @@ Trusted accountable-entity public key whose existing `sigs.ae` is required.
 governanceId: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L65)
+Defined in: [packages/sdk/src/managed-issuance.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L66)
 
 <a id="idempotencykey"></a>
 
@@ -1635,7 +1635,9 @@ Defined in: [packages/sdk/src/managed-issuance.ts:65](https://github.com/dnsid-a
 idempotencyKey: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L70)
+Defined in: [packages/sdk/src/managed-issuance.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L72)
+
+Stable recovery key on both APIs; sent as transport metadata only on v1.
 
 <a id="loadissuance"></a>
 
@@ -1645,7 +1647,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:70](https://github.com/dnsid-a
 loadIssuance: () => Promise<ManagedIssuanceState | undefined>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L51)
+Defined in: [packages/sdk/src/managed-issuance.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L52)
 
 Loads the one durable setup operation, if it exists.
 
@@ -1665,7 +1667,7 @@ Loads the one durable setup operation, if it exists.
 optional logReference?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L72)
+Defined in: [packages/sdk/src/managed-issuance.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L74)
 
 Optional configured reference; a registry response must match it exactly.
 
@@ -1677,7 +1679,7 @@ Optional configured reference; a registry response must match it exactly.
 operationalKeyProvider: KeyProvider;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L68)
+Defined in: [packages/sdk/src/managed-issuance.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L69)
 
 <a id="persistissuance"></a>
 
@@ -1687,7 +1689,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:68](https://github.com/dnsid-a
 persistIssuance: (issuance) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L55)
+Defined in: [packages/sdk/src/managed-issuance.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L56)
 
 Atomically persists the intent, exact bytes, and every reconciliation transition.
 
@@ -1737,7 +1739,7 @@ optional registryApi?: RegistryApi;
 registryClient: ManagedIssuanceRegistry;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L69)
+Defined in: [packages/sdk/src/managed-issuance.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L70)
 
 <a id="signal"></a>
 
@@ -1759,7 +1761,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:15](https://github.com/dnsid-a
 
 ### JsonFetchOptions
 
-Defined in: [packages/protocol/src/identity-manager.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L75)
+Defined in: [packages/protocol/src/identity-manager.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L80)
 
 #### Properties
 
@@ -1771,7 +1773,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:75](https://github.com/dn
 optional allowedHost?: string;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L77)
+Defined in: [packages/protocol/src/identity-manager.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L84)
 
 <a id="domainboundary"></a>
 
@@ -1781,7 +1783,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:77](https://github.com/dn
 optional domainBoundary?: boolean;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L78)
+Defined in: [packages/protocol/src/identity-manager.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L85)
 
 <a id="maxresponsebytes"></a>
 
@@ -1791,7 +1793,19 @@ Defined in: [packages/protocol/src/identity-manager.ts:78](https://github.com/dn
 optional maxResponseBytes?: number;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L79)
+Defined in: [packages/protocol/src/identity-manager.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L86)
+
+<a id="resourcetype"></a>
+
+##### resourceType?
+
+```ts
+optional resourceType?: "jwks" | "status";
+```
+
+Defined in: [packages/protocol/src/identity-manager.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L82)
+
+Endpoint context for transport failures. Defaults to `jwks`.
 
 <a id="revalidate"></a>
 
@@ -1801,7 +1815,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:79](https://github.com/dn
 optional revalidate?: boolean;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L81)
+Defined in: [packages/protocol/src/identity-manager.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L88)
 
 Bypass local caches and revalidate upstream evidence.
 
@@ -1813,7 +1827,7 @@ Bypass local caches and revalidate upstream evidence.
 optional signal?: AbortSignal;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L76)
+Defined in: [packages/protocol/src/identity-manager.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L83)
 
 ***
 
@@ -2647,7 +2661,7 @@ Verifies KEY_ROTATION continuity from ISSUANCE to the current operational key.
 
 ### ManagedIssuanceCoordination
 
-Defined in: [packages/sdk/src/managed-issuance.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L49)
+Defined in: [packages/sdk/src/managed-issuance.ts:50](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L50)
 
 #### Extended by
 
@@ -2664,7 +2678,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:49](https://github.com/dnsid-a
 activateAcceptedIssuance: (issuance) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L60)
+Defined in: [packages/sdk/src/managed-issuance.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L61)
 
 Publishes/converges status only after exact-byte log acceptance is durably bound.
 Must be idempotent because a crash can replay it before `activated` is persisted.
@@ -2687,7 +2701,7 @@ Must be idempotent because a crash can replay it before `activated` is persisted
 createIssuance: (intent) => Promise<ManagedIssuanceState | undefined>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L53)
+Defined in: [packages/sdk/src/managed-issuance.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L54)
 
 Atomically creates the intent; returns the existing operation if the create lost a race.
 
@@ -2709,7 +2723,7 @@ Atomically creates the intent; returns the existing operation if the create lost
 loadIssuance: () => Promise<ManagedIssuanceState | undefined>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L51)
+Defined in: [packages/sdk/src/managed-issuance.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L52)
 
 Loads the one durable setup operation, if it exists.
 
@@ -2725,7 +2739,7 @@ Loads the one durable setup operation, if it exists.
 persistIssuance: (issuance) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L55)
+Defined in: [packages/sdk/src/managed-issuance.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L56)
 
 Atomically persists the intent, exact bytes, and every reconciliation transition.
 
@@ -2788,7 +2802,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:6](https://github.com/dnsid-ai
 ##### prepareIssuance()
 
 ```ts
-prepareIssuance(domain, idempotencyKey): Promise<PreparedRegistryEvent>;
+prepareIssuance(domain, idempotencyKey?): Promise<PreparedRegistryEvent>;
 ```
 
 Defined in: [packages/sdk/src/managed-issuance.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L21)
@@ -2799,7 +2813,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:21](https://github.com/dnsid-a
 
 `string`
 
-###### idempotencyKey
+###### idempotencyKey?
 
 `string`
 
@@ -2815,7 +2829,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:21](https://github.com/dnsid-a
 submitPreparedEvent(
    domain,
    entryBytes,
-   idempotencyKey,
+   idempotencyKey?,
    options?
 ): Promise<SubmissionResult>;
 ```
@@ -2832,7 +2846,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:22](https://github.com/dnsid-a
 
 `Uint8Array`
 
-###### idempotencyKey
+###### idempotencyKey?
 
 `string`
 
@@ -2866,7 +2880,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:25](https://github.com/dnsid-a
 readonly activated: boolean;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L44)
+Defined in: [packages/sdk/src/managed-issuance.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L45)
 
 <a id="domain-9"></a>
 
@@ -2886,7 +2900,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:26](https://github.com/dnsid-a
 readonly entityKid: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L29)
+Defined in: [packages/sdk/src/managed-issuance.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L30)
 
 <a id="entitythumbprint"></a>
 
@@ -2896,7 +2910,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:29](https://github.com/dnsid-a
 readonly entityThumbprint: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L30)
+Defined in: [packages/sdk/src/managed-issuance.ts:31](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L31)
 
 <a id="entrybytes"></a>
 
@@ -2906,7 +2920,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:30](https://github.com/dnsid-a
 readonly optional entryBytes?: Uint8Array<ArrayBufferLike>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L36)
+Defined in: [packages/sdk/src/managed-issuance.ts:37](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L37)
 
 Exact completed canonical bytes. Undefined only for an intent.
 
@@ -2918,7 +2932,7 @@ Exact completed canonical bytes. Undefined only for an intent.
 readonly optional entryHash?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:38](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L38)
+Defined in: [packages/sdk/src/managed-issuance.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L39)
 
 SHA-256 of entryBytes, persisted before the first submission.
 
@@ -2940,7 +2954,9 @@ Defined in: [packages/sdk/src/managed-issuance.ts:27](https://github.com/dnsid-a
 readonly idempotencyKey: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L28)
+Defined in: [packages/sdk/src/managed-issuance.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L29)
+
+Stable recovery key on both APIs; sent as transport metadata only on v1.
 
 <a id="logreference-2"></a>
 
@@ -2950,7 +2966,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:28](https://github.com/dnsid-a
 readonly optional logReference?: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L34)
+Defined in: [packages/sdk/src/managed-issuance.ts:35](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L35)
 
 Undefined only while the durable intent precedes remote preparation.
 
@@ -2962,7 +2978,7 @@ Undefined only while the durable intent precedes remote preparation.
 readonly operationalKid: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:31](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L31)
+Defined in: [packages/sdk/src/managed-issuance.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L32)
 
 <a id="operationalthumbprint"></a>
 
@@ -2972,7 +2988,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:31](https://github.com/dnsid-a
 readonly operationalThumbprint: string;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L32)
+Defined in: [packages/sdk/src/managed-issuance.ts:33](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L33)
 
 <a id="registrationid"></a>
 
@@ -3028,7 +3044,7 @@ Legacy v1 records may inherit a missing URL from the supplied v1 client.
 readonly optional submission?: SubmissionResult;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L39)
+Defined in: [packages/sdk/src/managed-issuance.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L40)
 
 <a id="terminalfailure"></a>
 
@@ -3038,7 +3054,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:39](https://github.com/dnsid-a
 readonly optional terminalFailure?: object;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L40)
+Defined in: [packages/sdk/src/managed-issuance.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L41)
 
 ###### errorCode?
 
@@ -3203,7 +3219,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:6](https://github.com/dnsid-ai
 prepareKeyRotation(
    domain,
    request,
-   idempotencyKey
+   idempotencyKey?
 ): Promise<PreparedRegistryEvent>;
 ```
 
@@ -3219,7 +3235,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:28](https://github.com/dns
 
 [`KeyRotationPreparationRequest`](https://docs.dnsid.ai/reference/ts/dnsid-registry/#keyrotationpreparationrequest)
 
-###### idempotencyKey
+###### idempotencyKey?
 
 `string`
 
@@ -3235,7 +3251,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:28](https://github.com/dns
 submitPreparedEvent(
    domain,
    entryBytes,
-   idempotencyKey,
+   idempotencyKey?,
    options?
 ): Promise<SubmissionResult>;
 ```
@@ -3252,7 +3268,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:33](https://github.com/dns
 
 `Uint8Array`
 
-###### idempotencyKey
+###### idempotencyKey?
 
 `string`
 
@@ -3270,7 +3286,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:33](https://github.com/dns
 
 ### ManagedKeyRotationResult
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L71)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L72)
 
 #### Extends
 
@@ -3286,7 +3302,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:71](https://github.com/dns
 readonly activated: boolean;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L89)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L91)
 
 <a id="applicationsigningpaused"></a>
 
@@ -3296,7 +3312,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:89](https://github.com/dns
 readonly applicationSigningPaused: boolean;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L90)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L92)
 
 <a id="domain-10"></a>
 
@@ -3306,7 +3322,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:90](https://github.com/dns
 readonly domain: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L72)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L73)
 
 <a id="entrybytes-1"></a>
 
@@ -3316,7 +3332,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:72](https://github.com/dns
 readonly entryBytes: Uint8Array;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L86)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L87)
 
 Persist these exact bytes with idempotencyKey while activated is false.
 Callers must pause new application signing until this rotation is accepted.
@@ -3329,7 +3345,7 @@ Callers must pause new application signing until this rotation is accepted.
 readonly entryHash: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L81)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L82)
 
 <a id="idempotencykey-2"></a>
 
@@ -3339,7 +3355,9 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:81](https://github.com/dns
 readonly idempotencyKey: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L87)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L89)
+
+Stable recovery key on both APIs; sent as transport metadata only on v1.
 
 <a id="logreference-3"></a>
 
@@ -3349,7 +3367,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:87](https://github.com/dns
 readonly logReference: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L73)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L74)
 
 <a id="newkid"></a>
 
@@ -3359,7 +3377,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:73](https://github.com/dns
 readonly newKid: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L75)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L76)
 
 <a id="newproviderreference"></a>
 
@@ -3369,7 +3387,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:75](https://github.com/dns
 readonly newProviderReference: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L77)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L78)
 
 <a id="newthumbprint"></a>
 
@@ -3379,7 +3397,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:77](https://github.com/dns
 readonly newThumbprint: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L80)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L81)
 
 <a id="previouskey"></a>
 
@@ -3389,7 +3407,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:80](https://github.com/dns
 readonly previousKey: DnsIdJWK;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L78)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L79)
 
 <a id="previouskid"></a>
 
@@ -3399,7 +3417,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:78](https://github.com/dns
 readonly previousKid: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L74)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L75)
 
 <a id="previousproviderreference"></a>
 
@@ -3409,7 +3427,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:74](https://github.com/dns
 readonly previousProviderReference: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L76)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L77)
 
 <a id="previousthumbprint"></a>
 
@@ -3419,7 +3437,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:76](https://github.com/dns
 readonly previousThumbprint: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L79)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L80)
 
 <a id="registrationid-1"></a>
 
@@ -3475,7 +3493,7 @@ Legacy v1 records may inherit a missing URL from the supplied v1 client.
 readonly optional submission?: SubmissionResult;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L88)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L90)
 
 ***
 
@@ -3772,7 +3790,7 @@ Defined in: [packages/protocol/src/log-events.ts:101](https://github.com/dnsid-a
 
 ### OperationalKeyRotationOptions
 
-Defined in: [packages/protocol/src/identity-manager.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L60)
+Defined in: [packages/protocol/src/identity-manager.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L65)
 
 #### Properties
 
@@ -3784,7 +3802,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:60](https://github.com/dn
 publishKeySet: (keySet) => Promise<void>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L62)
+Defined in: [packages/protocol/src/identity-manager.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L67)
 
 Publishes the pending operational JWKS at the configured ku endpoint before continuity is appended.
 
@@ -3806,7 +3824,7 @@ Publishes the pending operational JWKS at the configured ku endpoint before cont
 optional timestamp?: Date;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L63)
+Defined in: [packages/protocol/src/identity-manager.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L68)
 
 ***
 
@@ -3814,7 +3832,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:63](https://github.com/dn
 
 ### OperationalKeyRotationResult
 
-Defined in: [packages/protocol/src/identity-manager.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L66)
+Defined in: [packages/protocol/src/identity-manager.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L71)
 
 #### Properties
 
@@ -3826,7 +3844,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:66](https://github.com/dn
 event: KeyRotationEvent;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L67)
+Defined in: [packages/protocol/src/identity-manager.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L72)
 
 <a id="keyset"></a>
 
@@ -3836,7 +3854,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:67](https://github.com/dn
 keySet: JWKS;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L69)
+Defined in: [packages/protocol/src/identity-manager.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L74)
 
 <a id="logref-1"></a>
 
@@ -3846,7 +3864,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:69](https://github.com/dn
 logRef: string;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L68)
+Defined in: [packages/protocol/src/identity-manager.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L73)
 
 ***
 
@@ -3854,7 +3872,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:68](https://github.com/dn
 
 ### RefreshingIdentityResolver
 
-Defined in: [packages/protocol/src/identity-manager.ts:107](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L107)
+Defined in: [packages/protocol/src/identity-manager.ts:122](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L122)
 
 #### Extends
 
@@ -3874,7 +3892,7 @@ refreshDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L108)
+Defined in: [packages/protocol/src/identity-manager.ts:123](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L123)
 
 ###### Parameters
 
@@ -3906,7 +3924,7 @@ verifyDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L104)
+Defined in: [packages/protocol/src/identity-manager.ts:119](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L119)
 
 ###### Parameters
 
@@ -3936,7 +3954,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:104](https://github.com/d
 
 ### ResumeManagedIssuanceOptions
 
-Defined in: [packages/sdk/src/managed-issuance.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L75)
+Defined in: [packages/sdk/src/managed-issuance.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L77)
 
 #### Extends
 
@@ -3952,7 +3970,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:75](https://github.com/dnsid-a
 activateAcceptedIssuance: (issuance) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L60)
+Defined in: [packages/sdk/src/managed-issuance.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L61)
 
 Publishes/converges status only after exact-byte log acceptance is durably bound.
 Must be idempotent because a crash can replay it before `activated` is persisted.
@@ -3995,7 +4013,7 @@ Required for v2. The SDK builds SubmissionSearch from this original stream's ver
 createIssuance: (intent) => Promise<ManagedIssuanceState | undefined>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L53)
+Defined in: [packages/sdk/src/managed-issuance.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L54)
 
 Atomically creates the intent; returns the existing operation if the create lost a race.
 
@@ -4021,7 +4039,7 @@ Atomically creates the intent; returns the existing operation if the create lost
 entityKey: DnsIdJWK;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L76)
+Defined in: [packages/sdk/src/managed-issuance.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L78)
 
 <a id="loadissuance-2"></a>
 
@@ -4031,7 +4049,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:76](https://github.com/dnsid-a
 loadIssuance: () => Promise<ManagedIssuanceState | undefined>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L51)
+Defined in: [packages/sdk/src/managed-issuance.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L52)
 
 Loads the one durable setup operation, if it exists.
 
@@ -4051,7 +4069,7 @@ Loads the one durable setup operation, if it exists.
 operationalKeyProvider: KeyProvider;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L77)
+Defined in: [packages/sdk/src/managed-issuance.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L79)
 
 <a id="persistissuance-2"></a>
 
@@ -4061,7 +4079,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:77](https://github.com/dnsid-a
 persistIssuance: (issuance) => Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L55)
+Defined in: [packages/sdk/src/managed-issuance.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L56)
 
 Atomically persists the intent, exact bytes, and every reconciliation transition.
 
@@ -4111,7 +4129,7 @@ optional registryApi?: RegistryApi;
 registryClient: ManagedIssuanceRegistry;
 ```
 
-Defined in: [packages/sdk/src/managed-issuance.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L78)
+Defined in: [packages/sdk/src/managed-issuance.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L80)
 
 <a id="signal-3"></a>
 
@@ -4133,7 +4151,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:15](https://github.com/dnsid-a
 
 ### ResumeManagedOperationalKeyRotationOptions
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L93)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L95)
 
 #### Extends
 
@@ -4232,7 +4250,7 @@ optional registryApi?: RegistryApi;
 registryClient: Pick<ManagedKeyRotationRegistry, "registryUrl" | "api" | "submitPreparedEvent">;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L96)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L98)
 
 <a id="resolvekeyprovider"></a>
 
@@ -4242,7 +4260,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:96](https://github.com/dns
 resolveKeyProvider: (reference) => Promise<KeyProvider>;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L95)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:97](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L97)
 
 Resolves durable references, never the current deployment's selected provider.
 
@@ -4264,7 +4282,7 @@ Resolves durable references, never the current deployment's selected provider.
 rotation: ManagedKeyRotationResult;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:97](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L97)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L99)
 
 <a id="setapplicationsigner-1"></a>
 
@@ -4749,7 +4767,9 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:57](https://github.com/dns
 idempotencyKey: string;
 ```
 
-Defined in: [packages/sdk/src/managed-key-rotation.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L68)
+Defined in: [packages/sdk/src/managed-key-rotation.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L69)
+
+Stable recovery key on both APIs; sent as transport metadata only on v1.
 
 <a id="identitymanager-3"></a>
 
@@ -5033,7 +5053,7 @@ Defined in: [packages/sdk/src/conformance.ts:11](https://github.com/dnsid-ai/dns
 
 ### SigningIdentityManager
 
-Defined in: [packages/protocol/src/identity-manager.ts:111](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L111)
+Defined in: [packages/protocol/src/identity-manager.ts:126](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L126)
 
 #### Extends
 
@@ -5049,7 +5069,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:111](https://github.com/d
 config: object;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L112)
+Defined in: [packages/protocol/src/identity-manager.ts:127](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L127)
 
 ###### identity?
 
@@ -5079,7 +5099,7 @@ optional kuUrl?: string;
 getKeyProvider(): KeyProvider;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:113](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L113)
+Defined in: [packages/protocol/src/identity-manager.ts:128](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L128)
 
 ###### Returns
 
@@ -5097,7 +5117,7 @@ verifyDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L104)
+Defined in: [packages/protocol/src/identity-manager.ts:119](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L119)
 
 ###### Parameters
 
@@ -5320,6 +5340,114 @@ optional trustedEntities?: TrustedEntity[];
 Defined in: [packages/protocol/src/types.ts:101](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L101)
 
 Counterparty allowlist. Absent: no acceptance decision. `[]`: deny all.
+
+***
+
+<a id="verificationerrorinit"></a>
+
+### VerificationErrorInit
+
+Defined in: [packages/protocol/src/errors.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L73)
+
+Initialization options for [VerificationError](https://docs.dnsid.ai/reference/ts/dnsid-classes/#verificationerror).
+
+#### Properties
+
+<a id="agentstate-5"></a>
+
+##### agentState?
+
+```ts
+optional agentState?: string;
+```
+
+Defined in: [packages/protocol/src/errors.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L81)
+
+Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP status.
+
+<a id="cause-8"></a>
+
+##### cause?
+
+```ts
+optional cause?: unknown;
+```
+
+Defined in: [packages/protocol/src/errors.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L89)
+
+Underlying error, propagated as `Error.cause`.
+
+<a id="code-5"></a>
+
+##### code
+
+```ts
+code: VerificationCode;
+```
+
+Defined in: [packages/protocol/src/errors.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L75)
+
+Classification of the failure.
+
+<a id="errorcategory-5"></a>
+
+##### errorCategory?
+
+```ts
+optional errorCategory?: LifecycleErrorCategory;
+```
+
+Defined in: [packages/protocol/src/errors.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L77)
+
+Lifecycle conformance category, when the failure maps to a lifecycle state-machine rule.
+
+<a id="httpstatus-5"></a>
+
+##### httpStatus?
+
+```ts
+optional httpStatus?: number;
+```
+
+Defined in: [packages/protocol/src/errors.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L83)
+
+Required for `HTTPError` only: the unexpected response status. Absent for all other codes.
+
+<a id="transient-5"></a>
+
+##### transient?
+
+```ts
+optional transient?: boolean;
+```
+
+Defined in: [packages/protocol/src/errors.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L79)
+
+Retry eligibility. Inferred from `httpStatus` for `HTTPError`; otherwise defaults to false.
+
+<a id="verifiedentitykeythumbprint-5"></a>
+
+##### verifiedEntityKeyThumbprint?
+
+```ts
+optional verifiedEntityKeyThumbprint?: string;
+```
+
+Defined in: [packages/protocol/src/errors.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L87)
+
+Observed verified record-signing key RFC 7638 thumbprint; set only for `CounterpartyNotAccepted`.
+
+<a id="verifiedgovernanceid-5"></a>
+
+##### verifiedGovernanceId?
+
+```ts
+optional verifiedGovernanceId?: string;
+```
+
+Defined in: [packages/protocol/src/errors.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L85)
+
+Observed verified governance ID; set only for `CounterpartyNotAccepted`.
 
 ***
 

@@ -59,6 +59,12 @@ contract 0.3.0 with `api: 'v2'` and an explicit `baseUrl`, or set
 `createRegistryClientFromEnvironment()`. Deployment files accept `registry.api`.
 Explicit client options override loaded values.
 
+Managed issuance and rotation retain the existing `idempotencyKey` and exact
+signed bytes on both APIs. Keep the key stable through retries and recovery.
+V1 sends it as transport metadata; v2 uses it only as the local recovery
+identifier and sends no idempotency header. Existing saved states need no
+additional operation-identifier field or migration.
+
 Managed issuance and rotation use the same common results for both APIs. For v2,
 pass the original `registration` when starting an operation. Saved operations
 retain the registry URL, API, immutable registration ID, stream and exact bytes.

@@ -73,6 +73,15 @@ A replacement under the same name is a different registration. A lifecycle
 means the saved stream is not current, not that re-registration occurred; call
 `getRegistration` if you need the current registration.
 
+`prepareIssuance`, `prepareKeyRotation`, and `submitPreparedEvent` require a v1
+transport idempotency key of 1 to 200 UTF-8 bytes without surrounding whitespace or
+control characters. Invalid or omitted keys raise `ArgumentError` before I/O. These
+are v1 product-server constraints, not DNSid protocol rules or validation rules for
+other keyed routes. V2 accepts omission and ignores any supplied key without
+validating or sending it. Managed workflows retain their existing saved
+`idempotencyKey` as the local recovery identifier on both APIs; they require no
+additional operation-identifier field.
+
 v2 preparation and submission send no `Idempotency-Key`. For direct submission,
 pass `{ registrationId: registration.id }` as the fourth argument; the third,
 optional key is used only by v1. A matching 200 `logged` is accepted; a matching
