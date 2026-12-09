@@ -1,0 +1,47 @@
+{
+  "name": "@dnsid-ai/known-verify",
+  "author": "Known Systems AI, Inc.",
+  "version": "0.40.2",
+  "description": "Known Systems verifier extension with UNREGISTERED outcome, permanent registration URL, and configurable gate modes.",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "NOTICE.txt"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dnsid-ai/dnsid-ts.git",
+    "directory": "packages/known-verify"
+  },
+  "bugs": {
+    "url": "https://github.com/dnsid-ai/dnsid-ts/issues"
+  },
+  "homepage": "https://github.com/dnsid-ai/dnsid-ts#readme",
+  "keywords": [
+    "dnsid",
+    "known",
+    "verifier",
+    "identity"
+  ],
+  "scripts": {
+    "prepack": "node ../../scripts/copy-notice.mjs",
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dnsid-ai/http-signatures": "^0.40.2",
+    "@dnsid-ai/protocol": "^0.40.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "Apache-2.0"
+}

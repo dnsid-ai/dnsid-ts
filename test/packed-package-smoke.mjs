@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const packages = ['protocol', 'http-signatures', 'jose', 'oidc', 'registry', 'transport', 'web-bot-auth', 'log-c2sp-tlog', 'sdk', 'key-aws', 'key-gcp', 'foundry'];
-const browserCapablePackages = ['protocol', 'http-signatures', 'jose', 'registry', 'web-bot-auth', 'log-c2sp-tlog', 'sdk'];
+const packages = ['protocol', 'http-signatures', 'jose', 'oidc', 'registry', 'transport', 'web-bot-auth', 'log-c2sp-tlog', 'sdk', 'key-aws', 'key-gcp', 'foundry', 'known-verify'];
+const browserCapablePackages = ['protocol', 'http-signatures', 'jose', 'registry', 'web-bot-auth', 'log-c2sp-tlog', 'sdk', 'known-verify'];
 
 for (const name of browserCapablePackages) {
   const manifest = JSON.parse(await readFile(path.join(root, 'packages', name, 'package.json'), 'utf8'));
@@ -97,12 +97,15 @@ import {
 import { LocalKeyProvider, createNodeIdentityManager } from '@dnsid-ai/sdk/node';
 import { AwsKmsKeyProvider, AwsSdkKmsFacade } from '@dnsid-ai/key-aws';
 import { create as createFoundry, FileFoundryStore, SigningPaused } from '@dnsid-ai/foundry';
+import { createKnownVerifier, KnownVerifier, UnregisteredError, REGISTRATION_URL } from '@dnsid-ai/known-verify';
 import { GcpCloudKmsKeyProvider } from '@dnsid-ai/key-gcp';
 
 for (const value of [IdentityManager, RootIdentityManager, LocalKeyProvider, LogRegistry, RootLogRegistry, RootDnsIdTxtRecord, HttpSignaturesProfile, JoseProfile, OIDCProfile, OIDCTokenMinter, createOIDCKeyProviderFromJWK, createOIDCTokenMinter, mintOIDCToken, RegistryClient, publishToRegistry, createDnsidFetch, WebBotAuthProfile, C2spTlogReader, createC2spTlogVerificationRegistry, registerC2spTlog, parsePreparedC2spTlogEvent, parsePreparedC2spTlogIssuance, parseRootIssuance, createIdentityManager, createNodeIdentityManager, AwsKmsKeyProvider, AwsSdkKmsFacade, GcpCloudKmsKeyProvider]) {
   if (typeof value !== 'function') throw new Error('expected ESM function export');
 }
 for (const value of [createFoundry, FileFoundryStore, SigningPaused]) if (typeof value !== 'function') throw new Error('expected Foundry ESM function export');
+for (const value of [createKnownVerifier, KnownVerifier, UnregisteredError]) if (typeof value !== 'function') throw new Error('expected Known Verifier ESM function export');
+if (REGISTRATION_URL !== 'https://knownsystems.ai/register') throw new Error('expected Known Verifier REGISTRATION_URL export');
 if (DNSSECState.VALID !== 'VALID') throw new Error('expected root DNSSECState export');
 if (JWKS_MAX_RESPONSE_BYTES !== 256 * 1024) throw new Error('expected root JWKS_MAX_RESPONSE_BYTES export');
 if (STATUS_MAX_RESPONSE_BYTES !== 16 * 1024) throw new Error('expected root STATUS_MAX_RESPONSE_BYTES export');
@@ -125,12 +128,16 @@ const sdkNode = require('@dnsid-ai/sdk/node');
 const keyAws = require('@dnsid-ai/key-aws');
 const keyGcp = require('@dnsid-ai/key-gcp');
 const foundry = require('@dnsid-ai/foundry');
+const knownVerify = require('@dnsid-ai/known-verify');
 
 for (const value of [core.IdentityManager, sdk.IdentityManager, sdkNode.LocalKeyProvider, core.LogRegistry, sdk.LogRegistry, sdk.DnsIdTxtRecord, http.HttpSignaturesProfile, jose.JoseProfile, oidc.OIDCProfile, oidc.OIDCTokenMinter, oidc.createOIDCKeyProviderFromJWK, oidc.createOIDCTokenMinter, oidc.mintOIDCToken, registry.RegistryClient, registry.publishToRegistry, transport.createDnsidFetch, webBotAuth.WebBotAuthProfile, c2spTlog.C2spTlogReader, c2spTlog.createC2spTlogVerificationRegistry, c2spTlog.registerC2spTlog, c2spTlogWriter.parsePreparedC2spTlogEvent, c2spTlogWriter.parsePreparedC2spTlogIssuance, c2spTlog.parsePreparedC2spTlogIssuance, sdk.createIdentityManager, sdkNode.createNodeIdentityManager, keyAws.AwsKmsKeyProvider, keyAws.AwsSdkKmsFacade, keyGcp.GcpCloudKmsKeyProvider]) {
   if (typeof value !== 'function') throw new Error('expected CJS function export');
 }
 for (const value of [foundry.create, foundry.FileFoundryStore, foundry.SigningPaused]) if (typeof value !== 'function') throw new Error('expected Foundry CJS function export');
+for (const value of [knownVerify.createKnownVerifier, knownVerify.KnownVerifier, knownVerify.UnregisteredError]) if (typeof value !== 'function') throw new Error('expected Known Verifier CJS function export');
+if (knownVerify.REGISTRATION_URL !== 'https://knownsystems.ai/register') throw new Error('expected Known Verifier CJS REGISTRATION_URL export');
 if ('create' in sdk || 'FoundryIdentity' in sdk) throw new Error('core must not re-export Foundry');
+if ('createKnownVerifier' in sdk || 'KnownVerifier' in sdk || 'UnregisteredError' in sdk) throw new Error('core must not re-export Known Verifier');
 if (sdk.DNSSECState.VALID !== 'VALID') throw new Error('expected root DNSSECState export');
 if (sdk.JWKS_MAX_RESPONSE_BYTES !== 256 * 1024) throw new Error('expected root JWKS_MAX_RESPONSE_BYTES export');
 if (sdk.STATUS_MAX_RESPONSE_BYTES !== 16 * 1024) throw new Error('expected root STATUS_MAX_RESPONSE_BYTES export');
