@@ -1,7 +1,7 @@
 /** Known Foundry named Live creation. Requires the server gates documented at compliance 56d0e77. */
 import {
   ArgumentError, IdentityManager, JWKS, VerificationCode, VerificationError,
-  issueManagedIdentity, jwkThumbprint, normalizeFQDN, validateDnsidConfig, verifyWithKey, ValidationError,
+  issueManagedIdentity, jwkThumbprint, normalizeFQDN, validateDnsidConfig, ValidationError,
   type AgentStatusState, type DnsIdJWK, type IdentityManagerDependencies,
   type KeyProvider, type LogEvent, type LogRegistry, type ManagedIssuanceState, type VerifiedDomain,
 } from '@dnsid-ai/sdk';
@@ -11,11 +11,11 @@ import {
 import { logRegistryFromTrust, operationalKeyProvider, validateKeySource } from '../../sdk/src/config-loading.ts';
 import {
   DEFAULT_REGISTRY_URL, RegistryClient, RegistryRequestError, assertRegistryBinding, validateRegistryApi,
-  type AgentRegistration, type LiveAgentRegistrationInput, type LiveProvisioningResponse,
+  type AgentRegistration, type LiveAgentRegistrationInput,
   type PublicationConfig,
 } from '@dnsid-ai/registry';
 import { createDefaultDnsResolver, createDnsidFetch, createSsrfSafeFetch, fetchJson, type FetchLike } from '@dnsid-ai/transport';
-import { canonicalBytes, canonicalJson, createDefaultC2spBoundedResourceFetcher, parseC2spTlogLr, parseJsonNoDuplicateMembers, parsePreparedC2spTlogIssuance, c2spTlogEntryBytes } from '@dnsid-ai/log-c2sp-tlog';
+import { canonicalBytes, canonicalJson, createDefaultC2spBoundedResourceFetcher, parseC2spTlogLr, parsePreparedC2spTlogIssuance, c2spTlogEntryBytes } from '@dnsid-ai/log-c2sp-tlog';
 import { Deadline, FoundryError, SigningPaused, UnsupportedRegistry, type FoundryErrorCategory } from './errors.ts';
 import {
   FileFoundryStore, decodeBytes, deriveIssuanceKey, deriveRegistrationKey,
@@ -29,7 +29,7 @@ export { FileFoundryStore, deriveIssuanceKey, deriveRegistrationKey, parseFoundr
 export type { FoundryOperation, FoundryOperationKey, FoundryPhase, FoundryStore, FoundryTransaction } from './store.ts';
 
 export type FoundryRegistry = Pick<RegistryClient, 'getOrganizationOnboarding' | 'registerLiveAgent' |
-  'registryUrl' | 'api' | 'getRegistration' | 'submitLiveProof' | 'reissueLiveProof' | 'prepareIssuance' | 'submitPreparedEvent'>;
+  'registryUrl' | 'api' | 'getRegistration' | 'prepareIssuance' | 'submitPreparedEvent'>;
 
 export interface FoundryDependencies extends Pick<IdentityManagerDependencies, 'keyProvider' | 'logRegistry' | 'dnsResolver' | 'fetchJson'> {
   registryClient?: FoundryRegistry;
@@ -107,16 +107,10 @@ export async function create(name: string, options: CreateOptions = {}): Promise
         operation.identityId = response.agentId;
         operation.requestId = response.requestId;
         operation.registryStatus = response.status;
-        if (response.domain) operation.domain = normalizeFQDN(response.domain, true);
-        try {
-          if (response.challengeMessage) {
-            operation.proof = await challenge(operation, response);
-            operation.domain = operation.proof.domain as string;
-          } else if (response.status.toUpperCase() === 'CHALLENGE_PENDING') {
-            throw failure('unsupported-contract', operation, 'challenge_pending response has no challenge');
-          }
-        } catch (cause) { await transaction.save(operation); throw cause; }
-        if (operation.domain) operation.phase = operation.proof ? 'proof-pending' : 'identity-known';
+        if (response.domain) {
+          operation.domain = normalizeFQDN(response.domain, true);
+          operation.phase = 'identity-known';
+        }
         await transaction.save(operation);
       } else if (operation.domain) {
         const observation = await retry(context, () => context.registry.getRegistration(operation!.domain!, { signal: deadline.signal }));
@@ -259,7 +253,6 @@ export class FoundryIdentity {
       await transaction.save(operation);
       registryOutcome(operation);
       const status = operation.registryStatus!.toUpperCase();
-      if (operation.proof && !operation.proof.outcome) await this.prove(context, transaction);
       if (status === 'VERIFIED' || status === 'READY') {
         const publication = registration!.publicationConfig;
         validatePublication(operation, publication);
@@ -274,39 +267,6 @@ export class FoundryIdentity {
       }
       await context.deadline.wait(delay);
     }
-  }
-
-  private async prove(context: Context, transaction: FoundryTransaction): Promise<void> {
-    const operation = this.operation;
-    let proof = operation.proof!;
-    const waitingForProof = !['VERIFIED', 'READY'].includes(operation.registryStatus!.toUpperCase());
-    if (Date.parse(proof.expiresAt as string) <= Date.now() && (proof.submissionState !== 'submitting' || waitingForProof)) {
-      try {
-        const replacement = await retry(context, () => context.registry.reissueLiveProof(this.domain, operation.requestId!, operation.creationInput.public_key, { signal: context.deadline.signal }));
-        proof = operation.proof = await challenge(operation, replacement);
-      } catch (cause) {
-        if (!(cause instanceof RegistryRequestError) || cause.httpStatus !== 409) throw cause;
-        proof.outcome = { httpStatus: 409 };
-        operation.phase = 'identity-known';
-        await transaction.save(operation);
-        return;
-      }
-      await transaction.save(operation);
-    }
-    if (!proof.request) {
-      const signature = await providerCall(context, 'signKey', operation.creationInput.public_key.kid, decodeBytes(proof.challengeMessage));
-      proof.request = { requestId: operation.requestId!, challenge: proof.challenge, publicKeyJwk: operation.creationInput.public_key, signature: Buffer.from(signature).toString('base64url') };
-      proof.submissionState = 'prepared';
-      await transaction.save(operation);
-    }
-    proof.submissionState = 'submitting';
-    await transaction.save(operation);
-    const request = proof.request as Parameters<FoundryRegistry['submitLiveProof']>[1];
-    const response = await retry(context, () => context.registry.submitLiveProof(this.domain, request, { signal: context.deadline.signal }));
-    if (response.requestId !== operation.requestId || response.agentId !== operation.identityId) throw failure('binding', operation, 'proof response changed identity or requestId');
-    proof.outcome = { requestId: response.requestId, agentId: response.agentId, status: response.status };
-    operation.phase = 'identity-known';
-    await transaction.save(operation);
   }
 
   private async recoverIssuance(context: Context, transaction: FoundryTransaction, key: DnsIdJWK): Promise<void> {
@@ -572,12 +532,6 @@ async function assertKey(expected: DnsIdJWK, actual: DnsIdJWK, operation: Foundr
 async function validateSavedOperation(operation: FoundryOperation): Promise<void> {
   if (operation.requestId !== undefined && operation.requestId !== await registrationId(operation)) throw failure('binding', operation, 'saved requestId does not match the creation binding');
   if (Object.keys(operation.creationInput).some(field => !['name', 'tier', 'managed', 'public_key', 'environment', 'capabilities_url'].includes(field))) throw failure('unsupported-contract', operation, 'frozen creation input contains unsupported fields');
-  if (operation.proof) {
-    await challenge(operation, { requestId: operation.requestId!, agentId: operation.identityId!, status: 'challenge_pending',
-      challenge: operation.proof.challenge as string, challengeMessage: operation.proof.challengeMessage as string, domain: operation.domain });
-    const request = operation.proof.request as { signature: string } | undefined;
-    if (request && !await verifyWithKey(decodeBytes(operation.proof.challengeMessage), decodeBytes(request.signature), operation.creationInput.public_key, 'EdDSA')) throw failure('binding', operation, 'saved proof signature is invalid');
-  }
   for (const member of ['preparedEntryBytes', 'entryBytes']) {
     if (!operation.issuance?.[member]) continue;
     if (!operation.entityPublicKey) throw failure('binding', operation, 'saved issuance has no entity key');
@@ -599,18 +553,6 @@ async function registrationId(operation: FoundryOperation): Promise<string> {
   return deriveRegistrationKey(operation.organizationId, operation.name, await jwkThumbprint(operation.creationInput.public_key));
 }
 
-async function challenge(operation: FoundryOperation, response: LiveProvisioningResponse): Promise<Record<string, unknown>> {
-  const transcript = parseJsonNoDuplicateMembers(decodeBytes(response.challengeMessage)) as Record<string, unknown>;
-  if (!transcript || typeof transcript !== 'object' || Array.isArray(transcript)
-    || transcript.protocol !== 'dnsid-live-provisioning-pop/v1' || transcript.org_id !== operation.organizationId
-    || transcript.agent_id !== operation.identityId || transcript.nonce !== response.challenge
-    || transcript.key_id !== await jwkThumbprint(operation.creationInput.public_key)
-    || response.agentId !== operation.identityId || response.requestId !== operation.requestId
-    || typeof transcript.fqdn !== 'string' || typeof transcript.expires_at !== 'string' || !Number.isFinite(Date.parse(transcript.expires_at))) throw failure('binding', operation, 'Live challenge does not match the saved operation and key');
-  const domain = normalizeFQDN(transcript.fqdn, true);
-  if (operation.domain && domain !== operation.domain || response.domain && normalizeFQDN(response.domain, true) !== domain) throw failure('binding', operation, 'Live challenge changed the assigned domain');
-  return { challenge: response.challenge, challengeMessage: response.challengeMessage, expiresAt: new Date(transcript.expires_at).toISOString(), domain };
-}
 function observeRegistration(operation: FoundryOperation, registration: AgentRegistration | undefined): void {
   if (!registration) throw failure('resumable', operation, 'authenticated registry read did not find the known identity', true);
   if (registration.id !== operation.identityId || normalizeFQDN(registration.domain, true) !== operation.domain || registration.publicationAuthority !== 'registry') throw failure('binding', operation, 'registry read changed identity, domain, or publication authority');

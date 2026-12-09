@@ -98,9 +98,7 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
       () => registry.triggerVerification(domain), () => registry.verifyAgent(domain), () => registry.unregisterAgent(domain),
       () => registry.submitIdentityRecordSignature(domain, { signature: 'signature' }),
       () => registry.submitChallengeSignature(domain, { nonce: 'nonce', signature: 'signature' }),
-      () => registry.registerLiveAgent({ publicKeyJwk: key }, 'creation'),
-      () => registry.submitLiveProof(domain, { requestId: 'creation', challenge: 'nonce', publicKeyJwk: key, signature: 'signature' }),
-      () => registry.reissueLiveProof(domain, 'creation', key)]) {
+      () => registry.registerLiveAgent({ publicKeyJwk: key }, 'creation')]) {
       await expect(call()).rejects.toBeInstanceOf(UnsupportedRegistry);
     }
     await expect(foundryCreate('agent', { config: { registry: { api: 'v2' } } })).rejects.toBeInstanceOf(UnsupportedRegistry);

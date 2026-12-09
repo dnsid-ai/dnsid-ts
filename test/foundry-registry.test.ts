@@ -7,7 +7,7 @@ import { withTemp } from './helpers/cli-directory.ts';
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('Foundry registry adapters', () => {
-  it.each([undefined, null, '', DOMAIN.toUpperCase() + '.'])('reads the optional challenge-free replay domain: %s', async domain => {
+  it.each([undefined, null, '', DOMAIN.toUpperCase() + '.'])('reads the optional replay domain: %s', async domain => {
     await withTemp(async root => {
       const f = await foundryFixture(root);
       const registry = new RegistryClient({ fetch: vi.fn(async () => new Response(JSON.stringify({
@@ -25,18 +25,6 @@ describe('Foundry registry adapters', () => {
         request_id: 'key', agent_id: 'agent-1', status: 'provider_deferred', challenge: '', challenge_message: '', domain,
       }, { status: 202 })) as typeof fetch });
       await expect(registry.registerLiveAgent({ publicKeyJwk: f.operationalKey }, 'key')).rejects.toThrow();
-    });
-  });
-
-  it('rejects disagreement between the wire domain and challenge domain', async () => {
-    await withTemp(async root => {
-      const f = await foundryFixture(root); f.proofRequired = true;
-      const response = await f.registry.registerLiveAgent({ publicKeyJwk: f.operationalKey }, 'key');
-      const registry = new RegistryClient({ fetch: vi.fn(async () => new Response(JSON.stringify({
-        request_id: 'key', agent_id: 'agent-1', status: 'challenge_pending', challenge: response.challenge,
-        challenge_message: response.challengeMessage, domain: 'different.example.com',
-      }), { status: 202 })) as typeof fetch });
-      await expect(registry.registerLiveAgent({ publicKeyJwk: f.operationalKey }, 'key')).rejects.toThrow('domain does not match challenge');
     });
   });
 
