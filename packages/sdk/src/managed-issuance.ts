@@ -187,7 +187,7 @@ async function prepareAndSubmit(
 ): Promise<ManagedIssuanceState> {
   let raw: PreparedRegistryEvent;
   try {
-    raw = await options.registryClient.prepareIssuance(intent.domain, intent.registryApi === 'v2' ? undefined : intent.idempotencyKey);
+    raw = await options.registryClient.prepareIssuance(intent.domain, intent.idempotencyKey);
   } catch (cause) {
     if (isTerminalFailure(cause)) {
       const terminal = {
@@ -242,7 +242,7 @@ async function submit(options: ResumeManagedIssuanceOptions, issuance: ManagedIs
     submission = await options.registryClient.submitPreparedEvent(
       issuance.domain,
       issuance.entryBytes.slice(),
-      issuance.registryApi === 'v2' ? undefined : issuance.idempotencyKey,
+      issuance.idempotencyKey,
       submissionOptions(issuance, options, entityKey),
     );
   } catch (cause) {
