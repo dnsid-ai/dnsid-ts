@@ -519,9 +519,9 @@ describe('@dnsid-ai/known-verify', () => {
     expect(mhOut.subject).toBeUndefined();
   });
 
-  it('passes all 39 vendored conformance vectors (domainCases, httpCases, sequenceCases, constructorCases)', async () => {
+  it('passes all 54 vendored conformance vectors (domainCases, httpCases, sequenceCases, constructorCases)', async () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
-    const fixturePath = path.resolve(here, 'vectors/known-verifier.json');
+    const fixturePath = process.env.KNOWN_VERIFIER_VECTORS_PATH || path.resolve(here, 'vectors/known-verifier.json');
     const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
     expect(fixture.registrationUrl).toBe(REGISTRATION_URL);
 
@@ -538,7 +538,11 @@ describe('@dnsid-ai/known-verify', () => {
       KeyAgeExceeded: VerificationCode.KeyAgeExceeded,
       LogError: VerificationCode.LogError,
       CounterpartyNotAccepted: VerificationCode.CounterpartyNotAccepted,
+      TLSError: VerificationCode.TLSError,
+      FetchPolicyDenied: VerificationCode.FetchPolicyDenied,
+      HTTPError: VerificationCode.HTTPError,
     };
+    const hookSentinel = new Error('observer hook failed');
 
     const modeOf = (m: string) => (m === 'STRICT' ? 'strict' : m === 'OPTIONAL' ? 'optional' : (m as 'strict'));
 
@@ -552,10 +556,17 @@ describe('@dnsid-ai/known-verify', () => {
           transient: Boolean(u.transient),
           ...(u.agentState ? { agentState: String(u.agentState) as never } : {}),
           ...(u.errorCategory ? { errorCategory: String(u.errorCategory) as never } : {}),
+          ...(u.httpStatus !== undefined ? { httpStatus: Number(u.httpStatus) } : {}),
         });
       }
       if (u.kind === 'argument_error') throw new ArgumentError(String(u.message));
       if (u.kind === 'validation_error') throw new ValidationError(String(u.message));
+      if (u.kind === 'deadline_exceeded') {
+        throw new VerificationError(String(u.message), { code: VerificationCode.RecordInvalid, transient: true });
+      }
+      if (u.kind === 'canceled') {
+        throw new VerificationError(String(u.message), { code: VerificationCode.RecordInvalid, transient: true });
+      }
       throw new Error(`unhandled underlying kind ${String(u.kind)}`);
     };
 
@@ -614,6 +625,7 @@ describe('@dnsid-ai/known-verify', () => {
           expect(ve.code).toBe(codeMap[String(exp.code)]);
           if (exp.transient !== undefined) expect(ve.transient).toBe(exp.transient);
           if (exp.agentState !== undefined) expect(ve.agentState).toBe(exp.agentState);
+          if (exp.httpStatus !== undefined) expect(ve.httpStatus).toBe(exp.httpStatus);
         }
       } else if (exp.kind === 'passthrough_argument_error') {
         try {
@@ -631,6 +643,22 @@ describe('@dnsid-ai/known-verify', () => {
           expect(err).toBeInstanceOf(ValidationError);
           expect(err).not.toBeInstanceOf(UnregisteredError);
         }
+      } else if (exp.kind === 'passthrough_deadline_error' || exp.kind === 'passthrough_canceled_error') {
+        try {
+          await fn();
+          expect.unreachable(`expected ${String(exp.kind)}`);
+        } catch (err) {
+          expect(err).toBeInstanceOf(VerificationError);
+          expect(err).not.toBeInstanceOf(UnregisteredError);
+          expect((err as VerificationError).transient).toBe(true);
+        }
+      } else if (exp.kind === 'passthrough_hook_error') {
+        try {
+          await fn();
+          expect.unreachable('expected hook error');
+        } catch (err) {
+          expect(err).toBe(hookSentinel);
+        }
       } else {
         throw new Error(`unhandled expect.kind ${String(exp.kind)}`);
       }
@@ -640,8 +668,15 @@ describe('@dnsid-ai/known-verify', () => {
       const events: UnregisteredEvent[] = [];
       const resolver: IdentityResolver = { verifyDomain: async () => runUnderlying(tc.underlying) };
       const mode = modeOf(tc.mode);
-      const kv = new KnownVerifier(resolver, { mode, onUnregistered: (e) => { events.push(e); } });
-      await assertExpectation(() => kv.verifyDomain(tc.domain), tc.expect, events, mode);
+      const kv = new KnownVerifier(resolver, {
+        mode,
+        onUnregistered: (e) => {
+          events.push(e);
+          if (tc.onUnregisteredError) throw hookSentinel;
+        },
+      });
+      const opts = tc.canceled ? { signal: AbortSignal.abort(new Error('canceled')) } : undefined;
+      await assertExpectation(() => kv.verifyDomain(tc.domain, undefined, opts), tc.expect, events, mode);
       expect(events).toHaveLength(tc.expect.observerCalls);
     }
 
@@ -660,10 +695,42 @@ describe('@dnsid-ai/known-verify', () => {
       const mode = modeOf(tc.mode);
       const kv = new KnownVerifier(
         { verifyDomain: async () => fakeVerifiedDomain() },
-        { mode, httpVerifier, onUnregistered: (e) => { events.push(e); } },
+        {
+          mode,
+          httpVerifier,
+          onUnregistered: (e) => {
+            events.push(e);
+            if (tc.onUnregisteredError) throw hookSentinel;
+          },
+        },
       );
-      const req = new Request('https://partner.example/data', { headers: tc.headers });
-      await assertExpectation(() => kv.verifyHttpRequest(req), tc.expect, events, mode);
+      let req: Request | { headers: Record<string, string | string[]> };
+      if (Array.isArray(tc.headerEntries) && tc.headerEntries.length > 0) {
+        const record: Record<string, string | string[]> = { ...(tc.headers ?? {}) };
+        for (const [k, v] of tc.headerEntries as [string, string][]) {
+          const existing = record[k];
+          if (existing === undefined) {
+            record[k] = v;
+          } else if (Array.isArray(existing)) {
+            existing.push(v);
+          } else {
+            record[k] = [existing, v];
+          }
+        }
+        req = { headers: record };
+      } else if (tc.headerRepeat) {
+        // Use plain HttpRequestLike so Fetch Headers' WHATWG OWS trimming does
+        // not erase the repeated-OWS boundary before verifyHttpRequest sees it.
+        const record: Record<string, string> = { ...(tc.headers ?? {}) };
+        for (const [k, spec] of Object.entries(tc.headerRepeat as Record<string, { char: string; count: number }>)) {
+          record[k] = spec.char.repeat(spec.count);
+        }
+        req = { headers: record };
+      } else {
+        req = new Request('https://partner.example/data', { headers: tc.headers });
+      }
+      const opts = tc.canceled ? { signal: AbortSignal.abort(new Error('canceled')) } : undefined;
+      await assertExpectation(() => kv.verifyHttpRequest(req, opts), tc.expect, events, mode);
       if (tc.underlying.kind === 'must_not_be_called') {
         expect(httpCalls).toBe(0);
       }
