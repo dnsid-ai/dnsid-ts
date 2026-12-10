@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iWU/vqplyvGpL4+t9RWTWhCfUEaQSKX3o4si2biOlDE='; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>YubiKey native WebAuthn signing</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+    label, textarea, button { display: block; margin-top: 1rem; }
+    textarea { width: 100%; box-sizing: border-box; font: inherit; }
+    button { padding: .5rem 1rem; }
+    pre { padding: 1rem; background: #eee; white-space: pre-wrap; overflow-wrap: anywhere; }
+    fieldset { border: 0; padding: 0; }
+  </style>
+</head>
+<body>
+  <h1>YubiKey native WebAuthn/P-256 signing</h1>
+  <p>The selected external authenticator creates and retains the ES256 private key.
+    No PRF, derived seed, or software signing key enters this page. Only the credential ID
+    and SPKI public key are saved in localStorage. Nothing is uploaded.</p>
+  <p>Signing binds SHA-256 of the UTF-8 message inside a WebAuthn assertion, with the site
+    origin and RP ID. This is not a bare-message signature or an Action State
+    <code>countersign/v1</code> entry. Repeating a message permits replay of an earlier assertion;
+    this demo provides no freshness or server-side authorization.</p>
+  <p>Use a trusted page at a fixed <code>http://localhost</code> or HTTPS origin.
+    Requests discourage user verification to avoid requiring a PIN; the browser or key
+    can still enforce one. A touch establishes presence, not verification of a named person.
+    The authenticator does not display or confirm the message text.</p>
+  <fieldset id="controls" disabled>
+    <legend>Native signing controls</legend>
+    <button id="register" type="button">Register YubiKey (ES256)</button>
+    <h2>Saved public registration</h2>
+    <pre id="public-key">No credential registered.</pre>
+    <label for="message">Message (UTF-8, at most 65,536 characters)</label>
+    <textarea id="message" rows="4" maxlength="65536">Approve deployment #42</textarea>
+    <button id="sign" type="button" disabled>Sign with WebAuthn</button>
+    <label for="assertion">WebAuthn assertion JSON (copy or paste to verify)</label>
+    <textarea id="assertion" rows="12" maxlength="16384" spellcheck="false"></textarea>
+    <button id="verify" type="button" disabled>Verify current message and assertion</button>
+    <h2>Verification results</h2>
+    <pre id="verification">No assertion verified.</pre>
+    <button id="reset" type="button">Reset local metadata</button>
+  </fieldset>
+  <h2>Status</h2>
+  <pre id="status" role="status" aria-live="polite" data-state="starting">Starting…</pre>
+  <p>Reset removes only this demo's registration at this origin. It does not delete the
+    authenticator credential or revoke an identity. Losing the credential ID can prevent
+    reuse of this non-discoverable credential. Save assertion JSON before leaving the page.</p>
+  <script type="module">
+const STORAGE_KEY = 'dnsid-yubikey-webauthn-p256-v1';
+const encoder = new TextEncoder();
+const decoder = new TextDecoder('utf-8', { fatal: true });
+const controls = document.querySelector('#controls');
+const status = document.querySelector('#status');
+const register = document.querySelector('#register');
+const sign = document.querySelector('#sign');
+const verify = document.querySelector('#verify');
+const message = document.querySelector('#message');
+const assertionInput = document.querySelector('#assertion');
+const verification = document.querySelector('#verification');
+let metadata;
+let stored;
+let metadataValid = true;
+let ready = false;
+
+const base64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function decode(value, maximum) {
+  if (typeof value !== 'string' || !value.length || value.length > Math.ceil(maximum * 4 / 3) || !/^[A-Za-z0-9_-]+$/.test(value)) {
+    throw new Error('Invalid or oversized base64url field.');
+  }
+  const bytes = Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
+  if (bytes.length > maximum || base64url(bytes) !== value) throw new Error('Invalid base64url field.');
+  return bytes;
+}
+const digest = bytes => crypto.subtle.digest('SHA-256', bytes);
+const importPublicKey = spki => crypto.subtle.importKey('spki', spki, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+function derToRaw(buffer) {
+  const der = new Uint8Array(buffer);
+  if (der.length < 8 || der.length > 72 || der[0] !== 0x30 || der[1] !== der.length - 2) throw new Error('Invalid ECDSA DER sequence.');
+  let offset = 2;
+  const readInteger = () => {
+    if (der[offset++] !== 0x02) throw new Error('Expected DER INTEGER.');
+    const length = der[offset++];
+    if (!length || length > 33 || offset + length > der.length) throw new Error('Invalid DER INTEGER length.');
+    let bytes = der.subarray(offset, offset + length);
+    offset += length;
+    if (bytes[0] & 0x80 || (length > 1 && bytes[0] === 0 && !(bytes[1] & 0x80))) throw new Error('Non-canonical or negative DER INTEGER.');
+    if (bytes[0] === 0 && length > 1) bytes = bytes.subarray(1);
+    if (bytes.length > 32) throw new Error('ECDSA integer exceeds P-256 width.');
+    const padded = new Uint8Array(32);
+    padded.set(bytes, 32 - bytes.length);
+    return padded;
+  };
+  const raw = new Uint8Array(64);
+  raw.set(readInteger());
+  raw.set(readInteger(), 32);
+  if (offset !== der.length) throw new Error('Trailing DER data.');
+  return raw;
+}
+function checkClientData(bytes, type, challenge) {
+  const client = JSON.parse(decoder.decode(bytes));
+  if (!client || client.type !== type || client.challenge !== challenge || client.origin !== location.origin
+    || (client.crossOrigin !== undefined && client.crossOrigin !== false) || client.topOrigin !== undefined) {
+    throw new Error('Client data type, message challenge, or trusted origin does not match.');
+  }
+  return client;
+}
+async function load() {
+  metadata = undefined;
+  stored = localStorage.getItem(STORAGE_KEY);
+  metadataValid = stored === null;
+  if (stored === null) return;
+  if (stored.length > 4096) throw new Error('Saved registration is too large.');
+  const data = JSON.parse(stored);
+  if (!data || typeof data !== 'object' || Array.isArray(data)
+    || Object.keys(data).some(key => !['credentialId', 'publicKeySpki'].includes(key))) throw new Error('Invalid saved registration.');
+  decode(data.credentialId, 1024);
+  await importPublicKey(decode(data.publicKeySpki, 256));
+  metadata = data;
+  metadataValid = true;
+}
+function assertUnchanged() {
+  if (!metadataValid) throw new Error('Saved registration is invalid. Reset explicitly to replace it.');
+  if (localStorage.getItem(STORAGE_KEY) !== stored) throw new Error('Registration changed in another tab. Reload before continuing.');
+}
+function render() {
+  register.disabled = !ready || !metadataValid || !!metadata;
+  sign.disabled = !ready || !metadata;
+  verify.disabled = !ready || !metadata || !assertionInput.value.trim();
+  document.querySelector('#public-key').textContent = metadata ? JSON.stringify(metadata, null, 2) : 'No credential registered.';
+}
+async function run(action) {
+  controls.disabled = true;
+  status.dataset.state = 'running';
+  status.textContent = 'Working. Follow any browser security-key prompt…';
+  try {
+    await action();
+    status.dataset.state = 'done';
+  } catch (error) {
+    status.dataset.state = 'rejected';
+    status.textContent = `${error.name}: ${error.message}`;
+  } finally {
+    controls.disabled = !ready;
+    render();
+  }
+}
+function messageBytes() {
+  if (message.value.length > 65536) throw new Error('Message exceeds 65,536 characters.');
+  return encoder.encode(message.value);
+}
+async function verifyAssertion(assertion, bytes) {
+  assertUnchanged();
+  if (!metadata || !assertion || typeof assertion !== 'object' || Array.isArray(assertion)
+    || Object.keys(assertion).some(key => !['credentialId', 'authenticatorData', 'clientDataJSON', 'signature'].includes(key))
+    || assertion.credentialId !== metadata.credentialId) throw new Error('Unexpected assertion or credential ID.');
+  const auth = decode(assertion.authenticatorData, 37);
+  const clientBytes = decode(assertion.clientDataJSON, 4096);
+  const challenge = base64url(new Uint8Array(await digest(bytes)));
+  const client = checkClientData(clientBytes, 'webauthn.get', challenge);
+  // No extensions requested: accept the fixed assertion header only, not unparsed AT/ED or reserved flag bits.
+  if (auth.length !== 37 || !(auth[32] & 1) || (auth[32] & 0xe2) || ((auth[32] & 0x10) && !(auth[32] & 8))) {
+    throw new Error('Invalid authenticator data, flags, or missing user presence.');
+  }
+  const rpHash = new Uint8Array(await digest(encoder.encode(location.hostname)));
+  if (!rpHash.every((byte, index) => byte === auth[index])) throw new Error('Authenticator RP ID hash does not match this site.');
+  const signedData = new Uint8Array(auth.length + 32);
+  signedData.set(auth);
+  signedData.set(new Uint8Array(await digest(clientBytes)), auth.length);
+  const rawSignature = derToRaw(decode(assertion.signature, 72));
+  const key = await importPublicKey(decode(metadata.publicKeySpki, 256));
+  if (!await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, rawSignature, signedData)) {
+    throw new Error('WebAuthn signature is INVALID for the saved public key and assertion.');
+  }
+  assertUnchanged();
+  return {
+    algorithm: 'ES256 (WebAuthn envelope, not bare-message ECDSA)', credentialId: metadata.credentialId,
+    messageHash: challenge, origin: client.origin, rpId: location.hostname,
+    userPresent: true, userVerified: !!(auth[32] & 4),
+    signCount: new DataView(auth.buffer, auth.byteOffset, auth.byteLength).getUint32(33, false),
+    freshness: 'Not established; identical messages permit replay. Counter is displayed, not enforced.',
+  };
+}
+register.addEventListener('click', () => void run(async () => {
+  assertUnchanged();
+  if (metadata) throw new Error('A credential is already registered. Reset explicitly to replace it.');
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const credential = await navigator.credentials.create({ publicKey: {
+    challenge, rp: { name: 'DNSid native WebAuthn demo' },
+    user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'local-demo', displayName: 'Local signing demo' },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+    authenticatorSelection: { authenticatorAttachment: 'cross-platform', residentKey: 'discouraged', userVerification: 'discouraged' },
+    attestation: 'none', timeout: 60000,
+  } });
+  if (!credential || credential.type !== 'public-key' || credential.response.getPublicKeyAlgorithm?.() !== -7) throw new Error('Expected an ES256 credential with browser SPKI support.');
+  checkClientData(new Uint8Array(credential.response.clientDataJSON), 'webauthn.create', base64url(challenge));
+  const spki = credential.response.getPublicKey?.();
+  if (!spki) throw new Error('The browser did not expose the SPKI public key. No registration was saved.');
+  await importPublicKey(spki);
+  const data = { credentialId: base64url(new Uint8Array(credential.rawId)), publicKeySpki: base64url(new Uint8Array(spki)) };
+  decode(data.credentialId, 1024);
+  decode(data.publicKeySpki, 256);
+  assertUnchanged();
+  const json = JSON.stringify(data);
+  localStorage.setItem(STORAGE_KEY, json);
+  stored = json;
+  metadata = data;
+  status.textContent = 'Registered an external ES256 credential. Only its identifier and public key were saved.';
+}));
+sign.addEventListener('click', () => void run(async () => {
+  assertionInput.value = '';
+  verification.textContent = 'No assertion verified.';
+  assertUnchanged();
+  if (!metadata) throw new Error('Register a credential first.');
+  const bytes = messageBytes();
+  // shortcut: message-only challenges permit replay; add consumed server nonces before using this for authorization.
+  const assertion = await navigator.credentials.get({ publicKey: {
+    challenge: await digest(bytes), allowCredentials: [{ type: 'public-key', id: decode(metadata.credentialId, 1024) }],
+    userVerification: 'discouraged', timeout: 60000,
+  } });
+  if (!assertion || assertion.type !== 'public-key') throw new Error('No public-key assertion returned.');
+  const data = {
+    credentialId: base64url(new Uint8Array(assertion.rawId)),
+    authenticatorData: base64url(new Uint8Array(assertion.response.authenticatorData)),
+    clientDataJSON: base64url(new Uint8Array(assertion.response.clientDataJSON)),
+    signature: base64url(new Uint8Array(assertion.response.signature)),
+  };
+  const result = await verifyAssertion(data, bytes);
+  assertionInput.value = JSON.stringify(data, null, 2);
+  verification.textContent = JSON.stringify(result, null, 2);
+  status.textContent = 'WebAuthn assertion signed and verified. Copy its JSON to retain it; the page does not save assertions.';
+}));
+verify.addEventListener('click', () => void run(async () => {
+  verification.textContent = 'No assertion verified.';
+  if (assertionInput.value.length > 16384) throw new Error('Assertion JSON exceeds 16 KiB.');
+  const result = await verifyAssertion(JSON.parse(assertionInput.value), messageBytes());
+  verification.textContent = JSON.stringify(result, null, 2);
+  status.textContent = 'WebAuthn assertion is VALID for this message, origin, RP ID, and saved public key. No authenticator was used for verification.';
+}));
+for (const input of [message, assertionInput]) input.addEventListener('input', () => {
+  status.dataset.state = 'idle';
+  status.textContent = 'Inputs changed. Verify the current values again.';
+  verification.textContent = 'No assertion verified for the current inputs.';
+  render();
+});
+document.querySelector('#reset').addEventListener('click', () => void run(async () => {
+  if (!confirm('Forget this local credential registration? This does not delete the authenticator credential or revoke an identity.')) {
+    status.textContent = 'Reset cancelled.';
+    return;
+  }
+  localStorage.removeItem(STORAGE_KEY);
+  metadata = undefined;
+  stored = null;
+  metadataValid = true;
+  assertionInput.value = '';
+  verification.textContent = 'No assertion verified.';
+  status.textContent = 'This demo’s local registration was removed. Authenticator credentials and other demos were not changed.';
+}));
+void run(async () => {
+  if (window.top !== window.self || !isSecureContext || (location.protocol !== 'https:' && !(location.protocol === 'http:' && location.hostname === 'localhost'))) {
+    throw new Error('Open directly at http://localhost or HTTPS, not file:// or an embedded frame.');
+  }
+  if (!navigator.credentials?.create || !navigator.credentials?.get || !window.PublicKeyCredential) throw new Error('WebAuthn is unavailable.');
+  ready = true;
+  await load();
+  status.textContent = metadata ? 'Saved public registration loaded. Ready to sign or verify.' : 'Ready to register an external ES256 authenticator. No PRF or derived private key is used.';
+});
+  </script>
+</body>
+</html>
