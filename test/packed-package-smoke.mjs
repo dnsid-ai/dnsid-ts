@@ -86,6 +86,7 @@ import { C2spTlogReader, createC2spTlogVerificationRegistry, registerC2spTlog, p
 import { parsePreparedC2spTlogEvent, parsePreparedC2spTlogIssuance } from '@dnsid-ai/log-c2sp-tlog/writer';
 import { C2SP_TLOG_PROFILE_VERSION } from '@dnsid-ai/log-c2sp-tlog/version';
 import {
+  ArgumentError,
   DNSSECState,
   DnsIdTxtRecord as RootDnsIdTxtRecord,
   IdentityManager as RootIdentityManager,
@@ -94,19 +95,23 @@ import {
   STATUS_MAX_RESPONSE_BYTES,
   createIdentityManager,
 } from '@dnsid-ai/sdk';
-import { LocalKeyProvider, createNodeIdentityManager } from '@dnsid-ai/sdk/node';
+import { LocalKeyProvider, createNodeIdentityManager, logRegistryFromTrust, operationalKeyProvider, validateKeySource, validateLogTrust } from '@dnsid-ai/sdk/node';
 import { AwsKmsKeyProvider, AwsSdkKmsFacade } from '@dnsid-ai/key-aws';
-import { create as createFoundry, FileFoundryStore, SigningPaused } from '@dnsid-ai/foundry';
+import { create as createFoundry, FileFoundryStore, FoundryError, SigningPaused } from '@dnsid-ai/foundry';
 import { GcpCloudKmsKeyProvider } from '@dnsid-ai/key-gcp';
 
-for (const value of [IdentityManager, RootIdentityManager, LocalKeyProvider, LogRegistry, RootLogRegistry, RootDnsIdTxtRecord, HttpSignaturesProfile, JoseProfile, OIDCProfile, OIDCTokenMinter, createOIDCKeyProviderFromJWK, createOIDCTokenMinter, mintOIDCToken, RegistryClient, publishToRegistry, createDnsidFetch, WebBotAuthProfile, C2spTlogReader, createC2spTlogVerificationRegistry, registerC2spTlog, parsePreparedC2spTlogEvent, parsePreparedC2spTlogIssuance, parseRootIssuance, createIdentityManager, createNodeIdentityManager, AwsKmsKeyProvider, AwsSdkKmsFacade, GcpCloudKmsKeyProvider]) {
+for (const value of [IdentityManager, RootIdentityManager, LocalKeyProvider, LogRegistry, RootLogRegistry, RootDnsIdTxtRecord, HttpSignaturesProfile, JoseProfile, OIDCProfile, OIDCTokenMinter, createOIDCKeyProviderFromJWK, createOIDCTokenMinter, mintOIDCToken, RegistryClient, publishToRegistry, createDnsidFetch, WebBotAuthProfile, C2spTlogReader, createC2spTlogVerificationRegistry, registerC2spTlog, parsePreparedC2spTlogEvent, parsePreparedC2spTlogIssuance, parseRootIssuance, createIdentityManager, createNodeIdentityManager, logRegistryFromTrust, operationalKeyProvider, validateKeySource, validateLogTrust, AwsKmsKeyProvider, AwsSdkKmsFacade, GcpCloudKmsKeyProvider]) {
   if (typeof value !== 'function') throw new Error('expected ESM function export');
 }
-for (const value of [createFoundry, FileFoundryStore, SigningPaused]) if (typeof value !== 'function') throw new Error('expected Foundry ESM function export');
+for (const value of [createFoundry, FileFoundryStore, FoundryError, SigningPaused]) if (typeof value !== 'function') throw new Error('expected Foundry ESM function export');
 if (DNSSECState.VALID !== 'VALID') throw new Error('expected root DNSSECState export');
 if (JWKS_MAX_RESPONSE_BYTES !== 256 * 1024) throw new Error('expected root JWKS_MAX_RESPONSE_BYTES export');
 if (STATUS_MAX_RESPONSE_BYTES !== 16 * 1024) throw new Error('expected root STATUS_MAX_RESPONSE_BYTES export');
 if (C2SP_TLOG_PROFILE_VERSION !== 1) throw new Error('expected portable C2SP version export');
+const foundryErr = await createFoundry('agent', { config: { logTrust: {} } }).catch(cause => cause);
+if (!(foundryErr instanceof FoundryError) || foundryErr.category !== 'unsupported-contract' || foundryErr.resumable !== false || !(foundryErr.cause instanceof ArgumentError)) {
+  throw new Error('expected Foundry ESM invalid logTrust to fail with non-resumable unsupported-contract and shared ArgumentError cause');
+}
 `);
 
 await writeFile(path.join(consumerDir, 'cjs.cjs'), `
@@ -126,15 +131,23 @@ const keyAws = require('@dnsid-ai/key-aws');
 const keyGcp = require('@dnsid-ai/key-gcp');
 const foundry = require('@dnsid-ai/foundry');
 
-for (const value of [core.IdentityManager, sdk.IdentityManager, sdkNode.LocalKeyProvider, core.LogRegistry, sdk.LogRegistry, sdk.DnsIdTxtRecord, http.HttpSignaturesProfile, jose.JoseProfile, oidc.OIDCProfile, oidc.OIDCTokenMinter, oidc.createOIDCKeyProviderFromJWK, oidc.createOIDCTokenMinter, oidc.mintOIDCToken, registry.RegistryClient, registry.publishToRegistry, transport.createDnsidFetch, webBotAuth.WebBotAuthProfile, c2spTlog.C2spTlogReader, c2spTlog.createC2spTlogVerificationRegistry, c2spTlog.registerC2spTlog, c2spTlogWriter.parsePreparedC2spTlogEvent, c2spTlogWriter.parsePreparedC2spTlogIssuance, c2spTlog.parsePreparedC2spTlogIssuance, sdk.createIdentityManager, sdkNode.createNodeIdentityManager, keyAws.AwsKmsKeyProvider, keyAws.AwsSdkKmsFacade, keyGcp.GcpCloudKmsKeyProvider]) {
+for (const value of [core.IdentityManager, sdk.IdentityManager, sdkNode.LocalKeyProvider, core.LogRegistry, sdk.LogRegistry, sdk.DnsIdTxtRecord, http.HttpSignaturesProfile, jose.JoseProfile, oidc.OIDCProfile, oidc.OIDCTokenMinter, oidc.createOIDCKeyProviderFromJWK, oidc.createOIDCTokenMinter, oidc.mintOIDCToken, registry.RegistryClient, registry.publishToRegistry, transport.createDnsidFetch, webBotAuth.WebBotAuthProfile, c2spTlog.C2spTlogReader, c2spTlog.createC2spTlogVerificationRegistry, c2spTlog.registerC2spTlog, c2spTlogWriter.parsePreparedC2spTlogEvent, c2spTlogWriter.parsePreparedC2spTlogIssuance, c2spTlog.parsePreparedC2spTlogIssuance, sdk.createIdentityManager, sdkNode.createNodeIdentityManager, sdkNode.logRegistryFromTrust, sdkNode.operationalKeyProvider, sdkNode.validateKeySource, sdkNode.validateLogTrust, keyAws.AwsKmsKeyProvider, keyAws.AwsSdkKmsFacade, keyGcp.GcpCloudKmsKeyProvider]) {
   if (typeof value !== 'function') throw new Error('expected CJS function export');
 }
-for (const value of [foundry.create, foundry.FileFoundryStore, foundry.SigningPaused]) if (typeof value !== 'function') throw new Error('expected Foundry CJS function export');
+for (const value of [foundry.create, foundry.FileFoundryStore, foundry.FoundryError, foundry.SigningPaused]) if (typeof value !== 'function') throw new Error('expected Foundry CJS function export');
 if ('create' in sdk || 'FoundryIdentity' in sdk) throw new Error('core must not re-export Foundry');
 if (sdk.DNSSECState.VALID !== 'VALID') throw new Error('expected root DNSSECState export');
 if (sdk.JWKS_MAX_RESPONSE_BYTES !== 256 * 1024) throw new Error('expected root JWKS_MAX_RESPONSE_BYTES export');
 if (sdk.STATUS_MAX_RESPONSE_BYTES !== 16 * 1024) throw new Error('expected root STATUS_MAX_RESPONSE_BYTES export');
 if (c2spTlogVersion.C2SP_TLOG_PROFILE_VERSION !== 1) throw new Error('expected portable C2SP version export');
+foundry.create('agent', { config: { logTrust: {} } }).then(
+  () => { throw new Error('expected Foundry CJS invalid logTrust to fail'); },
+  foundryErr => {
+    if (!(foundryErr instanceof foundry.FoundryError) || foundryErr.category !== 'unsupported-contract' || foundryErr.resumable !== false || !(foundryErr.cause instanceof sdk.ArgumentError)) {
+      throw new Error('expected Foundry CJS invalid logTrust to fail with non-resumable unsupported-contract and shared ArgumentError cause');
+    }
+  },
+).catch(error => { console.error(error); process.exitCode = 1; });
 `);
 
 const awsDeployment = JSON.parse(await readFile(path.join(root, 'examples/deployment-signing/deployment.aws-kms.json'), 'utf8'));

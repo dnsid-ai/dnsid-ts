@@ -1,12 +1,30 @@
+import * as dnsPromises from 'node:dns/promises';
+import { createServer } from 'node:https';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { create, Deadline, SigningPaused, deriveRegistrationKey, deriveIssuanceKey, validateName, FoundryError } from '@dnsid-ai/foundry';
 import { ArgumentError, IdentityManager, JoseProfile, LogRegistry, VerificationCode, VerificationError, jwkThumbprint } from '@dnsid-ai/sdk';
-import { LocalKeyProvider } from '@dnsid-ai/sdk/node';
+import { LocalKeyProvider, constructIdentityManager, loadEnvironment, loadFile, type LoadedConfig } from '@dnsid-ai/sdk/node';
 import { RegistryRequestError, UnsupportedRegistry } from '@dnsid-ai/registry';
 import { withTemp } from './helpers/cli-directory.ts';
 import { DOMAIN, GI, ORG, foundryFixture } from './helpers/foundry.ts';
+import { generateSelfSignedCert } from './helpers/self-signed-cert.ts';
+
+const TRUST_PROFILE = {
+  version: 1,
+  scope: 'public',
+  log_prefix: 'https://log.example',
+  tlog_policy: 'log log.example+3db4ee08+AcqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58\n'
+    + 'witness primary witness.example+da76602f+BG56HN0psLeP0Tr0xVmP7/TvKpcWbjym8uT7/M2AUFvx\n'
+    + 'quorum primary\n',
+  bundle_verifier_keys: [
+    'dnsid-stream-bundle+dfa43feb+AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    'dnsid-stream-bundle+85e03385+AQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  ],
+};
+const POLICY_DOCUMENT = new TextEncoder().encode(TRUST_PROFILE.tlog_policy);
 
 const vectors = JSON.parse(readFileSync(new URL('./vectors/foundry-registration.json', import.meta.url), 'utf8')) as {
   organizationId: string; initialKeyId: string;
@@ -405,7 +423,7 @@ describe('Known Foundry create', () => {
     });
   });
 
-  it.each(['wrong-org', 'not-ready', 'missing-fields', 'algorithm', 'selectors', 'no-trust'])('rejects invalid setup before mutation: %s', async fault => {
+  it.each(['wrong-org', 'not-ready', 'missing-fields', 'algorithm', 'selectors', 'empty-trust', 'managed-false-trust'])('rejects invalid setup before mutation: %s', async fault => {
     await withTemp(async root => {
       const f = await foundryFixture(root);
       if (fault === 'wrong-org') f.organizationId = 'OTHER';
@@ -413,9 +431,316 @@ describe('Known Foundry create', () => {
       if (fault === 'missing-fields') vi.mocked(f.registry.getOrganizationOnboarding).mockResolvedValue({ organizationId: ORG, ready: false });
       if (fault === 'algorithm') f.options.keyProvider = await LocalKeyProvider.generate('ES256');
       if (fault === 'selectors') f.options.config!.dnsid = { identity: { domain: DOMAIN } };
-      if (fault === 'no-trust') f.options.logRegistry = undefined;
+      if (fault === 'empty-trust') {
+        f.options.logRegistry = undefined;
+        f.options.config!.logTrust = {};
+      }
+      if (fault === 'managed-false-trust') {
+        f.options.logRegistry = undefined;
+        f.options.config!.logTrust = { managed: false };
+      }
       await expect(create('agent', f.options)).rejects.toBeInstanceOf(fault === 'missing-fields' ? UnsupportedRegistry : FoundryError);
       expect(f.registry.registerLiveAgent).not.toHaveBeenCalled();
+    });
+  });
+
+  it('defaults to managed logTrust without mutating caller config, persists binding, and enforces embedded catalog', async () => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      const callerConfig: LoadedConfig = Object.freeze({ ...f.options.config });
+      expect('logTrust' in callerConfig).toBe(false);
+
+      const id = await create('default-trust', { ...f.options, logRegistry: undefined, config: callerConfig });
+      expect(id.domain).toBe(DOMAIN);
+      expect('logTrust' in callerConfig).toBe(false);
+      expect(callerConfig.logTrust).toBeUndefined();
+
+      const operationKey = { registryUrl: f.registry.registryUrl, organizationId: ORG, name: 'default-trust' };
+      const saved = await f.options.store!.withLock(operationKey, new Deadline(5000), tx => tx.load());
+      expect(saved?.logTrust).toEqual({ managed: true });
+      const exported = JSON.parse(Buffer.from(await f.options.store!.export(operationKey)).toString()) as Record<string, unknown>;
+      expect(exported.logTrust).toEqual({ managed: true });
+
+      // Reopening with omitted logTrust or explicit { managed: true } matches saved binding.
+      await expect(create('default-trust', { ...f.options, logRegistry: undefined, config: callerConfig })).resolves.toMatchObject({ domain: DOMAIN });
+      await expect(create('default-trust', { ...f.options, logRegistry: undefined, config: { ...callerConfig, logTrust: { managed: true } } })).resolves.toMatchObject({ domain: DOMAIN });
+      expect(f.registry.registerLiveAgent).toHaveBeenCalledOnce();
+
+      // Reopening with any conflicting explicit policy fails binding verification offline before mutation.
+      for (const conflicting of [
+        { discovery: true },
+        { policyDocument: POLICY_DOCUMENT },
+        { profiles: [TRUST_PROFILE] },
+        { managed: true, profiles: [TRUST_PROFILE] },
+      ] as LoadedConfig['logTrust'][]) {
+        const err = await create('default-trust', {
+          ...f.options, logRegistry: undefined, config: { ...callerConfig, logTrust: conflicting },
+        }).catch(cause => cause);
+        expect(err).toBeInstanceOf(FoundryError);
+        expect(err).toMatchObject({ category: 'binding', resumable: false, message: 'saved log trust does not match configuration' });
+      }
+      expect(f.registry.registerLiveAgent).toHaveBeenCalledOnce();
+
+      // Embedded managed trust catalog rejects the fixture's untrusted log stream before countersigning.
+      const activeErr = await id.active().catch(cause => cause);
+      expect(activeErr).toBeInstanceOf(FoundryError);
+      expect(activeErr).toMatchObject({
+        category: 'unsupported-contract',
+        resumable: false,
+        message: expect.stringContaining('unknown trust profile selector'),
+      });
+      expect(activeErr.cause).toBeInstanceOf(FoundryError);
+      expect((activeErr.cause as FoundryError).cause).toBeInstanceOf(ArgumentError);
+      expect(f.registry.prepareIssuance).not.toHaveBeenCalled();
+      expect(f.registry.submitPreparedEvent).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each<readonly [string, NonNullable<LoadedConfig['logTrust']>, Record<string, unknown>]>([
+    ['discovery', { discovery: true }, { discovery: true }],
+    ['profiles', { profiles: [TRUST_PROFILE] }, { profiles: [TRUST_PROFILE] }],
+    ['managed-with-profiles', { managed: true, profiles: [TRUST_PROFILE] }, { managed: true, profiles: [TRUST_PROFILE] }],
+    ['policy-document', { policyDocument: POLICY_DOCUMENT }, { policyDocument: Buffer.from(POLICY_DOCUMENT).toString('base64url') }],
+  ])('preserves explicit logTrust variant %s in saved recovery document', async (label, logTrust, expectedSaved) => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      const name = `explicit-${label}`;
+      const callerConfig: LoadedConfig = Object.freeze({ ...f.options.config, logTrust });
+      const id = await create(name, { ...f.options, logRegistry: undefined, config: callerConfig });
+      expect(id.domain).toBe(DOMAIN);
+
+      const exported = JSON.parse(Buffer.from(await f.options.store!.export({
+        registryUrl: f.registry.registryUrl, organizationId: ORG, name,
+      })).toString()) as Record<string, unknown>;
+      expect(exported.logTrust).toEqual(expectedSaved);
+
+      // Reopening with the same explicit policy matches; reopening with omitted logTrust conflicts with { managed: true }.
+      await expect(create(name, { ...f.options, logRegistry: undefined, config: callerConfig })).resolves.toMatchObject({ domain: DOMAIN });
+      const conflict = await create(name, { ...f.options, logRegistry: undefined, config: { ...f.options.config } }).catch(cause => cause);
+      expect(conflict).toBeInstanceOf(FoundryError);
+      expect(conflict).toMatchObject({ category: 'binding', resumable: false });
+      expect(f.registry.registerLiveAgent).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('encodes Node Buffer policyDocument as unpadded base64url and matches Uint8Array on reopen', async () => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      const name = 'buffer-policy';
+      const id = await create(name, {
+        ...f.options, logRegistry: undefined, config: Object.freeze({ ...f.options.config, logTrust: { policyDocument: Buffer.from(POLICY_DOCUMENT) } }),
+      });
+      expect(id.domain).toBe(DOMAIN);
+
+      const exported = JSON.parse(Buffer.from(await f.options.store!.export({
+        registryUrl: f.registry.registryUrl, organizationId: ORG, name,
+      })).toString()) as Record<string, unknown>;
+      expect(exported.logTrust).toEqual({ policyDocument: Buffer.from(POLICY_DOCUMENT).toString('base64url') });
+
+      await expect(create(name, {
+        ...f.options, logRegistry: undefined, config: Object.freeze({ ...f.options.config, logTrust: { policyDocument: new Uint8Array(POLICY_DOCUMENT) } }),
+      })).resolves.toMatchObject({ domain: DOMAIN });
+      expect(f.registry.registerLiveAgent).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('preserves explicit policyUrl in saved recovery document and enforces reopen binding', async () => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      const host = 'policy.example.test';
+      const tls = generateSelfSignedCert(host);
+      const caBundlePath = join(root, 'ca.pem');
+      await writeFile(caBundlePath, tls.cert);
+      vi.spyOn(dnsPromises.Resolver.prototype, 'resolve4').mockResolvedValue(['127.0.0.1']);
+      vi.spyOn(dnsPromises.Resolver.prototype, 'resolve6').mockRejectedValue(Object.assign(new Error('ENODATA'), { code: 'ENODATA' }));
+      const server = createServer(tls, (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', connection: 'close' });
+        res.end(Buffer.from(POLICY_DOCUMENT));
+      });
+      await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+      try {
+        const port = (server.address() as { port: number }).port;
+        const policyUrl = `https://${host}:${port}/policy`;
+        const name = 'explicit-policy-url';
+        const callerConfig: LoadedConfig = Object.freeze({
+          ...f.options.config,
+          dnsid: { transport: { dnsServer: '127.0.0.1:5353', caBundlePath, privateAddressHosts: [host] } },
+          logTrust: { policyUrl },
+        });
+
+        const id = await create(name, { ...f.options, logRegistry: undefined, config: callerConfig });
+        expect(id.domain).toBe(DOMAIN);
+
+        const exported = JSON.parse(Buffer.from(await f.options.store!.export({
+          registryUrl: f.registry.registryUrl, organizationId: ORG, name,
+        })).toString()) as Record<string, unknown>;
+        expect(exported.logTrust).toEqual({ policyUrl });
+
+        await expect(create(name, { ...f.options, logRegistry: undefined, config: callerConfig })).resolves.toMatchObject({ domain: DOMAIN });
+        const conflict = await create(name, { ...f.options, logRegistry: undefined, config: { ...f.options.config } }).catch(cause => cause);
+        expect(conflict).toBeInstanceOf(FoundryError);
+        expect(conflict).toMatchObject({ category: 'binding', resumable: false });
+        expect(f.registry.registerLiveAgent).toHaveBeenCalledOnce();
+      } finally {
+        await new Promise<void>(resolve => server.close(() => resolve()));
+      }
+    });
+  });
+
+  it.each<readonly [string, LoadedConfig['logTrust']]>([
+    ['empty-object', {}],
+    ['null', null as unknown as LoadedConfig['logTrust']],
+    ['array', [] as unknown as LoadedConfig['logTrust']],
+    ['primitive', 'managed' as unknown as LoadedConfig['logTrust']],
+    ['managed-false', { managed: false }],
+    ['discovery-false', { discovery: false }],
+    ['empty-profiles', { profiles: [] }],
+    ['managed-empty-profiles', { managed: true, profiles: [] }],
+    ['blank-policy-url', { policyUrl: '   ' }],
+    ['non-https-policy-url', { policyUrl: 'http://policy.example/p' }],
+    ['padded-policy-url', { policyUrl: ' https://policy.example/p ' }],
+    ['control-char-policy-url', { policyUrl: 'https://policy.example/p\t1' }],
+    ['trailing-hash-policy-url', { policyUrl: 'https://policy.example/p#' }],
+    ['fragment-policy-url', { policyUrl: 'https://policy.example/p#frag' }],
+    ['userinfo-policy-url', { policyUrl: 'https://user:pass@policy.example/p' }],
+    ['empty-userinfo-policy-url', { policyUrl: 'https://@policy.example/p' }],
+    ['empty-policy-document', { policyDocument: new Uint8Array(0) }],
+    ['whitespace-policy-document', { policyDocument: new TextEncoder().encode(' \t\n') }],
+    ['discovery-and-managed', { discovery: true, managed: true }],
+    ['discovery-and-profiles', { discovery: true, profiles: [TRUST_PROFILE] }],
+    ['managed-and-policy-url', { managed: true, policyUrl: 'https://policy.example' }],
+    ['legacy-profile-with-managed', { managed: true, profile: TRUST_PROFILE } as unknown as LoadedConfig['logTrust']],
+  ])('rejects explicit invalid logTrust (%s) with ArgumentError without falling back to managed', async (label, logTrust) => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      const listKeys = vi.spyOn(f.provider, 'listKeyIds');
+      const signing = vi.spyOn(f.provider, 'signingKey');
+      const err = await create(`invalid-${label}`, {
+        ...f.options, logRegistry: undefined, config: { ...f.options.config, logTrust },
+      }).catch(cause => cause);
+      expect(err).toBeInstanceOf(FoundryError);
+      expect(err).toMatchObject({ category: 'unsupported-contract', resumable: false });
+      expect(err.cause).toBeInstanceOf(ArgumentError);
+      expect(listKeys).not.toHaveBeenCalled();
+      expect(signing).not.toHaveBeenCalled();
+      for (const method of Object.values(f.registry).filter(value => typeof value === 'function')) expect(method).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each([
+    ['omitted', undefined],
+    ['managed', { managed: true }],
+    ['empty', {}],
+    ['null', null as unknown as LoadedConfig['logTrust']],
+    ['invalid-combo', { discovery: true, managed: true }],
+  ] as const)('injected logRegistry takes precedence over %s config.logTrust and omits logTrust from recovery document', async (label, logTrust) => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      const name = `injected-${label}`;
+      const callerConfig: LoadedConfig = Object.freeze(logTrust === undefined ? { ...f.options.config } : { ...f.options.config, logTrust });
+      const id = await create(name, { ...f.options, config: callerConfig });
+      expect(id.domain).toBe(DOMAIN);
+      await expect(id.active()).resolves.toBe(id);
+      expect(id.state).toBe('ACTIVE');
+
+      const exported = JSON.parse(Buffer.from(await f.options.store!.export({
+        registryUrl: f.registry.registryUrl, organizationId: ORG, name,
+      })).toString()) as Record<string, unknown>;
+      expect('logTrust' in exported).toBe(false);
+    });
+  });
+
+  it('rejects reopening an injected-logRegistry document without logRegistry and preserves saved logTrust when reopening with injected logRegistry', async () => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      // (a) Created with injected logRegistry (no saved logTrust); reopening without logRegistry must fail binding verification.
+      await create('injected-then-default', f.options);
+      for (const reopenConfig of [
+        { ...f.options.config },
+        { ...f.options.config, logTrust: { managed: true } },
+      ] as LoadedConfig[]) {
+        const err = await create('injected-then-default', { ...f.options, logRegistry: undefined, config: reopenConfig }).catch(cause => cause);
+        expect(err).toBeInstanceOf(FoundryError);
+        expect(err).toMatchObject({ category: 'binding', resumable: false, message: 'saved log trust does not match configuration' });
+      }
+      expect(f.registry.registerLiveAgent).toHaveBeenCalledOnce();
+
+      // (b) Created with defaulted { managed: true }; reopening and rewriting via injected logRegistry preserves saved logTrust.
+      await create('default-then-injected', { ...f.options, logRegistry: undefined, config: { ...f.options.config } });
+      const reopened = await create('default-then-injected', f.options);
+      await expect(reopened.active()).resolves.toBe(reopened);
+      expect(reopened.state).toBe('ACTIVE');
+
+      const exported = JSON.parse(Buffer.from(await f.options.store!.export({
+        registryUrl: f.registry.registryUrl, organizationId: ORG, name: 'default-then-injected',
+      })).toString()) as Record<string, unknown>;
+      expect(exported.phase).toBe('complete');
+      expect(exported.logTrust).toEqual({ managed: true });
+    });
+  });
+
+  it('defaults to managed logTrust on zero-config environment path when DNSID_LOG_* vars are absent', async () => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      for (const envKey of Object.keys(process.env)) {
+        if (envKey.startsWith('DNSID_')) vi.stubEnv(envKey, '');
+      }
+      for (const envKey of ['DNSID_DOMAIN', 'DNSID_GOVERNANCE_ID', 'DNSID_LOG_POLICY_URL', 'DNSID_LOG_POLICY_FILE', 'DNSID_LOG_TRUST_PROFILE_FILE']) {
+        vi.stubEnv(envKey, '');
+      }
+
+      const id = await create('env-default', { ...f.options, config: undefined, logRegistry: undefined });
+      expect(id.domain).toBe(DOMAIN);
+
+      const exported = JSON.parse(Buffer.from(await f.options.store!.export({
+        registryUrl: f.registry.registryUrl, organizationId: ORG, name: 'env-default',
+      })).toString()) as Record<string, unknown>;
+      expect(exported.logTrust).toEqual({ managed: true });
+    });
+  });
+
+  it('keeps omitted logTrust absent in loaders and core constructIdentityManager while rejecting empty file logTrust', async () => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      const envLoaded = await loadEnvironment({});
+      expect('logTrust' in envLoaded).toBe(false);
+      expect(envLoaded.logTrust).toBeUndefined();
+
+      const omittedFile = join(root, 'omitted.json');
+      await writeFile(omittedFile, JSON.stringify({ registry: { registryUrl: f.registry.registryUrl }, foundry: { organizationId: ORG, governanceId: GI } }));
+      const loaded = await loadFile(omittedFile);
+      expect('logTrust' in loaded).toBe(false);
+      expect(loaded.logTrust).toBeUndefined();
+
+      // Core constructIdentityManager does not apply Foundry's managed logTrust default.
+      const idm = await constructIdentityManager(loaded, { dnsResolver: f.options.dnsResolver, fetchJson: f.options.fetchJson });
+      const verifyErr = await idm.verifyDomain(DOMAIN).catch(cause => cause);
+      expect(verifyErr).toBeInstanceOf(VerificationError);
+      expect(verifyErr).toMatchObject({
+        code: VerificationCode.LogError,
+        message: "no LogReader registered for method 'c2sp-tlog'",
+      });
+
+      // Passing the same file-loaded config to Foundry applies the managed default without mutating loaded.
+      await create('omitted-file-trust', { ...f.options, logRegistry: undefined, config: loaded });
+      expect('logTrust' in loaded).toBe(false);
+      const savedOmitted = JSON.parse(Buffer.from(await f.options.store!.export({
+        registryUrl: f.registry.registryUrl, organizationId: ORG, name: 'omitted-file-trust',
+      })).toString()) as Record<string, unknown>;
+      expect(savedOmitted.logTrust).toEqual({ managed: true });
+
+      // Explicit empty logTrust in a deployment file stays empty and fails closed in both core and Foundry.
+      for (const method of Object.values(f.registry)) if (typeof method === 'function') vi.mocked(method).mockClear();
+      const emptyTrustFile = join(root, 'empty-trust.json');
+      await writeFile(emptyTrustFile, JSON.stringify({ registry: { registryUrl: f.registry.registryUrl }, foundry: { organizationId: ORG, governanceId: GI }, logTrust: {} }));
+      const loadedEmpty = await loadFile(emptyTrustFile);
+      expect(loadedEmpty.logTrust).toEqual({});
+      await expect(constructIdentityManager(loadedEmpty, { dnsResolver: f.options.dnsResolver, fetchJson: f.options.fetchJson })).rejects.toBeInstanceOf(ArgumentError);
+      const foundryErr = await create('empty-file-trust', { ...f.options, logRegistry: undefined, config: loadedEmpty }).catch(cause => cause);
+      expect(foundryErr).toBeInstanceOf(FoundryError);
+      expect(foundryErr).toMatchObject({ category: 'unsupported-contract', resumable: false });
+      expect(foundryErr.cause).toBeInstanceOf(ArgumentError);
+      for (const method of Object.values(f.registry).filter(value => typeof value === 'function')) expect(method).not.toHaveBeenCalled();
     });
   });
 

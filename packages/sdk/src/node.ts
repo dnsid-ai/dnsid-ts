@@ -28,5 +28,9 @@ export {
   createNodeIdentityManagerFromDnsid,
   createNodeIdentityManagerFromFile,
   createRegistryClientFromEnvironment,
+  logRegistryFromTrust,
+  operationalKeyProvider,
+  validateKeySource,
+  validateLogTrust,
 } from './config-loading.ts';
 export type { EnvironmentSource, FoundryConfig, KeySource, LoadedConfig, LoadedDnsidConfig, LoadedRegistryConfig, LogTrust, ManagedRegistrationConfig } from './config-loading.ts';

@@ -9,9 +9,9 @@ import {
   type KeyProvider, type LogEvent, type LogRegistry, type ManagedIssuanceState, type VerifiedDomain,
 } from '@dnsid-ai/sdk';
 import {
-  loadEnvironment, type FoundryConfig, type LoadedConfig,
+  loadEnvironment, logRegistryFromTrust, operationalKeyProvider, validateKeySource, validateLogTrust,
+  type FoundryConfig, type LoadedConfig,
 } from '@dnsid-ai/sdk/node';
-import { logRegistryFromTrust, operationalKeyProvider, validateKeySource, validateLogTrust } from '../../sdk/src/config-loading.ts';
 import {
   DEFAULT_REGISTRY_URL, RegistryClient, RegistryRequestError, PreparedEventSubmissionError, assertRegistryBinding, validateRegistryApi,
   type AgentRegistration, type LiveAgentRegistrationInput,
@@ -97,7 +97,7 @@ export async function create(name: string, options: CreateOptions = {}): Promise
           organizationId: account.organizationId, governanceId: account.governanceId!, name,
           keySource: context.providerReference, initialPublicKey: key,
           creationInput: { name, tier: 'live', managed: true, environment: 'production', public_key: key },
-          ...(config.logTrust ? { logTrust: portable(config.logTrust) } : {}),
+          ...(context.config.logTrust ? { logTrust: portable(context.config.logTrust) } : {}),
         };
         await transaction.save(operation);
       }
@@ -561,14 +561,19 @@ async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline
     if (!['organizationId', 'governanceId'].includes(field) || typeof value !== 'string' || !value) throw new ArgumentError(`invalid foundry.${field}`);
   }
   if (foundry.governanceId) normalizeFQDN(foundry.governanceId);
-  if (!deps.logRegistry) {
-    if (!config.logTrust) throw new ArgumentError('Foundry requires explicit logTrust or deps.logRegistry');
+  let effectiveConfig = config;
+  if (deps.logRegistry) {
+    const { logTrust: _ignored, ...rest } = config;
+    effectiveConfig = rest;
+  } else if (config.logTrust === undefined) {
+    effectiveConfig = { ...config, logTrust: { managed: true } };
+  } else {
     validateLogTrust(config.logTrust);
   }
-  if (!deps.keyProvider) await deadline.call(() => validateKeySource(config.keySource));
+  if (!deps.keyProvider) await deadline.call(() => validateKeySource(effectiveConfig.keySource));
   let provider = deps.keyProvider;
   if (!provider) {
-    try { provider = await deadline.call(() => operationalKeyProvider(config.keySource ?? {}, '')); }
+    try { provider = await deadline.call(() => operationalKeyProvider(effectiveConfig.keySource ?? {}, '')); }
     catch (cause) {
       if ((cause as NodeJS.ErrnoException).code === 'ENOENT') throw new FoundryError('KEY_MISSING', 'configured signing key does not exist; create the key first, for example through explicit KMS-first creation', { resumable: true, cause });
       throw cause;
@@ -581,7 +586,7 @@ async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline
   const transport = validated.transport ?? {};
   const registry = deps.registryClient ?? new RegistryClient({ baseUrl: registryUrl, token: deps.credential,
     fetch: registryFetch(registryUrl, transport, deadline) as typeof fetch });
-  let trust = config.logTrust;
+  let trust = effectiveConfig.logTrust;
   if (!deps.logRegistry && trust?.policyUrl) {
     const policyDocument = await createDefaultC2spBoundedResourceFetcher(transport).fetchBounded(trust.policyUrl, 1024 * 1024,
       { signal: deadline.signal, timeoutMs: Math.max(1, deadline.end - Date.now()) });
@@ -589,9 +594,9 @@ async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline
   }
   const logRegistry = deps.logRegistry ?? await deadline.call(() => logRegistryFromTrust(trust!, transport));
   return {
-    config, registryUrl, registry, provider, logRegistry,
+    config: effectiveConfig, registryUrl, registry, provider, logRegistry,
     store: deps.store ?? new FileFoundryStore(),
-    providerReference: deps.providerReference ?? portable(deps.keyProvider ? { provider: 'injected' } : config.keySource ?? { provider: 'file' }) as Record<string, unknown>,
+    providerReference: deps.providerReference ?? portable(deps.keyProvider ? { provider: 'injected' } : effectiveConfig.keySource ?? { provider: 'file' }) as Record<string, unknown>,
     dnsResolver: deps.dnsResolver ?? createDefaultDnsResolver(transport),
     fetchJson: deps.fetchJson ?? ((url, options) => fetchJson(url, { ...options, ...transport })),
     deadline,
@@ -652,7 +657,9 @@ async function onboarding(context: Context) {
 function assertBindings(context: Context, operation: FoundryOperation, organizationId: string, governanceId: string): void {
   assertRegistryBinding(operation, context.registry);
   if (operation.registryUrl !== context.registryUrl || operation.organizationId !== organizationId || normalizeFQDN(operation.governanceId) !== governanceId) throw failure('binding', operation, 'saved account bindings do not match onboarding');
-  if (operation.logTrust !== undefined && context.config.logTrust !== undefined && canonicalJson(operation.logTrust) !== canonicalJson(portable(context.config.logTrust))) throw failure('binding', operation, 'saved log trust does not match configuration');
+  if (context.config.logTrust !== undefined && (operation.logTrust === undefined || canonicalJson(operation.logTrust) !== canonicalJson(portable(context.config.logTrust)))) {
+    throw failure('binding', operation, 'saved log trust does not match configuration');
+  }
 }
 
 async function signingKey(context: Context): Promise<DnsIdJWK> {
@@ -744,7 +751,11 @@ async function verifyPublicBindings(operation: FoundryOperation, verified: Verif
   if (verified.registryStatus.state !== 'ACTIVE') throw failure('resumable', operation, 'public protocol state is not ACTIVE', true);
 }
 function portable(value: unknown): unknown {
-  return JSON.parse(JSON.stringify(value, (_key, item) => item instanceof Uint8Array ? Buffer.from(item).toString('base64url') : item));
+  if (value instanceof Uint8Array) return Buffer.from(value.buffer, value.byteOffset, value.byteLength).toString('base64url');
+  return JSON.parse(JSON.stringify(value, function (this: Record<string, unknown>, key, item) {
+    const raw = this[key];
+    return raw instanceof Uint8Array ? Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength).toString('base64url') : item;
+  }));
 }
 function issuanceState(value: Record<string, unknown>): ManagedIssuanceState {
   return { ...value, ...(value.entryBytes !== undefined ? { entryBytes: decodeBytes(value.entryBytes) } : {}) } as unknown as ManagedIssuanceState;
