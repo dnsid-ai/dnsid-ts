@@ -99,7 +99,11 @@ export interface HttpRequestVerifier {
 
 /** Metadata delivered to {@link KnownVerifierConfig.onUnregistered} for `UNREGISTERED` callers. */
 export interface UnregisteredEvent {
-  /** Normalized 246-octet agent FQDN when known; absent for unsigned HTTP requests. */
+  /**
+   * Unauthenticated caller claim (from the requested domain or `Signature-Input`
+   * `keyid`), normalized to a 246-octet FQDN for log hygiene; absent for unsigned
+   * HTTP requests or invalid inputs. MUST NOT be treated as a verified identity.
+   */
   readonly subject?: string;
   /** Reason the caller was classified as `UNREGISTERED`. */
   readonly reason: UnregisteredReason;
@@ -150,7 +154,11 @@ export interface UnregisteredOutcome {
   readonly registrationUrl: typeof REGISTRATION_URL;
   /** Reason the caller was classified as `UNREGISTERED`. */
   readonly reason: UnregisteredReason;
-  /** Normalized 246-octet agent FQDN when known; absent otherwise. */
+  /**
+   * Unauthenticated caller claim (from the requested domain or `Signature-Input`
+   * `keyid`), normalized to a 246-octet FQDN for log hygiene; absent otherwise.
+   * MUST NOT be treated as a verified identity.
+   */
   readonly subject?: string;
   /** Always `true` (strict mode rejects via {@link UnregisteredError}). */
   readonly allowed: true;
@@ -164,7 +172,7 @@ export type VerificationOutcome = VerifiedOutcome | UnregisteredOutcome;
 
 /** Initialization options for {@link UnregisteredError}. */
 export interface UnregisteredErrorOptions {
-  /** Normalized agent FQDN when known. */
+  /** Unauthenticated caller claim normalized to a 246-octet FQDN (not a verified identity). */
   subject?: string;
   /** Reason the caller was classified as `UNREGISTERED`. */
   reason: UnregisteredReason;
@@ -179,7 +187,11 @@ export interface UnregisteredErrorOptions {
  * {@link REGISTRATION_URL}.
  */
 export class UnregisteredError extends Error {
-  /** Normalized agent FQDN when known; absent for unsigned HTTP requests. */
+  /**
+   * Unauthenticated caller claim (from the requested domain or `Signature-Input`
+   * `keyid`), normalized to a 246-octet FQDN for log hygiene; absent for unsigned
+   * HTTP requests or invalid inputs. MUST NOT be treated as a verified identity.
+   */
   readonly subject?: string;
   /** Reason the caller was classified as `UNREGISTERED`. */
   readonly reason: UnregisteredReason;
@@ -288,17 +300,38 @@ function toFetchHeaders(headers: HeadersLike): Headers {
   if (headers instanceof Headers) return headers;
   const out = new Headers();
   if (isHeadersGetter(headers)) {
-    const iterable = headers as { forEach?: (cb: (value: string, key: string) => void) => void };
+    const iterable = headers as {
+      forEach?: (cb: (value: string, key: string) => void) => void;
+      entries?: () => IterableIterator<[string, string]>;
+      [Symbol.iterator]?: () => IterableIterator<[string, string]>;
+    };
     if (typeof iterable.forEach === 'function') {
       iterable.forEach((value, key) => {
         out.append(key, value);
       });
       return out;
     }
+    if (typeof iterable.entries === 'function') {
+      for (const [key, value] of iterable.entries()) {
+        out.append(key, value);
+      }
+      return out;
+    }
+    const symIter = iterable[Symbol.iterator];
+    if (typeof symIter === 'function') {
+      for (const [key, value] of symIter.call(iterable)) {
+        out.append(key, value);
+      }
+      return out;
+    }
     const sig = headers.get('Signature');
     if (sig !== null) out.set('Signature', sig);
     const sigInput = headers.get('Signature-Input');
     if (sigInput !== null) out.set('Signature-Input', sigInput);
+    const contentDigest = headers.get('Content-Digest');
+    if (contentDigest !== null) out.set('Content-Digest', contentDigest);
+    const contentType = headers.get('Content-Type');
+    if (contentType !== null) out.set('Content-Type', contentType);
     return out;
   }
   for (const [key, value] of Object.entries(headers)) {
@@ -315,6 +348,14 @@ function toFetchHeaders(headers: HeadersLike): Headers {
   return out;
 }
 
+function isReadableStreamBody(body: unknown): boolean {
+  return (
+    typeof body === 'object' &&
+    body !== null &&
+    typeof (body as { getReader?: unknown }).getReader === 'function'
+  );
+}
+
 /**
  * Normalize an inbound `Request | HttpRequestLike` for delegation to
  * `httpVerifier.verifySignedHttpRequest`.
@@ -322,8 +363,9 @@ function toFetchHeaders(headers: HeadersLike): Headers {
  * - Native global `Request` instances are passed through unchanged.
  * - Cross-realm requests (`undici.Request`) or plain-record `HttpRequestLike`
  *   objects carrying `url` are wrapped in a global `Request` with Fetch
- *   `Headers` so `HttpSignaturesProfile` (`instanceof Request` + `headers.get`)
- *   verifies them without throwing a `TypeError`.
+ *   `Headers` (setting `duplex: 'half'` when `body` is a `ReadableStream`) so
+ *   `HttpSignaturesProfile` (`instanceof Request` + `headers.get`) verifies
+ *   them — including signed POST/PUT bodies — without throwing a `TypeError`.
  * - Minimal `{ headers }` objects without `url` have plain header records
  *   wrapped in a `Headers` instance so `headers.get` is always defined.
  */
@@ -342,9 +384,12 @@ function toDelegateRequest(req: Request | HttpRequestLike): Request {
   if (typeof req.url === 'string' && req.url.length > 0) {
     const method = typeof req.method === 'string' && req.method.length > 0 ? req.method : 'GET';
     const upper = method.toUpperCase();
-    const init: RequestInit = { method, headers };
+    const init: RequestInit & { duplex?: 'half' } = { method, headers };
     if (req.body !== undefined && req.body !== null && upper !== 'GET' && upper !== 'HEAD') {
       init.body = req.body;
+      if (isReadableStreamBody(req.body)) {
+        init.duplex = 'half';
+      }
     }
     try {
       return new Request(req.url, init);

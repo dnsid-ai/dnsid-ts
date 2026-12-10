@@ -476,6 +476,33 @@ describe('@dnsid-ai/known-verify', () => {
     expect(plainOkOut.allowed).toBe(true);
     expect(plainOkOut.verifiedDomain?.domain).toBe(domain);
 
+    // 1b. Signed POST with body + Content-Digest passed as undici.Request (ReadableStream body -> duplex: 'half').
+    const bodyText = JSON.stringify({ hello: 'world' });
+    const digestBytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bodyText));
+    const contentDigest = `sha-256=:${Buffer.from(digestBytes).toString('base64')}:`;
+    const signedPost = await signerProfile.createSignedHttpRequest(
+      new Request('https://partner.example.com/api', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Digest': contentDigest },
+        body: bodyText,
+      }),
+      { additionalComponents: ['content-digest'] },
+    );
+    const undiciPost = new UndiciRequest(signedPost.url, {
+      method: signedPost.method,
+      headers: {
+        'Content-Type': signedPost.headers.get('Content-Type')!,
+        'Content-Digest': signedPost.headers.get('Content-Digest')!,
+        Signature: signedPost.headers.get('Signature')!,
+        'Signature-Input': signedPost.headers.get('Signature-Input')!,
+      },
+      body: bodyText,
+    });
+    const undiciPostOut = await kvOpt.verifyHttpRequest(undiciPost as unknown as Request);
+    expect(undiciPostOut.status).toBe('VERIFIED');
+    expect(undiciPostOut.allowed).toBe(true);
+    expect(undiciPostOut.verifiedDomain?.domain).toBe(domain);
+
     // 2. Partial header (Signature only) -> real SignatureInvalid (never UNREGISTERED).
     const partialReq = new Request('https://partner.example.com/api', {
       headers: { Signature: signedReq.headers.get('Signature')! },
