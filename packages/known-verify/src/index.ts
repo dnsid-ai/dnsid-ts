@@ -69,10 +69,23 @@ export type HeadersLike =
   | { get(name: string): string | null }
   | Readonly<Record<string, string | readonly string[] | undefined>>;
 
-/** Minimal inbound HTTP request shape accepted by {@link KnownVerifier.verifyHttpRequest}. */
+/**
+ * Minimal inbound HTTP request shape accepted by {@link KnownVerifier.verifyHttpRequest}.
+ *
+ * Plain-record requests carrying `url` (and optional `method`/`body`) are
+ * normalized to a standard Fetch `Request` before delegating to
+ * `httpVerifier.verifySignedHttpRequest`, so they work seamlessly with
+ * `HttpSignaturesProfile`.
+ */
 export interface HttpRequestLike {
   /** HTTP headers container (Fetch `Headers`, `undici` `Headers`, or plain map). */
   readonly headers: HeadersLike;
+  /** Request URL (required when delegating signed plain-record requests to `HttpSignaturesProfile`). */
+  readonly url?: string;
+  /** HTTP method (defaults to `'GET'` when normalizing a plain-record request with `url`). */
+  readonly method?: string;
+  /** Optional request body when normalizing a plain-record request with `url`. */
+  readonly body?: BodyInit | null;
 }
 
 /**
@@ -267,40 +280,128 @@ function hasNonBlankHeader(headers: HeadersLike, name: string): boolean {
 }
 
 /**
+ * Convert a plain header map or cross-realm `Headers`-like object into a Fetch
+ * `Headers` instance so downstream verifiers such as `HttpSignaturesProfile`
+ * can call `req.headers.get(...)` reliably.
+ */
+function toFetchHeaders(headers: HeadersLike): Headers {
+  if (headers instanceof Headers) return headers;
+  const out = new Headers();
+  if (isHeadersGetter(headers)) {
+    const iterable = headers as { forEach?: (cb: (value: string, key: string) => void) => void };
+    if (typeof iterable.forEach === 'function') {
+      iterable.forEach((value, key) => {
+        out.append(key, value);
+      });
+      return out;
+    }
+    const sig = headers.get('Signature');
+    if (sig !== null) out.set('Signature', sig);
+    const sigInput = headers.get('Signature-Input');
+    if (sigInput !== null) out.set('Signature-Input', sigInput);
+    return out;
+  }
+  for (const [key, value] of Object.entries(headers)) {
+    if (typeof value === 'string') {
+      out.append(key, value);
+    } else if (Array.isArray(value)) {
+      for (const item of value) {
+        if (typeof item === 'string') {
+          out.append(key, item);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Normalize an inbound `Request | HttpRequestLike` for delegation to
+ * `httpVerifier.verifySignedHttpRequest`.
+ *
+ * - Native global `Request` instances are passed through unchanged.
+ * - Cross-realm requests (`undici.Request`) or plain-record `HttpRequestLike`
+ *   objects carrying `url` are wrapped in a global `Request` with Fetch
+ *   `Headers` so `HttpSignaturesProfile` (`instanceof Request` + `headers.get`)
+ *   verifies them without throwing a `TypeError`.
+ * - Minimal `{ headers }` objects without `url` have plain header records
+ *   wrapped in a `Headers` instance so `headers.get` is always defined.
+ */
+function toDelegateRequest(req: Request | HttpRequestLike): Request {
+  if (req instanceof Request) return req;
+  let headers: Headers;
+  try {
+    headers = toFetchHeaders(req.headers);
+  } catch (err) {
+    throw new VerificationError('known-verify: invalid HTTP headers', {
+      code: VerificationCode.SignatureInvalid,
+      transient: false,
+      cause: err,
+    });
+  }
+  if (typeof req.url === 'string' && req.url.length > 0) {
+    const method = typeof req.method === 'string' && req.method.length > 0 ? req.method : 'GET';
+    const upper = method.toUpperCase();
+    const init: RequestInit = { method, headers };
+    if (req.body !== undefined && req.body !== null && upper !== 'GET' && upper !== 'HEAD') {
+      init.body = req.body;
+    }
+    try {
+      return new Request(req.url, init);
+    } catch (err) {
+      throw new VerificationError('known-verify: invalid HTTP request', {
+        code: VerificationCode.SignatureInvalid,
+        transient: false,
+        cause: err,
+      });
+    }
+  }
+  if (isHeadersGetter(req.headers)) {
+    return req as Request;
+  }
+  return { ...req, body: req.body ?? null, headers } as unknown as Request;
+}
+
+/**
  * Inspect `Signature-Input` after a `RecordNotFound` error.
  *
- * Returns `{ singleCandidate: false }` if more than one signature member is
- * present so another candidate's forged/revoked/DNSSEC error cannot be masked
- * into an `'optional'`-mode allow.
+ * Returns `{ singleCandidate: true }` ONLY when `Signature-Input` is within the
+ * 16 KiB inspection bound, parses as a valid RFC 8941 dictionary, and contains
+ * exactly one signature member. Missing, oversized, unparseable, or
+ * multi-signature headers return `{ singleCandidate: false }` so another
+ * candidate's forged/revoked/DNSSEC error cannot be masked into an
+ * `'optional'`-mode allow.
  */
 function inspectSignatureInputForUnregistered(
   headers: HeadersLike,
 ): { subject: string | undefined; singleCandidate: boolean } {
   const values = getHeaderValues(headers, 'Signature-Input');
   if (!values || values.length === 0) {
-    return { subject: undefined, singleCandidate: true };
+    return { subject: undefined, singleCandidate: false };
   }
   let total = 0;
   for (let i = 0; i < values.length; i++) {
     if (i > 0) total += 2;
     total += values[i]!.length;
     if (total > MAX_HEADER_INSPECT_BYTES) {
-      return { subject: undefined, singleCandidate: true };
+      return { subject: undefined, singleCandidate: false };
     }
   }
   const raw = values.join(', ');
+  let inputs: ReturnType<typeof parseSignatureInput>;
   try {
-    const inputs = parseSignatureInput(raw);
-    if (inputs.size > 1) {
-      return { subject: undefined, singleCandidate: false };
-    }
-    if (inputs.size !== 1) {
-      return { subject: undefined, singleCandidate: true };
-    }
-    const [params] = inputs.values();
-    if (!params?.keyId) {
-      return { subject: undefined, singleCandidate: true };
-    }
+    inputs = parseSignatureInput(raw);
+  } catch {
+    return { subject: undefined, singleCandidate: false };
+  }
+  if (inputs.size !== 1) {
+    return { subject: undefined, singleCandidate: false };
+  }
+  const [params] = inputs.values();
+  if (!params?.keyId) {
+    return { subject: undefined, singleCandidate: true };
+  }
+  try {
     const { domain } = parseKeyId(params.keyId);
     return { subject: normalizeFQDN(domain, true), singleCandidate: true };
   } catch {
@@ -442,7 +543,7 @@ export class KnownVerifier {
       return this.handleUnregistered(undefined, 'MISSING_HTTP_SIGNATURE', undefined);
     }
     if (!hasSig || !hasSigInput) {
-      await this.httpVerifier.verifySignedHttpRequest(req as Request, options);
+      await this.httpVerifier.verifySignedHttpRequest(toDelegateRequest(req), options);
       throw new VerificationError(
         'known-verify: partial HTTP signature headers must fail verification',
         { code: VerificationCode.SignatureInvalid, transient: false },
@@ -450,7 +551,7 @@ export class KnownVerifier {
     }
 
     try {
-      const verifiedDomain = await this.httpVerifier.verifySignedHttpRequest(req as Request, options);
+      const verifiedDomain = await this.httpVerifier.verifySignedHttpRequest(toDelegateRequest(req), options);
       return verifiedOutcome(verifiedDomain);
     } catch (error) {
       if (isRecordNotFound(error)) {

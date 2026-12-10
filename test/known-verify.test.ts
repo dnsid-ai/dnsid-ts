@@ -382,7 +382,12 @@ describe('@dnsid-ai/known-verify', () => {
           throw new VerificationError('malformed header', { code: VerificationCode.SignatureInvalid, transient: false });
         }),
       };
-      const kvFail = createKnownVerifier(resolver, { mode: 'optional', httpVerifier: failVerifier });
+      const nonOwsEvents: UnregisteredEvent[] = [];
+      const kvFail = createKnownVerifier(resolver, {
+        mode: 'optional',
+        httpVerifier: failVerifier,
+        onUnregistered: (e) => { nonOwsEvents.push(e); },
+      });
       try {
         await kvFail.verifyHttpRequest({ headers: { Signature: nonOws } });
         expect.unreachable(`expected hard error for ${JSON.stringify(nonOws)}`);
@@ -391,7 +396,12 @@ describe('@dnsid-ai/known-verify', () => {
         expect(err).not.toBeInstanceOf(UnregisteredError);
         expect((err as VerificationError).code).toBe(VerificationCode.SignatureInvalid);
       }
-      expect(failVerifier.verifySignedHttpRequest).toHaveBeenCalledTimes(1);
+      expect(nonOwsEvents).toHaveLength(0);
+      // Values representable in Fetch Headers delegate to httpVerifier;
+      // Fetch-illegal characters (\r, \n, >0xFF BOM) fail closed during header normalization.
+      if (nonOws === '\u00a0' || nonOws === '\v' || nonOws === '\f') {
+        expect(failVerifier.verifySignedHttpRequest).toHaveBeenCalledTimes(1);
+      }
     }
 
     // 4. Linear-time OWS check (no polynomial ReDoS on 50k-space adversarial header).
@@ -446,12 +456,25 @@ describe('@dnsid-ai/known-verify', () => {
     });
     const kvOpt = createKnownVerifier(mgr, { mode: 'optional', httpVerifier: verifierProfile });
 
-    // 1. Real signed HTTP request -> VERIFIED.
+    // 1. Real signed HTTP request -> VERIFIED (both Fetch Request and plain-record HttpRequestLike).
     const signedReq = await signerProfile.createSignedHttpRequest(new Request('https://partner.example.com/api'));
     const okOut = await kvOpt.verifyHttpRequest(signedReq);
     expect(okOut.status).toBe('VERIFIED');
     expect(okOut.allowed).toBe(true);
     expect(okOut.verifiedDomain?.domain).toBe(domain);
+
+    const plainSignedReq = {
+      method: signedReq.method,
+      url: signedReq.url,
+      headers: {
+        Signature: signedReq.headers.get('Signature')!,
+        'Signature-Input': signedReq.headers.get('Signature-Input')!,
+      },
+    };
+    const plainOkOut = await kvOpt.verifyHttpRequest(plainSignedReq);
+    expect(plainOkOut.status).toBe('VERIFIED');
+    expect(plainOkOut.allowed).toBe(true);
+    expect(plainOkOut.verifiedDomain?.domain).toBe(domain);
 
     // 2. Partial header (Signature only) -> real SignatureInvalid (never UNREGISTERED).
     const partialReq = new Request('https://partner.example.com/api', {
@@ -519,7 +542,7 @@ describe('@dnsid-ai/known-verify', () => {
     expect(mhOut.subject).toBeUndefined();
   });
 
-  it('passes all 54 vendored conformance vectors (domainCases, httpCases, sequenceCases, constructorCases)', async () => {
+  it('passes all 57 vendored conformance vectors (domainCases, httpCases, sequenceCases, constructorCases)', async () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const fixturePath = process.env.KNOWN_VERIFIER_VECTORS_PATH || path.resolve(here, 'vectors/known-verifier.json');
     const fixture = JSON.parse(readFileSync(fixturePath, 'utf8'));
@@ -543,8 +566,6 @@ describe('@dnsid-ai/known-verify', () => {
       HTTPError: VerificationCode.HTTPError,
     };
     const hookSentinel = new Error('observer hook failed');
-
-    const modeOf = (m: string) => (m === 'STRICT' ? 'strict' : m === 'OPTIONAL' ? 'optional' : (m as 'strict'));
 
     const runUnderlying = (u: Record<string, unknown>): VerifiedDomain => {
       if (u.kind === 'verified') return fakeVerifiedDomain(String(u.domain));
@@ -625,6 +646,7 @@ describe('@dnsid-ai/known-verify', () => {
           expect(ve.code).toBe(codeMap[String(exp.code)]);
           if (exp.transient !== undefined) expect(ve.transient).toBe(exp.transient);
           if (exp.agentState !== undefined) expect(ve.agentState).toBe(exp.agentState);
+          if (exp.errorCategory !== undefined) expect(ve.errorCategory).toBe(exp.errorCategory);
           if (exp.httpStatus !== undefined) expect(ve.httpStatus).toBe(exp.httpStatus);
         }
       } else if (exp.kind === 'passthrough_argument_error') {
@@ -667,7 +689,7 @@ describe('@dnsid-ai/known-verify', () => {
     for (const tc of fixture.domainCases) {
       const events: UnregisteredEvent[] = [];
       const resolver: IdentityResolver = { verifyDomain: async () => runUnderlying(tc.underlying) };
-      const mode = modeOf(tc.mode);
+      const mode = tc.mode as 'strict' | 'optional';
       const kv = new KnownVerifier(resolver, {
         mode,
         onUnregistered: (e) => {
@@ -692,7 +714,7 @@ describe('@dnsid-ai/known-verify', () => {
           return runUnderlying(tc.underlying);
         },
       };
-      const mode = modeOf(tc.mode);
+      const mode = tc.mode as 'strict' | 'optional';
       const kv = new KnownVerifier(
         { verifyDomain: async () => fakeVerifiedDomain() },
         {
@@ -722,8 +744,10 @@ describe('@dnsid-ai/known-verify', () => {
         // Use plain HttpRequestLike so Fetch Headers' WHATWG OWS trimming does
         // not erase the repeated-OWS boundary before verifyHttpRequest sees it.
         const record: Record<string, string> = { ...(tc.headers ?? {}) };
-        for (const [k, spec] of Object.entries(tc.headerRepeat as Record<string, { char: string; count: number }>)) {
-          record[k] = spec.char.repeat(spec.count);
+        for (const [k, spec] of Object.entries(
+          tc.headerRepeat as Record<string, { prefix?: string; char: string; count: number; suffix?: string }>,
+        )) {
+          record[k] = `${spec.prefix ?? ''}${spec.char.repeat(spec.count)}${spec.suffix ?? ''}`;
         }
         req = { headers: record };
       } else {
@@ -743,7 +767,7 @@ describe('@dnsid-ai/known-verify', () => {
       const resolver: IdentityResolver = {
         verifyDomain: async () => runUnderlying(seq.steps[stepIdx].underlying),
       };
-      const mode = modeOf(seq.mode);
+      const mode = seq.mode as 'strict' | 'optional';
       const kv = new KnownVerifier(resolver, { mode, onUnregistered: (e) => { events.push(e); } });
       for (let i = 0; i < seq.steps.length; i++) {
         stepIdx = i;
@@ -760,10 +784,10 @@ describe('@dnsid-ai/known-verify', () => {
         ? ({ verifyDomain: async () => fakeVerifiedDomain() } as IdentityResolver)
         : (null as unknown as IdentityResolver);
       if (ctor.operation === 'verify_http_request') {
-        const kv = new KnownVerifier(resolver, { mode: modeOf(ctor.mode) });
+        const kv = new KnownVerifier(resolver, { mode: ctor.mode as 'strict' | 'optional' });
         await expect(kv.verifyHttpRequest(new Request('https://partner.example/data'))).rejects.toBeInstanceOf(ArgumentError);
       } else {
-        expect(() => new KnownVerifier(resolver, { mode: modeOf(ctor.mode) })).toThrow(ArgumentError);
+        expect(() => new KnownVerifier(resolver, { mode: ctor.mode as 'strict' | 'optional' })).toThrow(ArgumentError);
       }
     }
   });
