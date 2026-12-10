@@ -1,4 +1,13 @@
 
+## [0.41.0] - 2026-12-10
+
+### Features
+
+- feat(foundry)!: retire the Live registration nonce/proof exchange ([#178](https://github.com/dnsid-ai/dnsid-ts/pull/178))
+- feat: retire Live registration nonce/proof exchange (#178) ([#179](https://github.com/dnsid-ai/dnsid-ts/pull/179))
+- feat(foundry): add id.rotate() for E7 operational key rotation ([#184](https://github.com/dnsid-ai/dnsid-ts/pull/184))
+
+
 ## [0.40.2] - 2026-12-09
 
 ### Bug Fixes
