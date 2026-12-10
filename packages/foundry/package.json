@@ -1,7 +1,7 @@
 {
   "name": "@dnsid-ai/foundry",
   "author": "Known Systems AI, Inc.",
-  "version": "0.40.2",
+  "version": "0.41.0",
   "private": true,
   "description": "Known Foundry named identity creation and durable recovery.",
   "type": "module",
@@ -40,10 +40,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@dnsid-ai/sdk": "^0.40.2",
-    "@dnsid-ai/registry": "^0.40.2",
-    "@dnsid-ai/transport": "^0.40.2",
-    "@dnsid-ai/log-c2sp-tlog": "^0.40.2"
+    "@dnsid-ai/sdk": "^0.41.0",
+    "@dnsid-ai/registry": "^0.41.0",
+    "@dnsid-ai/transport": "^0.41.0",
+    "@dnsid-ai/log-c2sp-tlog": "^0.41.0"
   },
   "publishConfig": {
     "access": "public"
