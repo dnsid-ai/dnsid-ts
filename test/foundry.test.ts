@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { create, SigningPaused, deriveRegistrationKey, deriveIssuanceKey, validateName, FoundryError } from '@dnsid-ai/foundry';
+import { create, Deadline, SigningPaused, deriveRegistrationKey, deriveIssuanceKey, validateName, FoundryError } from '@dnsid-ai/foundry';
 import { ArgumentError, IdentityManager, JoseProfile, LogRegistry, VerificationCode, VerificationError, jwkThumbprint } from '@dnsid-ai/sdk';
 import { LocalKeyProvider } from '@dnsid-ai/sdk/node';
-import { RegistryRequestError } from '@dnsid-ai/registry';
+import { RegistryRequestError, UnsupportedRegistry } from '@dnsid-ai/registry';
 import { withTemp } from './helpers/cli-directory.ts';
 import { DOMAIN, GI, ORG, foundryFixture } from './helpers/foundry.ts';
 
@@ -160,24 +160,24 @@ describe('Known Foundry create', () => {
     });
   });
 
-  it.each([false, true])('persists exact proof bytes before submission and reissues only unused expired proof (%s)', async expired => {
+  it('continues from the assigned identity without signing or submitting a registration nonce', async () => {
     await withTemp(async root => {
-      const f = await foundryFixture(root); f.proofRequired = true; f.registryStatus = 'PENDING'; f.expiredProof = expired;
-      const submit = f.registry.submitLiveProof;
-      vi.mocked(f.registry.submitLiveProof).mockImplementationOnce(async (domain, request, options) => {
-        const saved = await import('node:fs/promises').then(async fs => {
-          const files = await fs.readdir(root);
-          const document = files.find(file => !file.startsWith('id-') && file.endsWith('.json'))!;
-          return JSON.parse(await fs.readFile(join(root, document), 'utf8'));
-        });
-        expect(saved.proof.request.signature).toBe(request.signature);
-        expect(saved.proof.submissionState).toBe('submitting');
-        f.registryStatus = 'VERIFIED';
-        return { requestId: request.requestId, agentId: 'agent-1', status: 'accepted' };
+      const f = await foundryFixture(root); f.registryStatus = 'challenge_pending';
+      const sign = vi.spyOn(f.provider, 'signKey');
+      const read = vi.mocked(f.registry.getRegistration).getMockImplementation()!;
+      vi.mocked(f.registry.getRegistration).mockImplementation(async (...args) => {
+        if (f.registryStatus === 'challenge_pending') f.registryStatus = 'PROVISIONING';
+        else if (f.registryStatus === 'PROVISIONING') f.registryStatus = 'VERIFIED';
+        return read(...args);
       });
-      await (await create('agent', f.options)).active();
-      expect(submit).toHaveBeenCalledOnce();
-      expect(f.registry.reissueLiveProof).toHaveBeenCalledTimes(expired ? 1 : 0);
+      vi.spyOn(Deadline.prototype, 'wait').mockResolvedValue();
+      const id = await create('agent', f.options);
+      expect(sign).not.toHaveBeenCalled();
+      await id.active();
+      expect(sign).toHaveBeenCalledOnce();
+      const saved = JSON.parse(Buffer.from(await f.options.store!.export(key)).toString());
+      expect(saved.proof).toBeUndefined();
+      expect(saved.phase).toBe('complete');
     });
   });
 
@@ -247,7 +247,7 @@ describe('Known Foundry create', () => {
         config: { ...f.options.config, keySource: { [source]: source === 'cliDirectory' ? root : join(root, 'missing.json') } },
       })).rejects.toMatchObject({ category: 'KEY_MISSING', resumable: true, cause: { cause: { code: 'ENOENT' } },
         message: expect.stringContaining('create the key first') });
-      for (const method of Object.values(f.registry)) expect(method).not.toHaveBeenCalled();
+      for (const method of Object.values(f.registry).filter(value => typeof value === 'function')) expect(method).not.toHaveBeenCalled();
     });
   });
 
@@ -401,7 +401,7 @@ describe('Known Foundry create', () => {
       await expect(create('agent', { ...f.options, config: undefined })).rejects.toMatchObject({
         cause: expect.any(ArgumentError), message: 'Foundry create does not accept ordinary identity selectors',
       });
-      for (const method of Object.values(f.registry)) expect(method).not.toHaveBeenCalled();
+      for (const method of Object.values(f.registry).filter(value => typeof value === 'function')) expect(method).not.toHaveBeenCalled();
     });
   });
 
@@ -414,7 +414,7 @@ describe('Known Foundry create', () => {
       if (fault === 'algorithm') f.options.keyProvider = await LocalKeyProvider.generate('ES256');
       if (fault === 'selectors') f.options.config!.dnsid = { identity: { domain: DOMAIN } };
       if (fault === 'no-trust') f.options.logRegistry = undefined;
-      await expect(create('agent', f.options)).rejects.toBeInstanceOf(FoundryError);
+      await expect(create('agent', f.options)).rejects.toBeInstanceOf(fault === 'missing-fields' ? UnsupportedRegistry : FoundryError);
       expect(f.registry.registerLiveAgent).not.toHaveBeenCalled();
     });
   });

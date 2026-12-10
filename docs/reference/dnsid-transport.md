@@ -34,6 +34,7 @@ import { createDefaultDnsResolver, createSsrfSafeFetch, fetchJson } from '@dnsid
 
 const dnsResolver = createDefaultDnsResolver({ dnsServer: process.env.DNSID_DNS_SERVER });
 const result = await fetchJson('https://agent.example/.well-known/dnsid-status.json', {
+  resourceType: 'status',
   allowedHost: 'agent.example',
   dnsServer: process.env.DNSID_DNS_SERVER,
   caBundlePath: process.env.DNSID_CA_BUNDLE,
@@ -41,6 +42,25 @@ const result = await fetchJson('https://agent.example/.well-known/dnsid-status.j
 
 const safeFetch = createSsrfSafeFetch({ dnsServer: process.env.DNSID_DNS_SERVER });
 ```
+
+## Verification fetch errors
+
+`fetchJson()` and the browser JSON fetcher require HTTP 200. Unexpected statuses raise
+`HTTPError` with `httpStatus`; only 408, 429, and 500–599 are transient. Error bodies need
+not be JSON. Only `HTTPError` carries `httpStatus`. TLS, non-HTTPS URLs/redirects, and
+redirect-host violations raise non-transient `TLSError`. Unsafe destination addresses,
+URL credentials/fragments, and redirect-count exhaustion raise non-transient `FetchPolicyDenied`.
+DNS/connect failures, request timeouts, and interrupted reads raise transient
+`JWKSUnavailable`, or `StatusUnavailable` with `resourceType: 'status'`. Malformed JSON
+and response-size violations raise non-transient `RecordInvalid`, as do invalid
+JWKS/status documents during protocol verification. Underlying failures remain in `cause`.
+Invocation cancellation is separate from a request timeout.
+
+The verifier supplies the endpoint context on cold verification and refreshes. Injected
+fetchers must enforce the supplied size and URL/redirect constraints and report HTTP
+failures with `VerificationError`, `code: VerificationCode.HTTPError`, and `httpStatus`.
+See [security operations](https://github.com/dnsid-ai/dnsid-ts/blob/main/docs/security.md#http-fetch-redirects-timeouts-retries-and-response-caps)
+for browser limitations and injected-fetcher requirements.
 
 ## Single-send signed-response transport
 
@@ -142,7 +162,7 @@ Options controlling [fetchJson](#fetchjson).
 optional allowedHost?: string;
 ```
 
-Defined in: [transport/src/index.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L49)
+Defined in: [transport/src/index.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L51)
 
 If set, the URL host (and every redirect host) must match this host exactly.
 
@@ -154,7 +174,7 @@ If set, the URL host (and every redirect host) must match this host exactly.
 optional caBundlePath?: string;
 ```
 
-Defined in: [transport/src/index.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L55)
+Defined in: [transport/src/index.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L57)
 
 Path to a PEM CA bundle appended to the system root certificates.
 
@@ -166,7 +186,7 @@ Path to a PEM CA bundle appended to the system root certificates.
 optional dnsServer?: string;
 ```
 
-Defined in: [transport/src/index.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L57)
+Defined in: [transport/src/index.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L59)
 
 Custom DNS server (`host`, `host:port`, or `[ipv6]:port`) used to resolve the target.
 
@@ -178,7 +198,7 @@ Custom DNS server (`host`, `host:port`, or `[ipv6]:port`) used to resolve the ta
 optional domainBoundary?: boolean;
 ```
 
-Defined in: [transport/src/index.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L51)
+Defined in: [transport/src/index.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L53)
 
 With `allowedHost`, also accept subdomains of the allowed host (`*.allowedHost`).
 
@@ -190,7 +210,7 @@ With `allowedHost`, also accept subdomains of the allowed host (`*.allowedHost`)
 optional maxResponseBytes?: number;
 ```
 
-Defined in: [transport/src/index.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L59)
+Defined in: [transport/src/index.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L61)
 
 Maximum accepted response body size in bytes. Defaults to 1 MiB.
 
@@ -202,9 +222,21 @@ Maximum accepted response body size in bytes. Defaults to 1 MiB.
 optional privateAddressHosts?: readonly string[];
 ```
 
-Defined in: [transport/src/index.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L61)
+Defined in: [transport/src/index.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L63)
 
 Same as `TransportConfig.privateAddressHosts`: hostnames or `.suffix` entries that may resolve to loopback/private addresses.
+
+<a id="resourcetype"></a>
+
+##### resourceType?
+
+```ts
+optional resourceType?: "jwks" | "status";
+```
+
+Defined in: [transport/src/index.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L45)
+
+Endpoint context for transport failures. Defaults to `jwks`; use `status` for status documents.
 
 <a id="revalidate"></a>
 
@@ -214,7 +246,7 @@ Same as `TransportConfig.privateAddressHosts`: hostnames or `.suffix` entries th
 optional revalidate?: boolean;
 ```
 
-Defined in: [transport/src/index.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L45)
+Defined in: [transport/src/index.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L47)
 
 Bypass local caches and revalidate upstream evidence.
 
@@ -226,7 +258,7 @@ Bypass local caches and revalidate upstream evidence.
 optional signal?: AbortSignal;
 ```
 
-Defined in: [transport/src/index.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L47)
+Defined in: [transport/src/index.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L49)
 
 Shared verification deadline/cancellation, including redirects.
 
@@ -238,7 +270,7 @@ Shared verification deadline/cancellation, including redirects.
 optional timeoutMs?: number;
 ```
 
-Defined in: [transport/src/index.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L53)
+Defined in: [transport/src/index.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L55)
 
 Request timeout in milliseconds. Defaults to 10 000.
 
@@ -248,7 +280,7 @@ Request timeout in milliseconds. Defaults to 10 000.
 
 ### SsrfSafeFetchOptions
 
-Defined in: [transport/src/index.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L88)
+Defined in: [transport/src/index.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L90)
 
 Explicit exceptions for trusted test/private deployments using [createSsrfSafeFetch](#createssrfsafefetch).
 
@@ -262,7 +294,7 @@ Explicit exceptions for trusted test/private deployments using [createSsrfSafeFe
 optional decompress?: boolean;
 ```
 
-Defined in: [transport/src/index.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L90)
+Defined in: [transport/src/index.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L92)
 
 Set false to preserve encoded response bytes and Content-Encoding, for signed-directory verification. Default: true.
 
@@ -274,7 +306,7 @@ Set false to preserve encoded response bytes and Content-Encoding, for signed-di
 optional privateAddressHosts?: readonly string[];
 ```
 
-Defined in: [transport/src/index.ts:97](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L97)
+Defined in: [transport/src/index.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L99)
 
 Hostnames, or leading-dot suffixes such as `.test`, whose resolved RFC 1918/ULA private or
 loopback addresses may be contacted. Link-local and other unsafe ranges remain blocked, IP-literal
@@ -375,7 +407,7 @@ Minimal WHATWG-fetch-compatible function signature returned by the fetch factori
 function createDefaultDnsResolver(config): DNSResolver;
 ```
 
-Defined in: [transport/src/index.ts:290](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L290)
+Defined in: [transport/src/index.ts:292](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L292)
 
 Creates the DNS resolver used to fetch DNSid identity records (TXT).
 
@@ -403,7 +435,7 @@ system TXT API is the fallback (TTL 0). DNSSEC state is always `UNKNOWN`.
 function createDnsidFetch(config): FetchLike;
 ```
 
-Defined in: [transport/src/index.ts:124](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L124)
+Defined in: [transport/src/index.ts:126](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L126)
 
 Creates a fetch function honoring the transport configuration.
 
@@ -450,7 +482,7 @@ const [records, dnssec] = await dnsResolver.fetchTXT('_dnsid.agent.example');
 function createDnsResolverFromServer(server): DNSResolver;
 ```
 
-Defined in: [transport/src/index.ts:323](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L323)
+Defined in: [transport/src/index.ts:325](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L325)
 
 Creates a [DNSResolver](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#dnsresolver) that queries a specific DNS server.
 
@@ -482,7 +514,7 @@ DNS server address, optionally with port.
 function createLookup(dnsServer): LookupFunction;
 ```
 
-Defined in: [transport/src/index.ts:396](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L396)
+Defined in: [transport/src/index.ts:402](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L402)
 
 Creates a Node `lookup` function that resolves A/AAAA records via the given
 DNS server instead of the system resolver.
@@ -516,7 +548,7 @@ function createResponseSignatureTransport(config?): (request) => Promise<{
 }>;
 ```
 
-Defined in: [transport/src/index.ts:145](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L145)
+Defined in: [transport/src/index.ts:147](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L147)
 
 Creates the single-send transport consumed by HTTP signatures' responseTransport option.
 Sends HTTPS once per call, without redirects, retries, caches, or content decoding, and
@@ -549,7 +581,7 @@ private addresses are not filtered and proxy environment variables are not used.
 function createSsrfSafeFetch(config?, options?): FetchLike;
 ```
 
-Defined in: [transport/src/index.ts:215](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L215)
+Defined in: [transport/src/index.ts:217](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L217)
 
 Creates a fetch function that rejects connections to private, loopback,
 link-local, and other non-routable addresses (SSRF protection).
@@ -557,7 +589,7 @@ link-local, and other non-routable addresses (SSRF protection).
 Every hostname is resolved (via the configured DNS server, or the system
 resolver otherwise) and each resulting address is checked with
 [isUnsafeIp](#isunsafeip) before connecting; requests resolving to an unsafe
-address fail with a VerificationError (TLSError, surfaced through the
+address fail with a VerificationError (FetchPolicyDenied, surfaced through the
 fetch rejection). Redirects are returned to the caller instead of followed
 automatically so each destination can be explicitly policy-checked.
 
@@ -591,7 +623,7 @@ A [FetchLike](#fetchlike) with address filtering applied on every lookup.
 function fetchJson(url, opts?): Promise<FetchResult>;
 ```
 
-Defined in: [transport/src/index.ts:359](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L359)
+Defined in: [transport/src/index.ts:362](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L362)
 
 Fetches a JSON document over HTTPS with strict transport checks, returning
 the parsed body together with the peer TLS certificate.
@@ -623,12 +655,13 @@ The parsed JSON body and captured TLS certificate.
 
 #### Throws
 
-VerificationError with `VerificationCode.TLSError` for policy or
-  transport failures (non-HTTPS URL, disallowed or unsafe host, redirect
-  violations, oversized body, timeout, TLS/connection errors); with
-  `VerificationCode.HTTPError` for non-200 status; with
-  `VerificationCode.RecordInvalid` when the body is not valid JSON.
-  Network-shaped failures and HTTP server errors are marked `transient`.
+VerificationError with non-transient `TLSError` for TLS/HTTPS/redirect-host failures;
+  non-transient `FetchPolicyDenied` for destination-address, credentials, fragment, or redirect-count denials;
+  transient `JWKSUnavailable` (or `StatusUnavailable` with `resourceType: 'status'`) for
+  DNS/connect/timeouts or interrupted reads; `HTTPError` with `httpStatus` for unexpected
+  responses (only 408, 429, and 500–599 are transient); non-transient `RecordInvalid` for
+  malformed JSON or a response-size violation. Underlying failures are retained as causes.
+  Invocation cancellation is passed through separately from per-request timeouts.
 
 ***
 
@@ -640,7 +673,7 @@ VerificationError with `VerificationCode.TLSError` for policy or
 function formatDnsServer(address, port?): string;
 ```
 
-Defined in: [transport/src/index.ts:381](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L381)
+Defined in: [transport/src/index.ts:387](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L387)
 
 Formats a resolved address (bracketing IPv6) with an optional port for `Resolver.setServers`.
 
@@ -668,7 +701,7 @@ Formats a resolved address (bracketing IPv6) with an optional port for `Resolver
 function isUnsafeIp(address): boolean;
 ```
 
-Defined in: [transport/src/index.ts:527](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L527)
+Defined in: [transport/src/index.ts:533](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L533)
 
 True if an IP address must not be contacted by SSRF-safe transports:
 private, loopback, link-local, CGN, documentation, multicast, reserved,
@@ -702,7 +735,7 @@ function parseDnsServer(server):
   | null;
 ```
 
-Defined in: [transport/src/index.ts:370](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L370)
+Defined in: [transport/src/index.ts:376](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L376)
 
 Splits a DNS server string into host and optional port.
 

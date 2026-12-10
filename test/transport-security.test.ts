@@ -82,12 +82,12 @@ describe('transport SSRF protections', () => {
   it('blocks direct private HTTPS targets before connecting', async () => {
     const err = await fetchJson('https://127.0.0.1/.well-known/jwks.json').catch(e => e);
     expect(err).toBeInstanceOf(VerificationError);
-    expect((err as VerificationError).code).toBe(VerificationCode.TLSError);
+    expect((err as VerificationError).code).toBe(VerificationCode.FetchPolicyDenied);
     expect((err as Error).message).toContain('unsafe HTTPS target IP address');
 
     const safeFetchError = await createSsrfSafeFetch()('https://127.0.0.1/resource').catch(e => e);
     expect(safeFetchError).toBeInstanceOf(VerificationError);
-    expect((safeFetchError as VerificationError).code).toBe(VerificationCode.TLSError);
+    expect((safeFetchError as VerificationError).code).toBe(VerificationCode.FetchPolicyDenied);
     expect((safeFetchError as Error).message).toContain('unsafe target IP address');
   });
 

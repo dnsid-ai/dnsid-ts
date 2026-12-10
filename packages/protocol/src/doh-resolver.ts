@@ -95,7 +95,7 @@ async function query(base: URL, name: string, signal: AbortSignal): Promise<Repl
 
 /** Reads a fetch body, cancelling it once it exceeds `maximum` bytes. */
 export async function readBounded(response: Response, maximum: number): Promise<Uint8Array> {
-  if (!response.body) throw badResponse();
+  if (!response.body) return new Uint8Array();
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -105,7 +105,8 @@ export async function readBounded(response: Response, maximum: number): Promise<
       if (done) break;
       size += value.length;
       if (size > maximum) {
-        await reader.cancel();
+        // Cleanup must not hide the already observed size violation.
+        void reader.cancel().catch(() => {});
         throw new Error(`response exceeds ${maximum} bytes`);
       }
       chunks.push(value);

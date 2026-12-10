@@ -51,6 +51,48 @@ JOSE, HTTP Message Signature, and OIDC profiles may use this verifier as their
 `identityResolver` while omitting `keyProvider`. Their signing or minting methods
 then fail with `ArgumentError`.
 
+### Registry management API selection
+
+`RegistryClient` defaults to Identity Digital v1. Select Open DNSid Server
+contract 0.3.0 with `api: 'v2'` and an explicit `baseUrl`, or set
+`DNSID_REGISTRY_API=v2` and `DNSID_REGISTRY_URL` for
+`createRegistryClientFromEnvironment()`. Deployment files accept `registry.api`.
+Explicit client options override loaded values.
+
+Managed issuance and rotation retain the existing `idempotencyKey` and exact
+signed bytes on both APIs. Keep the key stable through retries and recovery.
+V1 sends it as transport metadata; v2 uses it only as the local recovery
+identifier and sends no idempotency header. Existing saved states need no
+additional operation-identifier field or migration.
+
+Managed issuance and rotation use the same common results for both APIs. For v2,
+pass the original `registration` when starting an operation. Saved operations
+retain the registry URL, API, immutable registration ID, stream and exact bytes.
+Resume rejects a different saved registry URL or API before key access or network
+requests. A missing saved `registryApi` means v1; new operations always store it.
+Legacy v1 records may inherit a missing URL from the supplied v1 client.
+v2 records require an explicit saved URL and API; they cannot use this fallback.
+
+A matching v2 `logged` response is accepted directly. Queued and indeterminate
+submissions are followed through status, not blindly resubmitted. v2 requires a
+`confirmationReader` bound to the saved `logReference` on both start and resume.
+The SDK builds a `SubmissionSearch` from its verified stream read and passes it
+on every submission, including recovery. Issuance supplies its trusted entity
+key; a rotation reader needs that trust configured or established by prior
+bilateral verification. The SDK does not derive log trust from registry answers.
+Without a history search or a verified exact-byte match, the result stays
+`indeterminate` and signing stays paused. Do not resubmit or prepare a new event;
+recovery requires an explicit application or operator decision. Search read or
+verification failures return an indeterminate result with the original `cause`.
+v2 appends a rotation before publishing the new key; activation still waits for
+both verified publication and continuity.
+
+Foundry requires v1 and rejects a v2 selection, including an injected client,
+before onboarding or key provisioning. `UnsupportedRegistry` is shared by
+Foundry, registry and SDK exports; it has `category: 'UnsupportedRegistry'` and
+`resumable: false`, `transient: false`, and the selected `api` and `operation`.
+It is not a subclass of `FoundryError`. Injected registry clients and wrappers must report their `registryUrl` and `api`.
+
 ### Registry-managed C2SP key rotation
 
 `rotateManagedOperationalKey()` composes the registry client, C2SP prepared-event
@@ -77,7 +119,7 @@ classifications also apply to callers using the managed SDK functions directly,
 not just the Foundry handle.
 
 Rotation requires `persistRotation`, `setApplicationSigningPaused`,
-`setApplicationSigner`, and `verifyPublicationEvidence`. The verifier must return
+`setApplicationSigner`, and `identityManager`. The verifier must return
 fresh protocol-verified signed TXT/ku evidence; evict old publication evidence
 before verification. Acceptance is checked against the saved bytes/hash, new
 key, and indexed log reference before publication and continuity checks.
@@ -86,7 +128,7 @@ Supply stable `previousProviderReference` and `newProviderReference` values;
 `targetKeyProvider` optionally selects another provider. Recovery uses
 `resolveKeyProvider(reference)` to restore the saved providers, not current
 deployment settings. It restores the saved new signer before unpausing.
-Old rotation records without the new bindings must not be resumed automatically.
+Old rotation records without saved provider references must not be resumed automatically.
 Recovery rejects unrelated active source keys. A removed previous key is accepted
 only with saved acceptance and the exact saved target key already active; for
 cross-provider recovery, the source must have no active key. Provider lookup

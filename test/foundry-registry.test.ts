@@ -7,7 +7,7 @@ import { withTemp } from './helpers/cli-directory.ts';
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('Foundry registry adapters', () => {
-  it.each([undefined, null, '', DOMAIN.toUpperCase() + '.'])('reads the optional challenge-free replay domain: %s', async domain => {
+  it.each([undefined, null, '', DOMAIN.toUpperCase() + '.'])('reads the optional replay domain: %s', async domain => {
     await withTemp(async root => {
       const f = await foundryFixture(root);
       const registry = new RegistryClient({ fetch: vi.fn(async () => new Response(JSON.stringify({
@@ -25,18 +25,6 @@ describe('Foundry registry adapters', () => {
         request_id: 'key', agent_id: 'agent-1', status: 'provider_deferred', challenge: '', challenge_message: '', domain,
       }, { status: 202 })) as typeof fetch });
       await expect(registry.registerLiveAgent({ publicKeyJwk: f.operationalKey }, 'key')).rejects.toThrow();
-    });
-  });
-
-  it('rejects disagreement between the wire domain and challenge domain', async () => {
-    await withTemp(async root => {
-      const f = await foundryFixture(root); f.proofRequired = true;
-      const response = await f.registry.registerLiveAgent({ publicKeyJwk: f.operationalKey }, 'key');
-      const registry = new RegistryClient({ fetch: vi.fn(async () => new Response(JSON.stringify({
-        request_id: 'key', agent_id: 'agent-1', status: 'challenge_pending', challenge: response.challenge,
-        challenge_message: response.challengeMessage, domain: 'different.example.com',
-      }), { status: 202 })) as typeof fetch });
-      await expect(registry.registerLiveAgent({ publicKeyJwk: f.operationalKey }, 'key')).rejects.toThrow('domain does not match challenge');
     });
   });
 
@@ -109,7 +97,7 @@ describe('Foundry registry adapters', () => {
         gi: { domain: GI, state: 'pending', gate_authorized: false }, ek: { status: 'pending' } };
       for (const member of missing) delete body[member];
       const send = vi.fn<typeof fetch>(async () => Response.json(body));
-      const registry = new RegistryClient({ fetch: send as typeof fetch });
+      const registry = new RegistryClient({ baseUrl: f.registry.registryUrl, fetch: send as typeof fetch });
       await expect(create('agent', { ...f.options, registryClient: registry })).rejects.toMatchObject({
         category: 'workflow-outcome', message: 'organization onboarding is not ready', resumable: true,
       });
@@ -125,7 +113,7 @@ describe('Foundry registry adapters', () => {
       const body: Record<string, unknown> = { org_id: ORG, governance_domain: GI, gi, ek: { status: 'verified' } };
       if (missing in gi) delete gi[missing]; else delete body[missing];
       const send = vi.fn<typeof fetch>(async () => Response.json(body));
-      const registry = new RegistryClient({ fetch: send as typeof fetch });
+      const registry = new RegistryClient({ baseUrl: f.registry.registryUrl, fetch: send as typeof fetch });
       await expect(create('agent', { ...f.options, registryClient: registry })).rejects.toMatchObject({ category: 'UnsupportedRegistry', resumable: false });
       expect(send).toHaveBeenCalledOnce();
     });

@@ -719,7 +719,7 @@ Defined in: [protocol/src/verification-budget.ts:6](https://github.com/dnsid-ai/
 
 ###### Inherited from
 
-[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`signal`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#signal-1)
+[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`signal`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#signal-6)
 
 <a id="timeoutms-1"></a>
 

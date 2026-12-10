@@ -233,7 +233,8 @@ run('node', ['aws-loading.mjs'], { cwd: consumerDir });
 const gcpSmokeOptions = { cwd: consumerDir, env: { ...process.env, GOOGLE_CLOUD_PROJECT: 'packed-test', METADATA_SERVER_DETECTION: 'none' } };
 run('node', ['gcp-loading.mjs'], gcpSmokeOptions);
 run('node', ['gcp-loading.cjs'], gcpSmokeOptions);
-run(path.join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild'), ['browser.mjs', '--bundle', '--platform=browser', '--format=esm', '--outfile=browser-bundle.mjs'], { cwd: consumerDir });
+// Strip dependency comments without renaming identifiers, so mentions of Node globals cannot trigger the scan.
+run(path.join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild'), ['browser.mjs', '--bundle', '--platform=browser', '--format=esm', '--minify-whitespace', '--legal-comments=none', '--outfile=browser-bundle.mjs'], { cwd: consumerDir });
 
 const browserBundle = await readFile(path.join(consumerDir, 'browser-bundle.mjs'), 'utf8');
 for (const forbidden of [/\bnode:/, /\bBuffer\b/, /\bprocess\./]) {

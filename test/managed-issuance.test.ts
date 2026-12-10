@@ -54,6 +54,8 @@ function provider(value: Awaited<ReturnType<typeof key>>): KeyProvider {
 }
 
 class IssuanceRegistry implements ManagedIssuanceRegistry {
+  readonly registryUrl = 'https://registry.example';
+  readonly api = 'v1' as const;
   state: SubmissionResult['state'] = 'accepted';
   preparationError?: unknown;
   submissionError?: unknown;
@@ -61,7 +63,7 @@ class IssuanceRegistry implements ManagedIssuanceRegistry {
   logRefOverride?: string;
   prepareCalls = 0;
   governanceId = GOVERNANCE;
-  readonly submissions: Array<{ bytes: Uint8Array; key: string }> = [];
+  readonly submissions: Array<{ bytes: Uint8Array; key?: string }> = [];
 
   constructor(
     private readonly entity: Awaited<ReturnType<typeof key>>,
@@ -99,7 +101,7 @@ class IssuanceRegistry implements ManagedIssuanceRegistry {
     return { entryBytes: canonicalBytes(prepared.envelope) };
   }
 
-  async submitPreparedEvent(_domain: string, bytes: Uint8Array, key: string): Promise<SubmissionResult> {
+  async submitPreparedEvent(_domain: string, bytes: Uint8Array, key?: string): Promise<SubmissionResult> {
     this.submissions.push({ bytes: bytes.slice(), key });
     if (this.submissionError) throw this.submissionError;
     const entryHash = await sha256Hex(bytes);
@@ -113,6 +115,23 @@ class IssuanceRegistry implements ManagedIssuanceRegistry {
 }
 
 describe('managed ISSUANCE coordination', () => {
+  it.each(['registryUrl', 'api'])('requires injected clients to report %s before key access or I/O', async field => {
+    const registry = { registryUrl: 'https://registry.example', api: 'v1', prepareIssuance: vi.fn(), submitPreparedEvent: vi.fn() };
+    delete (registry as Record<string, unknown>)[field];
+    const signingKey = vi.fn();
+    const createIssuance = vi.fn();
+    await expect(issueManagedIdentity({
+      domain: DOMAIN, governanceId: GOVERNANCE, idempotencyKey: 'key', entityKey: {} as DnsIdJWK,
+      operationalKeyProvider: { signingKey } as unknown as KeyProvider,
+      registryClient: registry as ManagedIssuanceRegistry,
+      loadIssuance: async () => undefined, createIssuance, persistIssuance: vi.fn(), activateAcceptedIssuance: vi.fn(),
+    })).rejects.toThrow(field === 'api' ? 'registry api must be "v1" or "v2"' : 'must report registryUrl');
+    expect(signingKey).not.toHaveBeenCalled();
+    expect(createIssuance).not.toHaveBeenCalled();
+    expect(registry.prepareIssuance).not.toHaveBeenCalled();
+    expect(registry.submitPreparedEvent).not.toHaveBeenCalled();
+  });
+
   it.each([undefined, 'c2sp-tlog:public:https://other.example#other'])('issues from signed lr regardless of the response header (%s)', async logReferenceHeader => {
     const entity = await key('entity');
     const operational = await key('op');
@@ -126,8 +145,9 @@ describe('managed ISSUANCE coordination', () => {
       domain: DOMAIN, governanceId: GOVERNANCE, entityKey: entity.publicJwk,
       operationalKeyProvider: provider(operational),
       registryClient: {
+        registryUrl: registry.registryUrl, api: registry.api,
         prepareIssuance: (domain, idempotencyKey) => transport.prepareIssuance(domain, idempotencyKey),
-        submitPreparedEvent: (...args) => registry.submitPreparedEvent(...args),
+        submitPreparedEvent: (domain, bytes, key) => registry.submitPreparedEvent(domain, bytes, key),
       },
       idempotencyKey: 'issuance-1',
       loadIssuance: async () => undefined,
@@ -178,7 +198,7 @@ describe('managed ISSUANCE coordination', () => {
     expect(registry.submissions).toHaveLength(0);
   });
 
-  it('rejects idempotency keys longer than the shared 200-character limit', async () => {
+  it('rejects v1 idempotency keys longer than 200 UTF-8 bytes', async () => {
     const entity = await key('entity');
     const operational = await key('op');
     const registry = new IssuanceRegistry(entity, operational.publicJwk);
@@ -279,7 +299,7 @@ describe('managed ISSUANCE coordination', () => {
     expect(registry.prepareCalls).toBe(2);
   });
 
-  it('retries only persisted completed bytes after an indeterminate submit', async () => {
+  it.each([false, true])('retries only persisted completed bytes after an indeterminate submit (legacy=%s)', async legacy => {
     const entity = await key('entity');
     const operational = await key('op');
     const registry = new IssuanceRegistry(entity, operational.publicJwk);
@@ -306,6 +326,10 @@ describe('managed ISSUANCE coordination', () => {
       errorCode: 'TLOG_SUBMISSION_INDETERMINATE',
     });
 
+    if (legacy) {
+      delete (durable as { registryUrl?: string }).registryUrl;
+      delete (durable as { registryApi?: string }).registryApi;
+    }
     registry.submissionError = undefined;
     const accepted = await resumeManagedIssuance({
       entityKey: entity.publicJwk, operationalKeyProvider: provider(operational),
@@ -472,6 +496,8 @@ describe('managed ISSUANCE coordination', () => {
     const registry = new IssuanceRegistry(entity, operational.publicJwk);
     registry.state = 'pending';
     const existing: ManagedIssuanceState = {
+      registryUrl: registry.registryUrl,
+      registryApi: registry.api,
       domain: DOMAIN,
       governanceId: GOVERNANCE,
       idempotencyKey: 'issuance-race',

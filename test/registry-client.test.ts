@@ -108,10 +108,6 @@ describe('RegistryClient', () => {
   describe('Live and issuance request options', () => {
     const requests: Array<[string, (registry: RegistryClient, options: { signal: AbortSignal }) => Promise<unknown>]> = [
       ['Live registration', (registry, options) => registry.registerLiveAgent({ publicKeyJwk: TEST_JWK }, 'live-1', options)],
-      ['Live proof', (registry, options) => registry.submitLiveProof('live.example', {
-        requestId: 'live-1', challenge: 'challenge-1', publicKeyJwk: TEST_JWK, signature: new Uint8Array([1, 2, 3]),
-      }, options)],
-      ['Live proof reissue', (registry, options) => registry.reissueLiveProof('live.example', 'live-1', TEST_JWK, options)],
       ['ISSUANCE preparation', (registry, options) => registry.prepareIssuance('live.example', 'issuance-1', options)],
       ['prepared submission', (registry, options) => registry.submitPreparedEvent('live.example', new Uint8Array([1]), 'issuance-1', options)],
     ];
@@ -708,8 +704,7 @@ describe('RegistryClient', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('returns the distinct 202 Live provisioning response with a validated assigned domain', async () => {
-    const challengeMessage = await liveChallengeMessage('challenge-1');
+  it('returns the assigned identity from a 202 Live response and ignores the deprecated nonce transcript', async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       expect(url).toBe('https://registry.example/api/v1/agent');
       expect(new Headers(init?.headers).get('Idempotency-Key')).toBe('live-1');
@@ -720,29 +715,44 @@ describe('RegistryClient', () => {
         public_key: TEST_JWK,
       });
       return new Response(JSON.stringify({
-        request_id: 'live-1', agent_id: 'agent-live-1', status: 'challenge_pending',
-        challenge: 'challenge-1', challenge_message: challengeMessage,
+        request_id: 'live-1', agent_id: 'agent-live-1', id: 'agent-live-1', status: 'challenge_pending', domain: 'Live.Example.',
+        challenge: 'challenge-1', challenge_message: await liveChallengeMessage('other-challenge', 'other-agent', 'other.example', OTHER_TEST_JWK),
       }), { status: 202 });
     }) as unknown as typeof fetch;
 
-    await expect(client(fetchMock).registerLiveAgent({ publicKeyJwk: TEST_JWK }, 'live-1')).resolves.toMatchObject({
-      requestId: 'live-1', agentId: 'agent-live-1', status: 'challenge_pending',
-      challenge: 'challenge-1', challengeMessage, domain: 'live.example',
-      challengeTranscript: { agentId: 'agent-live-1', nonce: 'challenge-1', fqdn: 'live.example' },
-    });
+    const response = await client(fetchMock).registerLiveAgent({ publicKeyJwk: TEST_JWK }, 'live-1');
+    expect(response).toMatchObject({ requestId: 'live-1', agentId: 'agent-live-1', status: 'challenge_pending', domain: 'live.example' });
+    expect(response).not.toHaveProperty('challenge');
+    expect(response).not.toHaveProperty('challengeTranscript');
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
-  it('accepts a valid Live replay after the challenge is complete', async () => {
+  it('accepts a transcript-free 201 Live response bound by the Idempotency-Key header', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      id: 'agent-live-1', domain: 'live.example', status: 'PROVISIONING',
+    }), { status: 201, headers: { 'Idempotency-Key': 'live-1' } })) as unknown as typeof fetch;
+
+    await expect(new RegistryClient({ fetch: fetchMock }).registerLiveAgent({ publicKeyJwk: TEST_JWK }, 'live-1')).resolves.toMatchObject({
+      requestId: 'live-1', agentId: 'agent-live-1', status: 'PROVISIONING', domain: 'live.example',
+    });
+  });
+
+  it('accepts a pending Live replay before a domain is assigned', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({
       request_id: 'live-1', agent_id: 'agent-live-1', status: 'provider_deferred',
-      challenge: '', challenge_message: '',
     }), { status: 202 })) as unknown as typeof fetch;
 
     const response = await client(fetchMock).registerLiveAgent({ publicKeyJwk: TEST_JWK }, 'live-1');
-    expect(response).toMatchObject({ status: 'provider_deferred', challenge: '', challengeMessage: '' });
+    expect(response).toMatchObject({ status: 'provider_deferred' });
     expect(response).not.toHaveProperty('domain');
-    expect(response).not.toHaveProperty('challengeTranscript');
+  });
+
+  it.each([
+    ['a different request ID', { request_id: 'live-2', agent_id: 'agent-live-1', status: 'PROVISIONING' }, 'request_id does not match'],
+    ['conflicting agent IDs', { request_id: 'live-1', agent_id: 'agent-live-1', id: 'agent-live-2', status: 'PROVISIONING' }, 'id does not match agent_id'],
+  ])('rejects a Live response with %s', async (_label, body, message) => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status: 202 })) as unknown as typeof fetch;
+    await expect(client(fetchMock).registerLiveAgent({ publicKeyJwk: TEST_JWK }, 'live-1')).rejects.toThrow(message);
   });
 
   it('rejects invalid Live inputs before making a request', async () => {
@@ -753,20 +763,9 @@ describe('RegistryClient', () => {
     await expect(registry.registerLiveAgent({ publicKeyJwk: {
       kty: 'EC', crv: 'P-256', alg: 'ES256', use: 'sig', kid: 'ec-1', x: 'AQ', y: 'Ag',
     } }, 'live-1')).rejects.toThrow('OKP/Ed25519');
-    await expect(registry.reissueLiveProof(
-      'live.example', 'live-1', { ...TEST_JWK, d: 'private' } as DnsIdJWK,
-    )).rejects.toThrow('private JWK member d');
+    await expect(registry.registerLiveAgent({ publicKeyJwk: { ...TEST_JWK, d: 'private' } as DnsIdJWK }, 'live-1'))
+      .rejects.toThrow('private JWK member d');
     expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('rejects a Live response whose transcript does not match its outer challenge', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
-      request_id: 'live-1', agent_id: 'agent-live-1', status: 'challenge_pending',
-      challenge: 'challenge-1', challenge_message: await liveChallengeMessage('other-challenge'),
-    }), { status: 202 })) as unknown as typeof fetch;
-
-    await expect(client(fetchMock).registerLiveAgent({ publicKeyJwk: TEST_JWK }, 'live-1'))
-      .rejects.toThrow('outer response binding mismatch');
   });
 
   it('retires an immutable agent identity', async () => {
@@ -779,6 +778,17 @@ describe('RegistryClient', () => {
 
     await expect(client(fetchMock).retireAgent('agent.example.com', 'agent-1'))
       .resolves.toMatchObject({ id: 'agent-1', registryStatus: 'RETIRED' });
+  });
+
+  it('cannot condition v1 cancellation on a saved registration ID', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(url).toBe('https://registry.example/api/v1/agent/agent.example.com/cancel');
+      expect(init?.method).toBe('POST');
+      expect(init?.body).toBeUndefined();
+      return new Response(JSON.stringify({ id: 'current-agent', status: 'CANCELLED' }));
+    }) as unknown as typeof fetch;
+    await expect(client(fetchMock).cancelAgent('agent.example.com', 'saved-agent'))
+      .resolves.toMatchObject({ id: 'current-agent', registryStatus: 'CANCELLED' });
   });
 
   it('rejects client signing when the registry controls publication', async () => {
@@ -825,14 +835,14 @@ describe('RegistryClient', () => {
 
   it.each(['initial', 'poll'] as const)('rejects a missing saved issuer on the %s observation', async stage => {
     const expected = { id: 'agent-1', domain: 'agent.example.com', publicationAuthority: 'registry' as const,
-      registryStatus: 'PENDING', dnsPublished: false, oidcIssuerUrl: 'https://issuer.example', registryUrl: 'https://registry.example' };
+      registryStatus: 'PENDING', dnsPublished: false, oidcIssuerUrl: 'https://issuer.example', registryUrl: 'https://registry.example', registryApi: 'v1' as const };
     const observed = { ...expected, registryStatus: 'READY', dnsPublished: true, oidcIssuerUrl: undefined };
     const getRegistration = vi.fn().mockResolvedValue(observed);
     if (stage === 'poll') getRegistration.mockResolvedValueOnce(expected);
     const verifyPublicationEvidence = vi.fn();
     await expect(awaitRegistryManagedPublication({
       domain: expected.domain, expectedRegistration: expected, intervalMs: 0,
-      registryClient: { getRegistration } as unknown as RegistryClient,
+      registryClient: { registryUrl: expected.registryUrl, api: 'v1', getRegistration } as unknown as RegistryClient,
       identityManager: { verifyPublicationEvidence } as unknown as IdentityManager,
     })).rejects.toThrow('registry publication binding changed');
     expect(verifyPublicationEvidence).not.toHaveBeenCalled();
@@ -840,14 +850,14 @@ describe('RegistryClient', () => {
 
   it.each(['initial', 'poll'] as const)('bounds a stalled %s observer by the publication deadline', async stage => {
     const pending = { id: 'agent-1', domain: 'agent.example.com', publicationAuthority: 'registry' as const,
-      registryStatus: 'PENDING', dnsPublished: false };
+      registryUrl: 'https://registry.example', registryApi: 'v1' as const, registryStatus: 'PENDING', dnsPublished: false };
     const getRegistration = vi.fn().mockResolvedValue(pending);
     const onObservation = vi.fn((_registration: unknown, _signal: AbortSignal) => new Promise<void>(() => {}));
     if (stage === 'poll') onObservation.mockResolvedValueOnce(undefined);
     const verifyPublicationEvidence = vi.fn();
     await expect(awaitRegistryManagedPublication({
       domain: pending.domain, intervalMs: 0, timeoutMs: 30, onObservation,
-      registryClient: { getRegistration } as unknown as RegistryClient,
+      registryClient: { registryUrl: pending.registryUrl, api: pending.registryApi, getRegistration } as unknown as RegistryClient,
       identityManager: { verifyPublicationEvidence } as unknown as IdentityManager,
     })).rejects.toThrow(/deadline exceeded or canceled/);
     expect(onObservation.mock.calls[stage === 'initial' ? 0 : 1][1].aborted).toBe(true);
@@ -857,10 +867,10 @@ describe('RegistryClient', () => {
   it('cancels a stalled observer with the caller signal', async () => {
     const controller = new AbortController();
     const registration = { id: 'agent-1', domain: 'agent.example.com', publicationAuthority: 'registry' as const,
-      registryStatus: 'READY', dnsPublished: true };
+      registryUrl: 'https://registry.example', registryApi: 'v1' as const, registryStatus: 'READY', dnsPublished: true };
     await expect(awaitRegistryManagedPublication({
       domain: registration.domain, signal: controller.signal,
-      registryClient: { getRegistration: async () => registration } as unknown as RegistryClient,
+      registryClient: { registryUrl: registration.registryUrl, api: registration.registryApi, getRegistration: async () => registration } as unknown as RegistryClient,
       identityManager: { verifyPublicationEvidence: vi.fn() } as unknown as IdentityManager,
       onObservation: async (_registration, signal) => {
         expect(signal.aborted).toBe(false);
@@ -1073,78 +1083,6 @@ describe('RegistryClient', () => {
       .rejects.toMatchObject({ code: 'SOMETHING_NEW', httpStatus: 400, state: 'rejected', retryable: false, retryWithSameBytes: false });
   });
 
-  it('submits and reissues Live proof with the request ID as the idempotency key', async () => {
-    const challengeMessage = await liveChallengeMessage('challenge-2');
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      expect(new Headers(init?.headers).get('Idempotency-Key')).toBe('live-1');
-      if (url.endsWith('/proof/reissue')) {
-        expect(JSON.parse(String(init?.body))).toEqual({ request_id: 'live-1' });
-        return new Response(JSON.stringify({
-          request_id: 'live-1', agent_id: 'agent-live-1', status: 'challenge_pending',
-          challenge: 'challenge-2', challenge_message: challengeMessage,
-        }), { status: 202 });
-      }
-      expect(url).toBe('https://registry.example/api/v1/agent/live.example/proof');
-      expect(JSON.parse(String(init?.body))).toEqual({
-        request_id: 'live-1', challenge: 'challenge-1', public_key: TEST_JWK, signature: 'AQID',
-      });
-      return new Response(JSON.stringify({
-        request_id: 'live-1', agent_id: 'agent-live-1', status: 'provider_deferred',
-      }), { status: 202 });
-    }) as unknown as typeof fetch;
-    const registry = client(fetchMock);
-
-    await expect(registry.submitLiveProof('live.example', {
-      requestId: 'live-1', challenge: 'challenge-1', publicKeyJwk: TEST_JWK,
-      signature: new Uint8Array([1, 2, 3]),
-    })).resolves.toMatchObject({ requestId: 'live-1', agentId: 'agent-live-1', status: 'provider_deferred' });
-    await expect(registry.reissueLiveProof('live.example', 'live-1', TEST_JWK)).resolves.toMatchObject({
-      requestId: 'live-1', challenge: 'challenge-2', challengeMessage,
-      domain: 'live.example', challengeTranscript: { nonce: 'challenge-2', fqdn: 'live.example' },
-    });
-  });
-
-  it('rejects a reissued Live proof challenge bound to a different public key', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
-      request_id: 'live-1', agent_id: 'agent-live-1', status: 'challenge_pending',
-      challenge: 'challenge-2',
-      challenge_message: await liveChallengeMessage('challenge-2', 'agent-live-1', 'live.example', OTHER_TEST_JWK),
-    }), { status: 202 })) as unknown as typeof fetch;
-
-    await expect(client(fetchMock).reissueLiveProof('live.example', 'live-1', TEST_JWK))
-      .rejects.toThrow('public key binding mismatch');
-    expect(fetchMock).toHaveBeenCalledOnce();
-  });
-
-  it.each([
-    ['Live registration', (registry: RegistryClient, publicKeyJwk: DnsIdJWK) => registry.registerLiveAgent({ publicKeyJwk }, 'live-1')],
-    ['Live proof reissue', (registry: RegistryClient, publicKeyJwk: DnsIdJWK) => registry.reissueLiveProof('live.example', 'live-1', publicKeyJwk)],
-  ])('snapshots the public-key binding before network I/O for %s', async (_label, call) => {
-    const challengeMessage = await liveChallengeMessage('challenge-2');
-    let requestStarted!: () => void;
-    let sendResponse!: () => void;
-    const started = new Promise<void>(resolve => { requestStarted = resolve; });
-    const responseReady = new Promise<void>(resolve => { sendResponse = resolve; });
-    const fetchMock = vi.fn(async () => {
-      requestStarted();
-      await responseReady;
-      return new Response(JSON.stringify({
-        request_id: 'live-1', agent_id: 'agent-live-1', status: 'challenge_pending',
-        challenge: 'challenge-2', challenge_message: challengeMessage,
-      }), { status: 202 });
-    }) as unknown as typeof fetch;
-    const mutableKey = { ...TEST_JWK };
-
-    const result = call(client(fetchMock), mutableKey);
-    await started;
-    mutableKey.x = OTHER_TEST_JWK.x;
-    sendResponse();
-
-    await expect(result).resolves.toMatchObject({
-      challengeTranscript: { keyId: await jwkThumbprint(TEST_JWK) },
-    });
-  });
-
   it('applies token, custom headers, credentials, and idempotency key', async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
@@ -1263,10 +1201,6 @@ describe('RegistryClient', () => {
   it.each([
     ['ordinary registration', (registry: RegistryClient) => registry.registerInZone({ zoneId: 'zone-1', publicKeyJwk: JWKS_SHAPED_JWK, idempotencyKey: 'registration-1' })],
     ['managed Live registration', (registry: RegistryClient) => registry.registerLiveAgent({ publicKeyJwk: JWKS_SHAPED_JWK }, 'live-1')],
-    ['managed Live proof', (registry: RegistryClient) => registry.submitLiveProof('live.example', {
-      requestId: 'live-1', challenge: 'challenge-1', publicKeyJwk: JWKS_SHAPED_JWK, signature: 'signature',
-    })],
-    ['managed Live proof reissue', (registry: RegistryClient) => registry.reissueLiveProof('live.example', 'live-1', JWKS_SHAPED_JWK)],
     ['key rotation preparation', (registry: RegistryClient) => registry.prepareKeyRotation('agent.example', {
       previousKeyId: 'old-key', publicKey: JWKS_SHAPED_JWK,
     }, 'rotation-1')],

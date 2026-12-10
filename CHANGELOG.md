@@ -1,4 +1,35 @@
 
+## [0.40.2] - 2026-12-09
+
+### Bug Fixes
+
+- fix: align verification and managed recovery with compliance design ([#190](https://github.com/dnsid-ai/dnsid-ts/pull/190))
+- fix(sdk): preserve recovery keys for managed registry clients ([#192](https://github.com/dnsid-ai/dnsid-ts/pull/192))
+
+
+## [0.40.1] - 2026-12-08
+
+### Documentation
+
+- docs: add v1 and v2 registry issuance example ([#188](https://github.com/dnsid-ai/dnsid-ts/pull/188))
+
+
+## [0.40.0] - 2026-12-07
+
+### Bug Fixes
+
+- fix: reuse fresh lifecycle snapshot for non-revocation ([#180](https://github.com/dnsid-ai/dnsid-ts/pull/180))
+- fix(registry): follow the settled v2 contract ([#187](https://github.com/dnsid-ai/dnsid-ts/pull/187))
+
+### Features
+
+- feat(registry)!: open server api ([#185](https://github.com/dnsid-ai/dnsid-ts/pull/185))
+
+### Testing
+
+- test: add pinned registry server compatibility checks ([#186](https://github.com/dnsid-ai/dnsid-ts/pull/186))
+
+
 ## [0.39.0] - 2026-12-02
 
 ### Bug Fixes
