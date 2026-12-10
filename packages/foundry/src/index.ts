@@ -97,7 +97,7 @@ export async function create(name: string, options: CreateOptions = {}): Promise
           organizationId: account.organizationId, governanceId: account.governanceId!, name,
           keySource: context.providerReference, initialPublicKey: key,
           creationInput: { name, tier: 'live', managed: true, environment: 'production', public_key: key },
-          ...(config.logTrust ? { logTrust: portable(config.logTrust) } : {}),
+          ...(context.config.logTrust ? { logTrust: portable(context.config.logTrust) } : {}),
         };
         await transaction.save(operation);
       }
@@ -556,15 +556,19 @@ async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline
     if (!['organizationId', 'governanceId'].includes(field) || typeof value !== 'string' || !value) throw new ArgumentError(`invalid foundry.${field}`);
   }
   if (foundry.governanceId) normalizeFQDN(foundry.governanceId);
+  let effectiveConfig = config;
   if (!deps.logRegistry) {
-    if (!config.logTrust) throw new ArgumentError('Foundry requires explicit logTrust or deps.logRegistry');
-    const variants = ['managed', 'profile', 'policyUrl', 'policyDocument'].filter(field => config.logTrust![field as keyof typeof config.logTrust] !== undefined);
-    if (variants.length !== 1 || config.logTrust.managed === false) throw new ArgumentError('logTrust requires exactly one variant; managed must be true');
+    if (config.logTrust === undefined) {
+      effectiveConfig = { ...config, logTrust: { managed: true } };
+    } else {
+      const variants = ['managed', 'profile', 'policyUrl', 'policyDocument'].filter(field => config.logTrust![field as keyof typeof config.logTrust] !== undefined);
+      if (variants.length !== 1 || config.logTrust.managed === false) throw new ArgumentError('logTrust requires exactly one variant; managed must be true');
+    }
   }
-  if (!deps.keyProvider) await deadline.call(() => validateKeySource(config.keySource));
+  if (!deps.keyProvider) await deadline.call(() => validateKeySource(effectiveConfig.keySource));
   let provider = deps.keyProvider;
   if (!provider) {
-    try { provider = await deadline.call(() => operationalKeyProvider(config.keySource ?? {}, '')); }
+    try { provider = await deadline.call(() => operationalKeyProvider(effectiveConfig.keySource ?? {}, '')); }
     catch (cause) {
       if ((cause as NodeJS.ErrnoException).code === 'ENOENT') throw new FoundryError('KEY_MISSING', 'configured signing key does not exist; create the key first, for example through explicit KMS-first creation', { resumable: true, cause });
       throw cause;
@@ -577,7 +581,7 @@ async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline
   const transport = validated.transport ?? {};
   const registry = deps.registryClient ?? new RegistryClient({ baseUrl: registryUrl, token: deps.credential,
     fetch: registryFetch(registryUrl, transport, deadline) as typeof fetch });
-  let trust = config.logTrust;
+  let trust = effectiveConfig.logTrust;
   if (!deps.logRegistry && trust?.policyUrl) {
     const policyDocument = await createDefaultC2spBoundedResourceFetcher(transport).fetchBounded(trust.policyUrl, 1024 * 1024,
       { signal: deadline.signal, timeoutMs: Math.max(1, deadline.end - Date.now()) });
@@ -585,7 +589,7 @@ async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline
   }
   const logRegistry = deps.logRegistry ?? await deadline.call(() => logRegistryFromTrust(trust!, transport));
   return {
-    config, registryUrl, registry, provider, logRegistry,
+    config: effectiveConfig, registryUrl, registry, provider, logRegistry,
     store: deps.store ?? new FileFoundryStore(),
     providerReference: deps.providerReference ?? portable(deps.keyProvider ? { provider: 'injected' } : config.keySource ?? { provider: 'file' }) as Record<string, unknown>,
     dnsResolver: deps.dnsResolver ?? createDefaultDnsResolver(transport),
