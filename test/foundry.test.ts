@@ -405,7 +405,7 @@ describe('Known Foundry create', () => {
     });
   });
 
-  it.each(['wrong-org', 'not-ready', 'missing-fields', 'algorithm', 'selectors', 'no-trust'])('rejects invalid setup before mutation: %s', async fault => {
+  it.each(['wrong-org', 'not-ready', 'missing-fields', 'algorithm', 'selectors', 'empty-trust', 'managed-false-trust'])('rejects invalid setup before mutation: %s', async fault => {
     await withTemp(async root => {
       const f = await foundryFixture(root);
       if (fault === 'wrong-org') f.organizationId = 'OTHER';
@@ -413,9 +413,46 @@ describe('Known Foundry create', () => {
       if (fault === 'missing-fields') vi.mocked(f.registry.getOrganizationOnboarding).mockResolvedValue({ organizationId: ORG, ready: false });
       if (fault === 'algorithm') f.options.keyProvider = await LocalKeyProvider.generate('ES256');
       if (fault === 'selectors') f.options.config!.dnsid = { identity: { domain: DOMAIN } };
-      if (fault === 'no-trust') f.options.logRegistry = undefined;
+      if (fault === 'empty-trust') {
+        f.options.logRegistry = undefined;
+        f.options.config!.logTrust = {};
+      }
+      if (fault === 'managed-false-trust') {
+        f.options.logRegistry = undefined;
+        f.options.config!.logTrust = { managed: false };
+      }
       await expect(create('agent', f.options)).rejects.toBeInstanceOf(fault === 'missing-fields' ? UnsupportedRegistry : FoundryError);
       expect(f.registry.registerLiveAgent).not.toHaveBeenCalled();
+    });
+  });
+
+  it('defaults to managed logTrust when neither logTrust nor logRegistry is configured', async () => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      f.options.logRegistry = undefined;
+      delete f.options.config!.logTrust;
+
+      const id = await create('default-trust', f.options);
+      expect(id.domain).toBe(DOMAIN);
+
+      const saved = await f.options.store!.withLock({ registryUrl: f.registry.registryUrl, organizationId: ORG, name: 'default-trust' }, new Deadline(5000), tx => tx.load());
+      expect(saved?.logTrust).toEqual({ managed: true });
+
+      // Reopening with omitted logTrust or explicit { managed: true } matches saved binding.
+      await expect(create('default-trust', f.options)).resolves.toMatchObject({ domain: DOMAIN });
+      await expect(create('default-trust', { ...f.options, config: { ...f.options.config, logTrust: { managed: true } } })).resolves.toMatchObject({ domain: DOMAIN });
+
+      // Reopening with a conflicting explicit policy fails binding check offline before mutation.
+      const otherPolicy = new TextEncoder().encode(
+        'log log.example+3db4ee08+AcqTrBcFGHBx1nuDx/8O/oEI6OxFMFdddyaHkzPb2r58\n'
+        + 'witness primary witness.example+da76602f+BG56HN0psLeP0Tr0xVmP7/TvKpcWbjym8uT7/M2AUFvx\n'
+        + 'quorum primary\n',
+      );
+      await expect(create('default-trust', { ...f.options, config: { ...f.options.config, logTrust: { policyDocument: otherPolicy } } })).rejects.toMatchObject({ category: 'binding' });
+
+      // Embedded managed trust catalog rejects the fixture's untrusted log stream before countersigning.
+      await expect(id.active()).rejects.toMatchObject({ category: 'unsupported-contract' });
+      expect(f.registry.submitPreparedEvent).not.toHaveBeenCalled();
     });
   });
 
