@@ -110,6 +110,14 @@ If `ManagedKeyRotationActivationError` is raised, registry acceptance succeeded
 but local key-state reconciliation is incomplete. Resume with the error's exact
 rotation state; already-completed activation or supersession is not repeated.
 
+Preparation errors now distinguish permanent failures from temporary availability:
+non-busy 4xx responses are permanent; 408, 425, 429, and 5xx remain transient.
+After acceptance, a verified `ku` still carrying the exact previous key is a
+transient publication observation, not a permanent binding mismatch. Unexpected
+keys or mismatched accepted-event bindings remain permanent errors. These
+classifications also apply to callers using the managed SDK functions directly,
+not just the Foundry handle.
+
 Rotation requires `persistRotation`, `setApplicationSigningPaused`,
 `setApplicationSigner`, and `identityManager`. The verifier must return
 fresh protocol-verified signed TXT/ku evidence; evict old publication evidence

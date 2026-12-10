@@ -750,6 +750,7 @@ export class RegistryClient {
     domain: string,
     request: KeyRotationPreparationRequest,
     idempotencyKey?: string,
+    options: { signal?: AbortSignal } = {},
   ): Promise<PreparedRegistryEvent> {
     if (this.v2) return this.v2.prepareKeyRotation(domain, request);
     if (!request.previousKeyId) throw new Error('previousKeyId is required');
@@ -758,7 +759,7 @@ export class RegistryClient {
     const resp = await this.postRaw(`/api/v1/agent/${encodeURIComponent(domain)}/tlog/key-rotation/prepare`, JSON.stringify({
       previous_key_id: request.previousKeyId,
       public_key: request.publicKey,
-    }), idempotencyKey);
+    }), idempotencyKey, options);
     return { entryBytes: new Uint8Array(await resp.arrayBuffer()) };
   }
 

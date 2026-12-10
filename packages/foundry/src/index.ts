@@ -1,7 +1,10 @@
 /** Known Foundry named Live creation. Requires the server gates documented at compliance 56d0e77. */
+import { randomUUID } from 'node:crypto';
 import {
   ArgumentError, IdentityManager, JWKS, VerificationCode, VerificationError,
   issueManagedIdentity, jwkThumbprint, normalizeFQDN, validateDnsidConfig, ValidationError,
+  rotateManagedOperationalKey, resumeManagedOperationalKeyRotation,
+  ManagedKeyRotationActivationError, ManagedKeyRotationSubmissionError, type ManagedKeyRotationResult,
   type AgentStatusState, type DnsIdJWK, type IdentityManagerDependencies,
   type KeyProvider, type LogEvent, type LogRegistry, type ManagedIssuanceState, type VerifiedDomain,
 } from '@dnsid-ai/sdk';
@@ -10,7 +13,7 @@ import {
 } from '@dnsid-ai/sdk/node';
 import { logRegistryFromTrust, operationalKeyProvider, validateKeySource } from '../../sdk/src/config-loading.ts';
 import {
-  DEFAULT_REGISTRY_URL, RegistryClient, RegistryRequestError, assertRegistryBinding, validateRegistryApi,
+  DEFAULT_REGISTRY_URL, RegistryClient, RegistryRequestError, PreparedEventSubmissionError, assertRegistryBinding, validateRegistryApi,
   type AgentRegistration, type LiveAgentRegistrationInput,
   type PublicationConfig,
 } from '@dnsid-ai/registry';
@@ -29,7 +32,7 @@ export { FileFoundryStore, deriveIssuanceKey, deriveRegistrationKey, parseFoundr
 export type { FoundryOperation, FoundryOperationKey, FoundryPhase, FoundryStore, FoundryTransaction } from './store.ts';
 
 export type FoundryRegistry = Pick<RegistryClient, 'getOrganizationOnboarding' | 'registerLiveAgent' |
-  'registryUrl' | 'api' | 'getRegistration' | 'prepareIssuance' | 'submitPreparedEvent'>;
+  'registryUrl' | 'api' | 'getRegistration' | 'prepareIssuance' | 'submitPreparedEvent'> & Partial<Pick<RegistryClient, 'prepareKeyRotation'>>;
 
 export interface FoundryDependencies extends Pick<IdentityManagerDependencies, 'keyProvider' | 'logRegistry' | 'dnsResolver' | 'fetchJson'> {
   registryClient?: FoundryRegistry;
@@ -41,8 +44,13 @@ export interface FoundryDependencies extends Pick<IdentityManagerDependencies, '
 }
 export interface FoundryCallOptions {
   signal?: AbortSignal;
-  /** Whole-call timeout in milliseconds. Defaults to 30 seconds for create and 10 minutes for active. */
+  /** Whole-call timeout in milliseconds. Defaults to 30 seconds for create and 10 minutes for active and rotate. */
   timeoutMs?: number;
+}
+export interface RotationResult {
+  success: true;
+  newKid: string;
+  oldKid: string;
 }
 export interface CreateOptions extends FoundryCallOptions, FoundryDependencies {
   /** Explicit merged configuration. When supplied, no environment is read. */
@@ -82,7 +90,7 @@ export async function create(name: string, options: CreateOptions = {}): Promise
         registryOutcome(operation);
       }
       const key = await signingKey(context);
-      if (operation) await assertKey(operation.currentPublicKey ?? operation.initialPublicKey, key, operation);
+      if (operation) await assertReopenedKey(operation, key);
       else {
         operation = {
           schemaVersion: 1, phase: 'creation-pending', registryUrl: context.registryUrl, registryApi: 'v1',
@@ -93,7 +101,7 @@ export async function create(name: string, options: CreateOptions = {}): Promise
         };
         await transaction.save(operation);
       }
-      if (operation.phase === 'complete') return FoundryIdentity.open(context, operation, key, operation.signingPaused !== true);
+      if (operation.phase === 'complete') return FoundryIdentity.open(context, operation, key, operation.signingPaused !== true && !operation.rotation && !operation.rotationIntent);
       if (!operation.identityId || !operation.domain) {
         const registrationKey = await registrationId(operation);
         const frozen = operation.creationInput;
@@ -153,6 +161,134 @@ export class FoundryIdentity {
   /** Signs raw bytes under the same pause controller used by profile helpers. */
   sign(data: Uint8Array): Promise<Uint8Array> { return this.signer.sign(data); }
 
+  /** Rotate in the configured provider; keep the old key for operator-controlled disablement. */
+  async rotate(options: FoundryCallOptions = {}): Promise<RotationResult> {
+    const deadline = new Deadline(options.timeoutMs ?? 600_000, options.signal);
+    const context = { ...this.context, deadline };
+    try {
+      return await context.store.withLock(this.operation, deadline, async transaction => {
+        const saved = await transaction.load();
+        if (!saved) throw failure('storage', this.operation, 'named recovery state is missing');
+        const operation = this.operation = parseFoundryOperation(canonicalBytes(saved));
+        if (operation.domain !== this.domain || operation.phase !== 'complete') throw failure('binding', operation, 'call active() before rotate()');
+        const account = await onboarding(context);
+        assertBindings(context, operation, account.organizationId, account.governanceId!);
+        await validateSavedOperation(operation);
+        registryOutcome(operation);
+        if (!context.registry.prepareKeyRotation) throw failure('unsupported-contract', operation, 'registry does not support key rotation');
+        let rotation = operation.rotation as Record<string, unknown> | undefined;
+        if (!rotation) await assertKey(operation.currentPublicKey ?? operation.initialPublicKey, await signingKey(context), operation);
+        operation.signingPaused = true;
+        await deadline.call(() => this.signer.pauseAndDrain());
+        await transaction.save(operation);
+        const provider = new Proxy(boundedProvider(context), { get: (target, property) => property === 'supersede'
+          ? async () => {} // Retain old key material; the operator disables it after confirmation.
+          : typeof Reflect.get(target, property) === 'function' ? Reflect.get(target, property).bind(target) : Reflect.get(target, property) });
+        const reference = canonicalJson(context.providerReference);
+        let selected: DnsIdJWK | undefined;
+        const coordination = {
+          identityManager: makeManager(context, operation, this.signer, true),
+          registryClient: {
+            registryUrl: context.registry.registryUrl, api: context.registry.api,
+            prepareKeyRotation: (domain: string, request: Parameters<RegistryClient['prepareKeyRotation']>[1], id: string) =>
+              deadline.call(() => context.registry.prepareKeyRotation!(domain, request, id, { signal: deadline.signal })),
+            submitPreparedEvent: (domain: string, bytes: Uint8Array, id: string) =>
+              deadline.call(() => context.registry.submitPreparedEvent(domain, bytes, id, { signal: deadline.signal })),
+          },
+          persistRotation: async (state: ManagedKeyRotationResult) => {
+            operation.rotation = rotation = portable(state) as Record<string, unknown>;
+            await transaction.save(operation);
+          },
+          setApplicationSigner: async (_provider: KeyProvider, kid: string) => { selected = publicKey(await provider.jwk(kid)); },
+          setApplicationSigningPaused: async (paused: boolean) => {
+            operation.signingPaused = paused;
+            if (!paused) operation.currentPublicKey = selected ?? publicKey(await provider.signingKey());
+            await transaction.save(operation);
+            if (paused) await deadline.call(() => this.signer.pauseAndDrain()); else this.signer.enable(operation.currentPublicKey!);
+          },
+        };
+        // Persist the pending key before preparation so pre-submission retries never generate a replacement.
+        const intent = operation.rotationIntent as { id: string; kid?: string } | undefined ?? { id: randomUUID() };
+        operation.rotationIntent = intent;
+        await transaction.save(operation);
+        const generatingProvider = new Proxy(provider, { get: (target, property) => property === 'generateKey'
+          ? async (algorithm: string) => {
+            if (!intent.kid) {
+              intent.kid = await target.generateKey(algorithm);
+              await transaction.save(operation);
+            }
+            return intent.kid;
+          } : typeof Reflect.get(target, property) === 'function' ? Reflect.get(target, property).bind(target) : Reflect.get(target, property) });
+        for (let delay = 1000; ; delay = Math.min(delay * 2, 15_000)) {
+          deadline.check();
+          try {
+            const result = rotation
+              ? await deadline.call(() => resumeManagedOperationalKeyRotation({ ...coordination,
+                rotation: { ...rotation, entryBytes: decodeBytes(rotation!.entryBytes) } as unknown as ManagedKeyRotationResult,
+                resolveKeyProvider: async savedReference => {
+                  if (savedReference !== reference) throw failure('binding', operation, 'rotation provider changed');
+                  return provider;
+                } }))
+              : await deadline.call(() => rotateManagedOperationalKey({ ...coordination, domain: this.domain,
+                logReference: String(operation.publicationConfig!.logRef), keyProvider: generatingProvider,
+                previousProviderReference: reference, newProviderReference: reference, idempotencyKey: intent.id }));
+            if (result.activated && !result.applicationSigningPaused) {
+              operation.currentPublicKey = publicKey(await provider.signingKey());
+              operation.signingPaused = false;
+              operation.lastRotation = portable(result);
+              delete operation.rotation;
+              delete operation.rotationIntent;
+              await transaction.save(operation);
+              this.signer.enable(operation.currentPublicKey);
+              return { success: true, newKid: result.newKid, oldKid: result.previousKid };
+            }
+          } catch (cause) {
+            deadline.check();
+            const retryable = cause instanceof ManagedKeyRotationActivationError ? transient(cause.cause)
+              : cause instanceof ManagedKeyRotationSubmissionError ? cause.retryWithSameBytes : transient(cause);
+            if (!retryable) {
+              if (rotation && cause instanceof ManagedKeyRotationSubmissionError
+                && cause.cause instanceof PreparedEventSubmissionError && cause.cause.state === 'rejected'
+                && serverRejected(cause.cause)) {
+                rotation = { ...rotation, submission: { state: 'rejected', entryHash: rotation.entryHash, errorCode: cause.cause.code } };
+                operation.rotation = rotation;
+                await transaction.save(operation);
+              }
+              const submission = rotation?.submission as { state?: string } | undefined;
+              // The coordinator persists completed bytes before it can submit anything.
+              const neverSubmitted = !rotation;
+              if (submission?.state === 'rejected' || neverSubmitted) {
+                try {
+                  const old = await signingKey(context);
+                  await assertKey(operation.currentPublicKey ?? operation.initialPublicKey, old, operation);
+                  const observed = await deadline.call(() => coordination.identityManager.verifyLocalPublication());
+                  await verifyPublicBindings(operation, observed, old);
+                  const evidence = await deadline.call(() => observed.verifyNonRevocation());
+                  if (evidence.loggedState !== 'ACTIVE') throw failure('terminal', operation, 'public lifecycle is terminal');
+                  const restored = structuredClone(operation);
+                  if (restored.rotation) restored.lastRotation = restored.rotation;
+                  restored.lastRotationIntent = restored.rotationIntent;
+                  delete restored.rotation;
+                  delete restored.rotationIntent;
+                  restored.signingPaused = false;
+                  await transaction.save(restored);
+                  this.operation = restored;
+                  this.signer.enable(old);
+                } catch (restoreError) {
+                  throw failure('resumable', operation, 'rotation failed; old signing binding could not be verified or restored', true,
+                    new AggregateError([cause, restoreError]));
+                }
+              }
+              if (cause instanceof ManagedKeyRotationActivationError && cause.cause instanceof FoundryError) throw cause.cause;
+              throw cause;
+            }
+          }
+          await deadline.wait(delay);
+        }
+      });
+    } catch (cause) { throw normalizeError(cause, this.operation, deadline); }
+  }
+
   async active(options: FoundryCallOptions = {}): Promise<this> {
     const deadline = new Deadline(options.timeoutMs ?? 600_000, options.signal);
     const context = { ...this.context, deadline };
@@ -162,6 +298,7 @@ export class FoundryIdentity {
         if (!saved) throw failure('storage', this.operation, 'named recovery state is missing');
         this.operation = parseFoundryOperation(canonicalBytes(saved));
         const operation = this.operation;
+        if (operation.rotation || operation.rotationIntent) throw failure('resumable', operation, 'rotation is pending; call rotate() to resume', true);
         try {
           assertRegistryBinding(operation, context.registry);
           const account = await onboarding(context);
@@ -384,6 +521,8 @@ export class FoundryIdentity {
 }
 
 class ApplicationSigner implements KeyProvider {
+  private readonly inFlight = new Set<Promise<Uint8Array>>();
+  async pauseAndDrain(): Promise<void> { this.pause(); await Promise.allSettled(this.inFlight); }
   constructor(private readonly provider: KeyProvider, private key: DnsIdJWK, private paused: boolean) {}
   pause(): void { this.paused = true; }
   enable(key: DnsIdJWK): void { this.key = key; this.paused = false; }
@@ -393,9 +532,11 @@ class ApplicationSigner implements KeyProvider {
   async sign(bytes: Uint8Array): Promise<Uint8Array> { return this.signKey(this.key.kid, bytes); }
   async signKey(kid: string, bytes: Uint8Array): Promise<Uint8Array> {
     if (this.paused || kid !== this.key.kid) throw new SigningPaused();
-    return this.provider.signKey(kid, bytes);
+    const pending = this.provider.signKey(kid, bytes);
+    this.inFlight.add(pending);
+    try { return await pending; } finally { this.inFlight.delete(pending); }
   }
-  async generateKey(): Promise<string> { throw new FoundryError('unsupported-contract', 'key rotation is not supported by this facade', { resumable: false }); }
+  async generateKey(): Promise<string> { throw new FoundryError('unsupported-contract', 'use rotate() on the identity handle to rotate keys', { resumable: false }); }
   async activate(): Promise<void> { this.pause(); throw new SigningPaused(); }
   async supersede(): Promise<void> { this.pause(); throw new SigningPaused(); }
 }
@@ -525,6 +666,15 @@ async function providerCall(context: Context, method: keyof KeyProvider, ...args
 function boundedProvider(context: Context): KeyProvider {
   return new Proxy(context.provider, { get: (target, property) => typeof Reflect.get(target, property) === 'function'
     ? (...args: unknown[]) => providerCall(context, property as keyof KeyProvider, ...args) : Reflect.get(target, property) });
+}
+async function assertReopenedKey(operation: FoundryOperation, actual: DnsIdJWK): Promise<void> {
+  const rotation = operation.rotation as Record<string, unknown> | undefined;
+  const submission = rotation?.submission as { state?: string } | undefined;
+  // A crash after provider activation must still permit a paused handle to resume.
+  if (rotation && submission?.state === 'accepted' && rotation.domain === operation.domain
+    && rotation.logReference === operation.publicationConfig?.logRef
+    && actual.kid === rotation.newKid && await jwkThumbprint(actual) === rotation.newThumbprint) return;
+  await assertKey(operation.currentPublicKey ?? operation.initialPublicKey, actual, operation);
 }
 async function assertKey(expected: DnsIdJWK, actual: DnsIdJWK, operation: FoundryOperation): Promise<void> {
   if (expected.kid !== actual.kid || expected.alg !== actual.alg || await jwkThumbprint(expected) !== await jwkThumbprint(actual)) throw failure('KEY_MISMATCH', operation, 'use the provider key this identity was created with; run one identity per cloud provider');
