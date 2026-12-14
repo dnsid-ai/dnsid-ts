@@ -66,6 +66,8 @@ export const DEFAULT_JWT_EXPIRY_SECONDS = 15 * 60;
 const DEFAULT_JWT_MAX_LIFETIME_SECONDS = 15 * 60;
 const DEFAULT_JWT_CLOCK_SKEW_SECONDS = 60;
 
+export * from './dpop.ts';
+
 /** Convenience re-exports of protocol-layer helpers used with JOSE compact serialization. */
 export { parseKeyId, toBase64Url, fromBase64Url } from '@dnsid-ai/protocol';
 

@@ -18,6 +18,7 @@
  */
 import * as dnsPromises from 'node:dns/promises';
 import * as net from 'node:net';
+import { createDPoPProof, readDPoPNonce, type DPoPPolicy, type DPoPSigner } from '@dnsid-ai/jose';
 
 import { createSsrfSafeFetch, isUnsafeIp } from '@dnsid-ai/transport';
 import { decodeJwt, decodeProtectedHeader, importJWK, compactVerify } from 'jose';
@@ -100,8 +101,14 @@ export interface OIDCDiscoveryDocument {
   [key: string]: unknown;
 }
 
+export interface OIDCDPoPOptions extends Omit<DPoPSigner, 'advertisedAlgorithms'>, VerificationOptions {
+  policy?: DPoPPolicy;
+}
+
 /** Options for `OIDCProfile.exchangeOIDCToken()` and `getOIDCToken()`. */
 export interface OIDCTokenExchangeOptions {
+  /** Opt in to sender-constrained tokens. Use a separate persistent proof key. */
+  dpop?: OIDCDPoPOptions;
   /** Exact OIDC issuer URL to exchange against. */
   issuer: string;
   /** Audience (aud) requested for the access token. */
@@ -118,7 +125,11 @@ export interface OIDCTokenResponse {
   accessToken: string;
   /** ID token, when the issuer returned one. */
   idToken?: string;
-  /** Token type as reported by the issuer; always Bearer (case preserved). */
+  /** Persist with the token and pin when creating resource proofs. */
+  dpopJkt?: string;
+  /** Use only for subsequent requests to this authorization server. */
+  dpopNonce?: string;
+  /** Bearer by default, DPoP only on explicit opt-in (case preserved). */
   tokenType: string;
   /** Token lifetime in seconds, when the issuer provided one. */
   expiresIn?: number;
@@ -191,6 +202,8 @@ export interface CreateOIDCTokenMinterOptions extends Omit<OIDCTokenMinterOption
 
 /** Per-call options for `OIDCTokenMinter.mintToken()`. Endpoint members override the minter's defaults. */
 export interface OIDCTokenMintOptions extends OIDCTokenEndpointOptions {
+  /** Opt in to sender-constrained tokens. Use a separate persistent proof key. */
+  dpop?: OIDCDPoPOptions;
   /** Audience (aud) requested for the access token. */
   audience: string;
   /** Space-delimited scope string. Mutually exclusive with scopes. */
@@ -239,7 +252,7 @@ export class OAuthError extends Error {
   /** Human-readable error description, when the endpoint provided one. */
   readonly errorDescription?: string;
 
-  constructor(error?: string, errorDescription?: string) {
+  constructor(error?: string, errorDescription?: string, readonly dpopNonce?: string) {
     super(errorDescription ? `${error}: ${errorDescription}` : (error ?? 'OIDC token exchange failed'));
     this.name = 'OAuthError';
     this.error = error;
@@ -358,8 +371,15 @@ export class OIDCTokenMinter {
    * @throws OAuthError if the token endpoint returns an OAuth error response.
    */
   async mintToken(opts: OIDCTokenMintOptions): Promise<OIDCTokenResponse> {
+    if (opts.dpop === undefined) return this.mintTokenWithBudget({ ...opts });
+    const snapshot = { ...opts, dpop: { ...opts.dpop } };
+    return withVerificationBudget(signal => this.mintTokenWithBudget(snapshot, signal), opts.dpop);
+  }
+
+  private async mintTokenWithBudget(opts: OIDCTokenMintOptions, signal?: AbortSignal): Promise<OIDCTokenResponse> {
     if (!opts.audience) throw new ArgumentError('audience is required');
     const endpoint = await resolveOIDCTokenEndpoint(this.fetch, endpointOptionsForCall(this.defaultEndpointOptions, opts), {
+      signal,
       allowHttpLoopbackIssuer: this.allowHttpLoopbackIssuer,
       timeoutMs: this.timeoutMs,
     });
@@ -370,6 +390,9 @@ export class OIDCTokenMinter {
     return exchangeOIDCTokenAt(this.fetch, {
       issuer: endpoint.issuer,
       tokenEndpoint: endpoint.tokenEndpoint,
+      signal,
+      dpop: opts.dpop,
+      advertisedAlgorithms: endpoint.discoveryDocument?.dpop_signing_alg_values_supported,
       assertion,
       audience: opts.audience,
       scope: resolveScope(opts.scope, opts.scopes, this.defaultScope),
@@ -519,11 +542,17 @@ export class OIDCProfile {
    * @throws OAuthError if the token endpoint returns an OAuth error response.
    */
   async exchangeOIDCToken(opts: OIDCTokenExchangeOptions): Promise<OIDCTokenResponse> {
+    if (opts.dpop === undefined) return this.exchangeOIDCTokenWithBudget({ ...opts });
+    const snapshot = { ...opts, dpop: { ...opts.dpop } };
+    return withVerificationBudget(signal => this.exchangeOIDCTokenWithBudget(snapshot, signal), opts.dpop);
+  }
+
+  private async exchangeOIDCTokenWithBudget(opts: OIDCTokenExchangeOptions, signal?: AbortSignal): Promise<OIDCTokenResponse> {
     if (!opts.assertion && !this.keyProvider) {
       throw new ArgumentError('OIDC assertion signing requires a keyProvider');
     }
     if (!opts.audience) throw new ArgumentError('audience is required');
-    const doc = await this.discoverOIDCIssuer(opts.issuer);
+    const doc = await this.discoverOIDCIssuer(opts.issuer, { signal });
     const assertion = opts.assertion ?? await this.createOIDCAssertion({ issuer: doc.issuer });
     if (opts.assertion) {
       let assertionClaims: JWTPayload;
@@ -540,6 +569,9 @@ export class OIDCProfile {
     return exchangeOIDCTokenAt(this.fetch, {
       issuer: doc.issuer,
       tokenEndpoint: doc.token_endpoint,
+      signal,
+      dpop: opts.dpop,
+      advertisedAlgorithms: doc.dpop_signing_alg_values_supported,
       assertion,
       audience: opts.audience,
       scope: resolveScope(opts.scope, undefined, this.config.defaultScope),
@@ -947,6 +979,9 @@ async function fetchOIDCDiscovery(
 }
 
 interface ExchangeOIDCTokenAtOptions {
+  dpop?: OIDCDPoPOptions;
+  advertisedAlgorithms?: unknown;
+  signal?: AbortSignal;
   issuer: string;
   tokenEndpoint: string;
   assertion: string;
@@ -967,32 +1002,52 @@ async function exchangeOIDCTokenAt(fetch: typeof globalThis.fetch, opts: Exchang
     audience: opts.audience,
   });
   if (opts.scope !== undefined) form.set('scope', opts.scope);
+  const headers: Record<string, string> = { 'content-type': 'application/x-www-form-urlencoded' };
+  let dpopJkt: string | undefined;
+  if (opts.dpop) {
+    const { advertisedAlgorithms: advertised, dpop } = opts;
+    if (advertised !== undefined && (!Array.isArray(advertised) || !advertised.every(a => typeof a === 'string'))) {
+      throw new VerificationError('Invalid DPoP algorithm metadata', { code: VerificationCode.RecordInvalid });
+    }
+    dpopJkt = dpop.expectedJkt ?? await jwkThumbprint(await dpop.keyProvider.signingKey());
+    headers.DPoP = await createDPoPProof({
+      ...dpop, advertisedAlgorithms: advertised, expectedJkt: dpopJkt, signal: opts.signal,
+      purpose: 'token-endpoint', method: 'POST', uri: opts.tokenEndpoint,
+    });
+  }
   const response = await fetchOIDC(fetch, opts.tokenEndpoint, {
     method: 'POST',
     redirect: 'manual',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    headers,
     body: form,
   }, {
+    signal: opts.signal,
     allowHttpLoopbackIssuer: opts.allowHttpLoopbackIssuer,
     timeoutMs: opts.timeoutMs,
   });
   if (response.status >= 300 && response.status < 400) throw new VerificationError('OIDC token endpoint redirects are not allowed', { code: VerificationCode.TLSError });
+  const dpopNonce = opts.dpop ? readDPoPNonce(response.headers) : undefined;
   if (response.status !== 200) {
     const body = await readLimitedJson(response).catch(() => ({}));
     if (response.status >= 200 && response.status < 300) {
       throw new VerificationError(`OIDC token endpoint returned unexpected successful status ${response.status}`, { code: VerificationCode.RecordInvalid });
     }
     const raw = requireRecord(body, 'OIDC token response must be a JSON object');
-    throw new OAuthError(asString(raw.error), asString(raw.error_description));
+    if (opts.dpop && raw.error === 'use_dpop_nonce' && (response.status !== 400 || !dpopNonce)) {
+      throw new VerificationError('Invalid DPoP nonce challenge', { code: VerificationCode.RecordInvalid });
+    }
+    throw new OAuthError(asString(raw.error), asString(raw.error_description), dpopNonce);
   }
   const raw = requireRecord(await readLimitedJson(response), 'OIDC token response must be a JSON object');
-  if (typeof raw.access_token !== 'string' || !raw.access_token) {
+  if (typeof raw.access_token !== 'string' || !raw.access_token || (opts.dpop && !/^[a-zA-Z0-9._~+/-]+=*$/.test(raw.access_token))) {
     throw new VerificationError('OIDC token response missing access_token', { code: VerificationCode.RecordInvalid });
   }
-  if (typeof raw.token_type !== 'string' || raw.token_type.toLowerCase() !== 'bearer') {
-    throw new VerificationError('OIDC token response token_type must be Bearer', { code: VerificationCode.RecordInvalid });
+  const expectedType = opts.dpop ? 'DPoP' : 'Bearer';
+  if (typeof raw.token_type !== 'string' || raw.token_type.toLowerCase() !== expectedType.toLowerCase()) {
+    throw new VerificationError(`OIDC token response token_type must be ${expectedType}`, { code: VerificationCode.RecordInvalid });
   }
   return {
+    ...(opts.dpop && { dpopJkt, dpopNonce }),
     accessToken: raw.access_token,
     idToken: asString(raw.id_token),
     tokenType: raw.token_type,

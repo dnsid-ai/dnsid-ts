@@ -29,6 +29,16 @@ export function parseJsonNoDuplicateMembers(bytes: Uint8Array): unknown {
 
 /** Standalone JOSE limits: 1 MiB compact token, 16 KiB encoded header. */
 export function parseCompactJose(token: string): { parts: [string, string, string]; header: Record<string, unknown>; payload: Uint8Array; signature: Uint8Array } {
+  const parsed = parseCompactJws(token);
+  const { header } = parsed;
+  if (typeof header.alg !== 'string' || !header.alg || typeof header.kid !== 'string' || !header.kid
+    || ('typ' in header && typeof header.typ !== 'string') || 'crit' in header
+    || ('b64' in header && header.b64 !== true)) throw new VerificationError('malformed JOSE compact token', { code: VerificationCode.RecordInvalid });
+  return parsed;
+}
+
+/** Strict compact decoding only. Callers must enforce their profile's header rules. */
+export function parseCompactJws(token: string) {
   try {
     if (typeof token !== 'string' || token.length > 1024 * 1024) throw new Error('token too large');
     const parts = token.split('.');
@@ -40,9 +50,6 @@ export function parseCompactJose(token: string): { parts: [string, string, strin
       return bytes;
     });
     const header = parseJoseObject(decoded[0]!);
-    if (typeof header.alg !== 'string' || !header.alg || typeof header.kid !== 'string' || !header.kid
-      || ('typ' in header && typeof header.typ !== 'string') || 'crit' in header
-      || ('b64' in header && header.b64 !== true)) throw new Error('unsupported protected header');
     return { parts: parts as [string, string, string], header, payload: decoded[1]!, signature: decoded[2]! };
   } catch (cause) {
     throw new VerificationError('malformed JOSE compact token', { code: VerificationCode.RecordInvalid, cause });
