@@ -111,9 +111,14 @@ export async function create(name: string, options: CreateOptions = {}): Promise
           ...(typeof frozen.capabilities_url === 'string' ? { capabilitiesUrl: frozen.capabilities_url } : {}),
         };
         const response = await retry(context, () => context.registry.registerLiveAgent(input, registrationKey, { signal: deadline.signal }));
-        if (response.requestId !== registrationKey || !response.agentId || !response.status || operation.identityId && operation.identityId !== response.agentId) throw failure('binding', operation, 'Live creation response does not match the frozen request');
+        if ((response.requestId !== undefined && response.requestId !== registrationKey) || !response.agentId || !response.status
+          || (operation.identityId && operation.identityId !== response.agentId)
+          || (operation.domain && operation.domain !== response.domain)) {
+          throw failure('binding', operation, 'Live creation response does not match the frozen request');
+        }
         operation.identityId = response.agentId;
-        operation.requestId = response.requestId;
+        // Named convergence may not echo the key; recovery always uses the frozen local binding.
+        operation.requestId = registrationKey;
         operation.registryStatus = response.status;
         if (response.domain) {
           operation.domain = normalizeFQDN(response.domain, true);

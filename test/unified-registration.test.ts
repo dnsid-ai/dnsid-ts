@@ -13,7 +13,8 @@ it.each([
   [{ governanceDomain: 'EXAMPLE.COM.', publicKeyJwk }, { governance_domain: 'example.com', public_key: publicKeyJwk }],
   [{ rootDomain: 'example.com', governanceDomain: 'example.com', publicKeyJwk }, { root_domain: 'example.com', governance_domain: 'example.com', public_key: publicKeyJwk }],
 ])('serializes unified selectors without legacy defaults: %j', async (input, wire) => {
-  const snapshot = { ...creation(domain), oidc_issuer_url: 'https://issuer.example.com' };
+  const snapshot = { ...creation(domain), oidc_issuer_url: 'https://issuer.example.com',
+    issuance_entry: '+/8=', issuance_idempotency_key: 'submit-key' };
   const fetchMock = vi.fn(async (_url, init) => {
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer owner');
     if (init?.method === 'POST') {
@@ -29,6 +30,8 @@ it.each([
   expect(result.publicationConfig?.maxKeyAge).toBeUndefined();
   expect(result.publicationConfig?.capabilitiesUrl).toBeUndefined();
   expect(result.oidcIssuerUrl).toBe(snapshot.oidc_issuer_url);
+  expect(result.issuanceEntry).toEqual(Uint8Array.of(251, 255));
+  expect(result.issuanceIdempotencyKey).toBe('submit-key');
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });
 

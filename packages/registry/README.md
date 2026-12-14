@@ -53,7 +53,7 @@ registration is registry-managed. Supply an explicit `domain` and `publicKeyJwk`
 the client rejects omission before network I/O and sends them as `fqdn` and
 `public_key`. Optional `name` and `capabilitiesUrl` become `display_name` and
 `capabilities_url`, limited to 256 ASCII characters (256 bytes) on v2.
-Canonical-record signing, signature publication, unregister, Live/proof,
+Canonical-record signing, signature publication, unregister, Live registration,
 onboarding and verification operations throw the shared `UnsupportedRegistry`
 error before I/O. It carries `api`, `operation`, and `transient: false`.
 
@@ -155,7 +155,22 @@ an ID. It cannot protect a replacement registration.
 
 Registry workflow status is kept separate from protocol `AgentStatus`. Client-controlled identities publish with `publishClientControlledRecord()`; registry-managed identities use `awaitRegistryManagedPublication()`, which requires an observed and verified DNS record before succeeding. `publishToRegistry()` remains as a deprecated compatibility alias.
 
-The client supports self-managed, zone-explicit, and Live registration workflows, authenticated/custom requests, verification/challenge helpers, typed preparation of C2SP issuance and key rotation, record signing, revoke, cancel, unregister, and retire helpers. `registerLiveAgent()` sets `tier: "live"` and `managed: true` internally, requires a separate idempotency key, and returns the request ID, assigned agent ID, status and, once assigned, the domain. There is no separate registration nonce exchange: the deprecated `challenge`/`challenge_message` transcript that some servers still return is ignored, and accepted bilateral ISSUANCE is the proof of possession. Preparation returns only untrusted exact response bytes; it does not submit or append them. Before signing, validate issuance against the reference in its signed `lr` and later events against the identity's verified log reference. The `DNSID-Log-Reference` response header is ignored. Registry-managed lifecycle operations are single-owner workflows: callers submit through the registry and must not append a duplicate local lifecycle event.
+`registerLiveAgent(input, idempotencyKey?)` sets `tier: "live"` and `managed: true`.
+Omit the key for a single attempt. For replay, save the key and complete input.
+Keyed HTTP 201/202 responses must echo the key in the response header. A matching
+`request_id` alone is insufficient. A named request can also return an existing
+identity (HTTP 200). The client checks the exact name, assigned domain and
+operational key thumbprint. This response need not echo the key.
+
+Use authenticated status to track progress. Ignore legacy challenges. On hosted
+Live v1, submit bilateral ISSUANCE at `VERIFIED` or recover the accepted entry at
+`READY`. On v2, submit during `PROVISIONING`; DNS publication follows submission.
+
+Creation can return `issuanceEntry` (required on v2) and a separate v1 submission
+key, `issuanceIdempotencyKey`. Treat the decoded bytes as untrusted preparation,
+not acceptance. Validate the signed `lr` before countersigning. If v1 omits the
+preparation, call `prepareIssuance` when eligible instead of repeating creation.
+Submit through the registry only. Do not append a duplicate local event.
 
 `awaitRegistryManagedPublication()` uses `expectedRegistration`, or its first
 observation when that option is absent, as the publication snapshot. Later reads

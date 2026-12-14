@@ -88,8 +88,14 @@ async function main() {
   const context = { expectedFqdn: domain, expectedGovernanceId: publication.governanceId,
     entityKey, operationalKey: publicKeyJwk };
 
-  const raw = await registry.prepareIssuance(domain, issuanceKey, { signal });
-  let prepared = await parsePreparedC2spTlogIssuance(raw.entryBytes, context);
+  // v2 publishes DNS only after submission. A v1 create-time entry needs its own submission key.
+  let preparation = registration.issuanceEntry;
+  if (preparation && (api === 'v2' || registration.issuanceIdempotencyKey)) {
+    issuanceKey = registration.issuanceIdempotencyKey;
+  } else {
+    preparation = (await registry.prepareIssuance(domain, issuanceKey, { signal })).entryBytes;
+  }
+  let prepared = await parsePreparedC2spTlogIssuance(preparation, context);
   assert.equal(prepared.reference.lr, publication.logRef);
   assert(parseC2spSignatures(prepared.envelope.sigs, 'ISSUANCE', false).ae,
     'registry preparation must include the entity signature');

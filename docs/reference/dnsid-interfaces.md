@@ -1712,7 +1712,7 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl"> & object;
+optional registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
@@ -3578,7 +3578,7 @@ Required for v2. The SDK builds SubmissionSearch from this original stream's ver
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl"> & object;
+optional registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
@@ -4102,7 +4102,7 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl"> & object;
+optional registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
@@ -4223,7 +4223,7 @@ Durably persists exact bytes and every subsequent reconciliation state.
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl"> & object;
+optional registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
@@ -4861,7 +4861,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:62](https://github.com/dns
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "publicationConfig" | "registryUrl"> & object;
+optional registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)

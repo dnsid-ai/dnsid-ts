@@ -1,4 +1,4 @@
-import { ArgumentError, DnsIdTxtRecord, normalizeFQDN, validateAgentStatus } from '@dnsid-ai/protocol';
+import { ArgumentError, DnsIdTxtRecord, fromBase64Url, normalizeFQDN, validateAgentStatus } from '@dnsid-ai/protocol';
 import {
   RegistrationError, RegistryRequestError, PreparedEventSubmissionError, UnsupportedRegistry,
   validateAgentRegistrationInput,
@@ -35,7 +35,9 @@ export class OpenServerApi {
       if (response.status !== 201 && response.status !== 200) throw new Error('registry v2 creation requires HTTP 201 or 200');
       const registration = this.registration(creation);
       if (input.domain && input.domain !== registration.domain) throw new Error('registry returned a different domain');
-      return registration;
+      const issuanceEntry = fromBase64Url(string(creation, 'issuance_entry'));
+      if (!issuanceEntry.length) throw new Error('invalid empty issuance_entry');
+      return { ...registration, issuanceEntry };
     } catch (cause) {
       throw new RegistrationError(undefined, domain, cause, originalInput, creation,
         cause instanceof RegistryRequestError ? cause.httpStatus : httpStatus,
