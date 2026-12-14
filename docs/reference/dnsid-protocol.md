@@ -874,7 +874,7 @@ in docs/security.md, for example `createDohResolver('https://cloudflare-dns.com/
 function fromBase64Url(b64): Uint8Array;
 ```
 
-Defined in: [packages/protocol/src/utils.ts:156](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L156)
+Defined in: [packages/protocol/src/utils.ts:167](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L167)
 
 Decodes a base64url string (accepts both padded and unpadded forms) to Uint8Array.
 
@@ -898,7 +898,7 @@ Decodes a base64url string (accepts both padded and unpadded forms) to Uint8Arra
 function isDomainName(value): boolean;
 ```
 
-Defined in: [packages/protocol/src/utils.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L96)
+Defined in: [packages/protocol/src/utils.ts:107](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L107)
 
 Checks whether a string is a valid domain name (for gi consistency checks).
 Returns true if the value looks like a domain name (as opposed to a URI or other identifier).
@@ -1030,7 +1030,7 @@ Throws a normalized ValidationError if any key in either set is too malformed to
 function matchesDnsName(san, fqdn): boolean;
 ```
 
-Defined in: [packages/protocol/src/utils.ts:214](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L214)
+Defined in: [packages/protocol/src/utils.ts:225](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L225)
 
 RFC 9525 §4 dNSName SAN matching.
 Returns true when at least one SAN entry matches the given FQDN.
@@ -1061,7 +1061,7 @@ wildcard labels (only leftmost `*.` matching one or more labels at depth > 0).
 function normalizeFQDN(name, agentFQDN?): string;
 ```
 
-Defined in: [packages/protocol/src/utils.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L18)
+Defined in: [packages/protocol/src/utils.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L29)
 
 Converts IDNA U-labels to A-label punycode, lowercases ASCII, strips one trailing root dot,
 and validates DNS label constraints.
@@ -1084,6 +1084,30 @@ and validates DNS label constraints.
 
 ValidationError if the name is empty, contains empty labels, has any label over 63 octets,
         exceeds the 253-octet DNS limit, or (when agentFQDN=true) exceeds the 246-octet DNSid agent limit.
+
+***
+
+<a id="normalizehttptarget"></a>
+
+### normalizeHttpTarget()
+
+```ts
+function normalizeHttpTarget(uri): string;
+```
+
+Defined in: [packages/protocol/src/utils.ts:8](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L8)
+
+Normalize an absolute request URI for WBA and DPoP comparisons, excluding query and fragment.
+
+#### Parameters
+
+##### uri
+
+`string`
+
+#### Returns
+
+`string`
 
 ***
 
@@ -1161,6 +1185,54 @@ signature: Uint8Array;
 
 ***
 
+<a id="parsecompactjws"></a>
+
+### parseCompactJws()
+
+```ts
+function parseCompactJws(token): object;
+```
+
+Defined in: [packages/protocol/src/strict-json.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/strict-json.ts#L41)
+
+Strict compact decoding only. Callers must enforce their profile's header rules.
+
+#### Parameters
+
+##### token
+
+`string`
+
+#### Returns
+
+`object`
+
+##### header
+
+```ts
+header: Record<string, unknown>;
+```
+
+##### parts
+
+```ts
+parts: [string, string, string];
+```
+
+##### payload
+
+```ts
+payload: Uint8Array<ArrayBufferLike>;
+```
+
+##### signature
+
+```ts
+signature: Uint8Array<ArrayBufferLike>;
+```
+
+***
+
 <a id="parsejoseobject"></a>
 
 ### parseJoseObject()
@@ -1169,7 +1241,7 @@ signature: Uint8Array;
 function parseJoseObject(bytes): Record<string, unknown>;
 ```
 
-Defined in: [packages/protocol/src/strict-json.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/strict-json.ts#L52)
+Defined in: [packages/protocol/src/strict-json.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/strict-json.ts#L59)
 
 #### Parameters
 
@@ -1215,7 +1287,7 @@ UTF-8 JSON with duplicate member rejection, including escaped member names.
 function parseKaDuration(ka): number;
 ```
 
-Defined in: [packages/protocol/src/utils.ts:172](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L172)
+Defined in: [packages/protocol/src/utils.ts:183](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L183)
 
 Parses a duration string (as used in the `ka` tag) to milliseconds.
 Valid values: "24h", "7d", "30d", "90d".
@@ -1240,7 +1312,7 @@ Valid values: "24h", "7d", "30d", "90d".
 function parseKeyId(keyId): object;
 ```
 
-Defined in: [packages/protocol/src/utils.ts:116](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L116)
+Defined in: [packages/protocol/src/utils.ts:127](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L127)
 
 Parses the DNSid SDK's cross-profile compound key ID convention: "{domain}#{kid}".
 
@@ -1348,7 +1420,7 @@ retried unless callers explicitly override shouldRetry.
 function toArrayBuffer(bytes): Uint8Array<ArrayBuffer>;
 ```
 
-Defined in: [packages/protocol/src/utils.ts:187](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L187)
+Defined in: [packages/protocol/src/utils.ts:198](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L198)
 
 Returns a Uint8Array<ArrayBuffer> view over the same memory — no copy.
 Required because WebCrypto's BufferSource only accepts ArrayBuffer-backed views,
@@ -1374,7 +1446,7 @@ not the default Uint8Array<ArrayBufferLike> that TypeScript infers.
 function toBase64Url(bytes): string;
 ```
 
-Defined in: [packages/protocol/src/utils.ts:144](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L144)
+Defined in: [packages/protocol/src/utils.ts:155](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L155)
 
 Encodes a Uint8Array to unpadded base64url (RFC 7515 §2).
 
@@ -1509,7 +1581,7 @@ function verifyWithKey(
 ): Promise<boolean>;
 ```
 
-Defined in: [packages/protocol/src/utils.ts:268](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L268)
+Defined in: [packages/protocol/src/utils.ts:279](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L279)
 
 Verifies a signing input against a raw signature using a public JWK.
 Returns true if the signature is valid, false otherwise. Ed25519 is RFC 8032 cofactorless

@@ -4,12 +4,15 @@ import {
   verifyWithKey, withVerificationBudget,
 } from '@dnsid-ai/protocol';
 
+/** @inline */
 type Fields = Readonly<Record<string, unknown>>;
+/** @inline */
 type Algorithm = 'ES256' | 'EdDSA';
+/** @inline */
 type Purpose = 'standalone' | 'token-endpoint' | 'protected-resource';
-type MaybePromise<T> = T | Promise<T>;
+
 /** Return true on success, or supply an exclusive Unix-seconds evidence deadline. */
-type Check = boolean | { validUntil: number };
+export type DPoPCheckResult = boolean | { validUntil: number };
 
 export interface DPoPProof {
   readonly header: Fields;
@@ -21,6 +24,7 @@ export interface VerifiedDPoPProof extends DPoPProof {
   readonly jkt: string;
 }
 
+/** @inline */
 interface RequestProof extends VerifiedDPoPProof {
   readonly method: string;
   readonly uri: string;
@@ -39,12 +43,13 @@ export interface DPoPPolicy {
   rawPath?: boolean;
   allowedHeaders?: readonly string[];
   allowedClaims?: readonly string[];
-  beforeSignature?: (proof: DPoPProof, signal: AbortSignal) => MaybePromise<Check>;
-  afterSignature?: (proof: RequestProof, signal: AbortSignal) => MaybePromise<Check>;
+  beforeSignature?: (proof: DPoPProof, signal: AbortSignal) => DPoPCheckResult | Promise<DPoPCheckResult>;
+  afterSignature?: (proof: RequestProof, signal: AbortSignal) => DPoPCheckResult | Promise<DPoPCheckResult>;
   /** Default: [jkt, jti]. Scope the store to this verifier's protection space. */
-  replayKey?: (proof: RequestProof) => MaybePromise<string>;
+  replayKey?: (proof: RequestProof) => string | Promise<string>;
 }
 
+/** @inline */
 interface RequestOptions extends VerificationOptions {
   method: string;
   /** Trusted external HTTPS URI including the original request path. */
@@ -79,11 +84,11 @@ export type VerifyDPoPProofOptions = RequestOptions & {
   /** Supply uncombined field lines, not a map that discards duplicates. */
   headers: Iterable<readonly [string, string]>;
   /** Supply once a nonce has been issued. Rejects unsolicited nonces by default. */
-  expectedNonce?: string | ((nonce: string, signal: AbortSignal) => MaybePromise<Check>);
+  expectedNonce?: string | ((nonce: string, signal: AbortSignal) => DPoPCheckResult | Promise<DPoPCheckResult>);
   /** Atomically insert if absent until the Unix-seconds deadline. Return false on conflict or capacity. */
-  checkAndRecord: (key: string, retainUntil: number, signal: AbortSignal) => MaybePromise<boolean>;
+  checkAndRecord: (key: string, retainUntil: number, signal: AbortSignal) => boolean | Promise<boolean>;
 } & (
-  | { purpose: 'protected-resource'; validateToken: (token: string, signal: AbortSignal) => MaybePromise<DPoPTokenEvidence> }
+  | { purpose: 'protected-resource'; validateToken: (token: string, signal: AbortSignal) => DPoPTokenEvidence | Promise<DPoPTokenEvidence> }
   | { purpose: 'standalone' | 'token-endpoint'; validateToken?: never }
 );
 
@@ -197,7 +202,7 @@ function inspect(header: Fields, claims: Fields, config: Config, purpose: Purpos
   return { key, proof };
 }
 
-function deadline(result: Check): number {
+function deadline(result: DPoPCheckResult): number {
   if (result === true) return Infinity;
   requireProof(result && Number.isFinite(result.validUntil) && result.validUntil > now(), 'check failed or expired');
   return result.validUntil;
