@@ -486,6 +486,9 @@ export class C2spTlogReader implements LogReader {
     const policyResult = enforceCheckpointPolicy(evidence.checkpoint, this.parsed.origin, this.options.policy, this.parsed.scope, Date.now(), this.allowedClockSkew());
     if (!policyResult.checkpointWitnessTime) throw new VerificationError('C2SP lifecycle timestamps require an accepted timestamped witness quorum', { code: VerificationCode.LogError, errorCategory: 'INVALID_EVIDENCE' });
     assertCompleteScan(evidence);
+    if (this.checkpointStore instanceof DiscoveryCheckpoints) {
+      this.checkpointStore.includeEvidence(policyResult.acceptedWitnessTimestamps, this.allowedClockSkew(), this.options.checkpointMaxAge);
+    }
     await advanceTrustedC2spCheckpoint(this.checkpointStore, this.parsed, evidence.checkpoint, policyResult.checkpointWitnessTime, {
       signal,
       consistencyProofSource: this.options.consistencyProofSource,
@@ -566,6 +569,9 @@ export class C2spTlogReader implements LogReader {
       verifyMigration: async event => { migration = await verifyMigration(event, { signal }); return migration; },
       signal,
     });
+    if (this.checkpointStore instanceof DiscoveryCheckpoints) {
+      this.checkpointStore.includeEvidence(verified.acceptedWitnessTimestamps, this.allowedClockSkew(), config.checkpointFreshnessMs, verified.bundle.expires * 1000);
+    }
     context.budget.events += verified.events.length;
     enforceMigrationBudget(context);
     try {

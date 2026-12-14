@@ -192,16 +192,39 @@ describe('createC2spTlogVerificationRegistry', () => {
     const options = { resourceFetcher, discovery: true, maxBundleLifetimeMs: 60_000 };
     for (const invalid of [
       { discovery: false }, { policyDocument }, { policyUrl: '' }, { trustProfiles: [] }, { bundleVerifierKeys: [] },
-      { maxBundleLifetimeMs: undefined }, { scanLimits: { maxEntryBundleBytes: DEFAULT_C2SP_MAX_ENTRY_BUNDLE_BYTES + 1 } },
+      { maxBundleLifetimeMs: undefined }, { maxBundleLifetimeMs: 0 },
+      { resourceFetcher: { fetchBounded, securityGuarantees: () => ({ ...requiredC2spResourceFetchGuarantees(), connectsToValidatedAddress: false }) } },
+      { scanLimits: { maxEntryBundleBytes: DEFAULT_C2SP_MAX_ENTRY_BUNDLE_BYTES + 1 } },
     ]) {
       await expect(createC2spTlogVerificationRegistry({ ...options, ...invalid })).rejects.toBeInstanceOf(ArgumentError);
     }
     const registry = await createC2spTlogVerificationRegistry(options);
-    expect(() => registry.newReader(firstLr.replace('https:', 'http:'))).toThrow();
+    for (const lr of [firstLr.replace('https:', 'http:'), firstLr.replace('https:', 'HTTPS:'), firstLr + '@0', firstLr.split('#')[0]!]) {
+      expect(() => registry.newReader(lr)).toThrow();
+    }
+    expect(() => registry.newReader('other:unknown').rebuildHistory('agent.example')).toThrow('no LogReader');
     const reader = registry.newReader('c2sp-tlog:testnet:https://log.example:8443/a/b#stream');
     expect(fetchBounded).not.toHaveBeenCalled();
     await expect(reader.rebuildHistory('agent.example')).rejects.toMatchObject({ transient: false });
     expect(fetchBounded.mock.calls.map(([url]) => url)).toEqual(['https://log.example:8443/a/b/dnsid-trust-profile']);
+  });
+
+  it.each(['redirect', 'missing', 'oversized', 'timeout'])('never retries a %s profile under another trust mode', async fault => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (fault === 'timeout') await new Promise((_resolve, reject) => init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason)));
+      if (fault === 'redirect') return new Response(null, { status: 302, headers: { Location: '/dnsid-policy' } });
+      if (fault === 'missing') return new Response(null, { status: 404 });
+      return new Response('oversized');
+    });
+    const store = new InMemoryTrustedC2spCheckpointStore();
+    const registry = await createC2spTlogVerificationRegistry({
+      discovery: true, maxBundleLifetimeMs: 60_000, resourceFetcher: safeFetcher(fetchImpl),
+      maxPolicyBytes: 4, requestTimeoutMs: fault === 'timeout' ? 5 : 1000, trustedCheckpointStore: store,
+    });
+    await expect(registry.newReader(firstLr).rebuildHistory('agent.example'))
+      .rejects.toMatchObject({ code: 'LogError', transient: fault === 'timeout' });
+    expect(fetchImpl.mock.calls.map(([url]) => String(url))).toEqual(['https://testnet.dnsid.example/log/dnsid-trust-profile']);
+    expect(await store.load('testnet.dnsid.example/log')).toBeUndefined();
   });
 
   it('rejects redirects and oversized responses as non-transient and cancels oversized declared bodies', async () => {

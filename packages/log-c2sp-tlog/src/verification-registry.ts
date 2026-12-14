@@ -59,7 +59,7 @@ export interface C2spTlogVerificationOptions {
   scanLimits?: C2spScanLimits;
   /** Recursive migration limits: depth 8, 10,000 stitched events, 8 MiB cumulative responses. */
   migrationLimits?: C2spTlogReaderOptions['migrationLimits'];
-  /** Advanced predecessor dispatch; defaults to this registry's independently trusted readers. */
+  /** Dispatch for other log methods. C2SP predecessors always use this registry's trust configuration. */
   migrationReaderFactory?: C2spTlogReaderOptions['migrationReaderFactory'];
   /** Independently trusted bundle keys for policyDocument or policyUrl only. */
   bundleVerifierKeys?: SignedNoteKey[];
@@ -148,7 +148,9 @@ export async function createC2spTlogVerificationRegistry(
   const trustedCheckpointStore = options.trustedCheckpointStore ?? new InMemoryTrustedC2spCheckpointStore();
   const registry = new LogRegistry();
   const migrationReaderFactory: NonNullable<C2spTlogReaderOptions['migrationReaderFactory']> =
-    options.migrationReaderFactory ?? ((previous, child) => registry.newReader(previous, child));
+    (previous, child) => !previous.startsWith('c2sp-tlog:') && options.migrationReaderFactory
+      ? options.migrationReaderFactory(previous, child)
+      : registry.newReader(previous, child);
 
   function readerOptions(document: Uint8Array, keys: SignedNoteKey[]): C2spTlogReaderOptions {
     const policy = parseC2spPolicyDocument(boundedPolicy(document, maximum));

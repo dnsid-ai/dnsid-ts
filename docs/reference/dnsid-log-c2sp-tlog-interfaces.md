@@ -1656,7 +1656,7 @@ optional migrationReaderFactory?: (...args) =>
 
 Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L63)
 
-Advanced predecessor dispatch; defaults to this registry's independently trusted readers.
+Dispatch for other log methods. C2SP predecessors always use this registry's trust configuration.
 
 ###### Parameters
 

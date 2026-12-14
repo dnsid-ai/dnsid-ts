@@ -47,15 +47,16 @@ const HISTORICAL_ISSUANCE_ENTRY = '{"ek":{"alg":"EdDSA","crv":"Ed25519","kid":"a
 const LR = 'c2sp-tlog:testnet:https://log.example/dnsid#test-instance';
 const ORIGIN = 'log.example/dnsid';
 // Regenerate actual lifecycle signatures; never rewrite a signed fixture's bytes without signing.
-const ISSUANCE_ENTRY = (() => {
+function signedIssuance(lr: string) {
   const { sigs, ...payload } = JSON.parse(HISTORICAL_ISSUANCE_ENTRY);
-  Object.assign(payload, { method: 'c2sp-tlog', log_origin: ORIGIN, stream_id: 'test-instance', lr: LR, seq: 0 });
+  Object.assign(payload, { method: 'c2sp-tlog', log_origin: ORIGIN, stream_id: 'test-instance', lr, seq: 0 });
   for (const [role, seed] of [['ae', 1], ['op', 2]] as const) {
     const key = createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), Buffer.alloc(32, seed)]), format: 'der', type: 'pkcs8' });
     sigs[role].sig = signEd25519(null, canonicalBytes(payload), key).toString('base64url');
   }
   return new TextDecoder().decode(canonicalBytes({ ...payload, sigs }));
-})();
+}
+const ISSUANCE_ENTRY = signedIssuance(LR);
 
 interface Fixture {
   bytes: Uint8Array;
@@ -149,9 +150,9 @@ function signCheckpointLine(name: string, keyId: Buffer, body: string, privateKe
   return `— ${name} ${Buffer.concat([keyId, signature]).toString('base64')}`;
 }
 
-function fixture(extraEntry?: Uint8Array): Fixture {
+function fixture(extraEntry?: Uint8Array, lr = LR): Fixture {
   const nowSeconds = Math.floor(Date.now() / 1000);
-  const entryBytes = new TextEncoder().encode(ISSUANCE_ENTRY);
+  const entryBytes = new TextEncoder().encode(lr === LR ? ISSUANCE_ENTRY : signedIssuance(lr));
   const treeEntries = extraEntry ? [entryBytes, extraEntry] : [entryBytes];
   const log = signedNoteKey(ORIGIN, 0x01);
   const witness = signedNoteKey('witness.example', 0x04);
@@ -173,7 +174,7 @@ function fixture(extraEntry?: Uint8Array): Fixture {
     v: 1,
     type: 'dnsid-c2sp-stream-bundle',
     fqdn: 'agent.example',
-    lr: LR,
+    lr,
     checkpoint: Buffer.from(checkpointBytes).toString('base64url'),
     policy_hash: createHash('sha256').update(policyBytes).digest('base64url'),
     complete_through_size: treeEntries.length,
@@ -204,7 +205,7 @@ function fixture(extraEntry?: Uint8Array): Fixture {
     resign,
     options: {
       expectedFqdn: 'agent.example',
-      expectedLogReference: LR,
+      expectedLogReference: lr,
       policyBytes,
       bundleKeys: [bundleKey.parsed],
       entityKey: (JSON.parse(ISSUANCE_ENTRY) as { ek: DnsIdJWK }).ek,
@@ -295,7 +296,7 @@ async function migrationFixture(nested: boolean) {
 function profileDocument(value: Fixture) {
   return canonicalBytes({
     version: 1,
-    scope: 'testnet',
+    scope: parseC2spTlogLr(value.options.expectedLogReference).scope,
     log_prefix: 'https://log.example/dnsid',
     tlog_policy: new TextDecoder().decode(value.options.policyBytes),
     bundle_verifier_keys: [value.bundleKeyText],
@@ -1211,6 +1212,106 @@ describe('C2SP stream bundles', () => {
     expect(fetchBounded).toHaveBeenCalledOnce();
   });
 
+  it.each(['success', 'LOG_ROLLBACK', 'LOG_FORK', 'LOG_INCONSISTENT', 'CHECKPOINT_STORE_ERROR'])(
+    'reacquires all signing roots without resetting continuity: %s', async outcome => {
+      const prefix = 'https://log.example/dnsid';
+      const profile = prefix + '/dnsid-trust-profile';
+      const bundle = prefix + '/streams/agent.example?format=bundle';
+      const tile = tilePath(prefix, 0, 0, 2);
+      const first = fixture(outcome === 'LOG_FORK' || outcome === 'LOG_ROLLBACK' ? BUNDLE_EXTRA_ENTRY : undefined);
+      const second = fixture(outcome === 'LOG_ROLLBACK' ? undefined : Buffer.from('new leaf'));
+      const leaves = [issuanceBytes(), Buffer.from('new leaf')];
+      if (outcome === 'LOG_INCONSISTENT') {
+        leaves.reverse();
+        second.object.checkpoint = Buffer.from(second.checkpoint(leaves)).toString('base64url');
+        (second.object.events as { index: number }[])[0]!.index = 1;
+        second.bytes = second.resign();
+      }
+      let current = first;
+      const store = first.options.trustedCheckpointStore;
+      const fetchBounded = vi.fn(async (url: string) => {
+        if (url === profile) return profileDocument(current);
+        if (url === bundle) return current.bytes;
+        if (url === tile) return Buffer.concat(leaves.map(leaf => leafHash(leaf)));
+        throw new Error('unexpected ' + url);
+      });
+      const registry = await createC2spTlogVerificationRegistry({
+        discovery: true, maxBundleLifetimeMs: 60_000, trustedCheckpointStore: store,
+        resourceFetcher: { fetchBounded, securityGuarantees: requiredC2spResourceFetchGuarantees },
+      });
+      const reader = registry.newReader(LR);
+      const { ek, gi, ku } = JSON.parse(ISSUANCE_ENTRY);
+      await reader.verifyBilateralBinding({ agentFQDN: 'agent.example', gi }, ek, ku);
+      const previous = await store.load(ORIGIN);
+      current = second;
+      if (outcome === 'CHECKPOINT_STORE_ERROR') vi.spyOn(store, 'compareAndSwap').mockRejectedValueOnce(new Error('store unavailable'));
+      const result = reader.rebuildHistory('agent.example');
+      if (outcome === 'success') {
+        await expect(result).resolves.toHaveLength(1);
+        expect(await store.load(ORIGIN)).toMatchObject({ treeSize: 2, discoveryScope: 'testnet' });
+      } else {
+        await expect(result).rejects.toMatchObject({ errorCategory: outcome, transient: false });
+        expect(await store.load(ORIGIN)).toEqual(previous);
+      }
+      const growth = previous!.treeSize === 1;
+      expect(fetchBounded.mock.calls.map(([url]) => url)).toEqual([profile, bundle, profile, bundle, ...(growth ? [tile] : [])]);
+    });
+
+  it('races first publication in two scopes and retains the winner across registry recreation', async () => {
+    const store = new InMemoryTrustedC2spCheckpointStore();
+    const write = store.compareAndSwap.bind(store);
+    let release!: () => void;
+    const both = new Promise<void>(resolve => { release = resolve; });
+    const cas = vi.spyOn(store, 'compareAndSwap').mockImplementation(async (...args) => {
+      if (cas.mock.calls.length === 2) release();
+      await both;
+      return write(...args);
+    });
+    const { ek, gi, ku } = JSON.parse(ISSUANCE_ENTRY);
+    const attempts = [LR, LR.replace('testnet', 'public')].map(lr => {
+      const value = fixture(undefined, lr);
+      const fetchBounded = vi.fn(async (url: string) => url.endsWith('/dnsid-trust-profile') ? profileDocument(value) : value.bytes);
+      return async () => {
+        const registry = await createC2spTlogVerificationRegistry({
+          discovery: true, maxBundleLifetimeMs: 60_000, trustedCheckpointStore: store,
+          resourceFetcher: { fetchBounded, securityGuarantees: requiredC2spResourceFetchGuarantees },
+        });
+        return registry.newReader(lr).verifyBilateralBinding({ agentFQDN: 'agent.example', gi }, ek, ku);
+      };
+    });
+    const results = await Promise.allSettled(attempts.map(run => run()));
+    const winner = results.findIndex(r => r.status === 'fulfilled');
+    expect(winner).toBeGreaterThanOrEqual(0);
+    const conflict = { errorCategory: 'CHECKPOINT_STORE_ERROR', transient: false };
+    expect(results[1 - winner]).toMatchObject({ status: 'rejected', reason: conflict });
+    const retained = await store.load(ORIGIN);
+    expect(retained?.discoveryScope).toBe(winner ? 'public' : 'testnet');
+    await expect(attempts[1 - winner]!()).rejects.toMatchObject(conflict);
+    expect(cas).toHaveBeenCalledTimes(2);
+    expect(await store.load(ORIGIN)).toEqual(retained);
+  });
+
+  it('accepts testnet quorum none but requires witnessed time to verify lifecycle evidence', async () => {
+    const value = fixture();
+    const prefix = 'https://log.example/dnsid';
+    const policy = new TextDecoder().decode(value.options.policyBytes).replace('quorum W', 'quorum none');
+    const document = canonicalBytes({ version: 1, scope: 'testnet', log_prefix: prefix, tlog_policy: policy, bundle_verifier_keys: [] });
+    const fetchBounded = vi.fn(async (url: string) => {
+      if (url.endsWith('/dnsid-trust-profile')) return document;
+      if (url === checkpointPath(prefix)) return value.checkpoint([issuanceBytes()]);
+      return encodeEntryBundle([issuanceBytes()]);
+    });
+    const { ek, gi, ku } = JSON.parse(ISSUANCE_ENTRY);
+    const registry = await createC2spTlogVerificationRegistry({
+      discovery: true, maxBundleLifetimeMs: 60_000, trustedCheckpointStore: value.options.trustedCheckpointStore,
+      resourceFetcher: { fetchBounded, securityGuarantees: requiredC2spResourceFetchGuarantees },
+    });
+    await expect(registry.newReader(LR).verifyBilateralBinding({ agentFQDN: 'agent.example', gi }, ek, ku))
+      .rejects.toMatchObject({ message: expect.stringContaining('timestamped witness'), transient: false });
+    expect(fetchBounded.mock.calls.map(([url]) => url)).toEqual([prefix + '/dnsid-trust-profile', checkpointPath(prefix), entryBundlePath(prefix, 0, 1)]);
+    expect(await value.options.trustedCheckpointStore.load(ORIGIN)).toBeUndefined();
+  });
+
   it('admits an advertised bundle only after direct verification and isolates pinned trust', async () => {
     const value = fixture();
     const store = value.options.trustedCheckpointStore;
@@ -1228,6 +1329,14 @@ describe('C2SP stream bundles', () => {
     await reader.verifyBilateralBinding({ agentFQDN: 'agent.example', gi }, ek, ku);
     expect(await store.load(ORIGIN)).toMatchObject({ discoveryScope: 'testnet' });
     const pinned = await createC2spTlogVerificationRegistry({ ...options, trustProfiles: [trustProfile(value)] });
+    const unmarked = new InMemoryTrustedC2spCheckpointStore();
+    const standalone = await createC2spTlogVerificationRegistry({ ...options, trustProfiles: [trustProfile(value)], trustedCheckpointStore: unmarked });
+    await standalone.newReader(LR).verifyBilateralBinding({ agentFQDN: 'agent.example', gi }, ek, ku);
+    const saved = await unmarked.load(ORIGIN);
+    const reopened = await createC2spTlogVerificationRegistry({ ...options, discovery: true, trustedCheckpointStore: unmarked });
+    await expect(reopened.newReader(LR).verifyBilateralBinding({ agentFQDN: 'agent.example', gi }, ek, ku))
+      .rejects.toMatchObject({ errorCategory: 'CHECKPOINT_STORE_ERROR' });
+    expect(await unmarked.load(ORIGIN)).toEqual(saved);
     await expect(pinned.newReader(LR).verifyBilateralBinding({ agentFQDN: 'agent.example', gi }, ek, ku))
       .rejects.toMatchObject({ errorCategory: 'CHECKPOINT_STORE_ERROR' });
   });

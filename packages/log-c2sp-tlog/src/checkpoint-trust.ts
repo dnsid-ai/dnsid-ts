@@ -110,7 +110,25 @@ export class InMemoryTrustedC2spCheckpointStore implements TrustedC2spCheckpoint
 export class DiscoveryCheckpoints implements TrustedC2spCheckpointStore {
   readonly pending = new Map<string, { checkpoint: TrustedC2spCheckpoint; publish: (signal: AbortSignal) => Promise<TrustedC2spCheckpoint> }>();
 
+  private notBefore = -Infinity;
+  private freshThrough = Infinity;
+  private expires = Infinity;
+
   constructor(readonly retained: TrustedC2spCheckpointStore) {}
+
+  // Intersect the windows of every hop, including repeated reads of one origin.
+  includeEvidence(witnessSeconds: number[], skew: number, maximumAge = Infinity, expires = Infinity) {
+    this.notBefore = Math.max(this.notBefore, Math.max(...witnessSeconds) * 1000 - skew);
+    this.freshThrough = Math.min(this.freshThrough, Math.min(...witnessSeconds) * 1000 + maximumAge);
+    this.expires = Math.min(this.expires, expires);
+  }
+
+  checkFreshness() {
+    const now = Date.now();
+    if (now < this.notBefore) throw new C2spTlogVerificationError('discovery checkpoint witness time is in the future');
+    if (now > this.freshThrough) throw new C2spTlogVerificationError('discovery checkpoint is too stale');
+    if (now >= this.expires) throw new C2spTlogVerificationError('discovered stream bundle is expired');
+  }
 
   async load(origin: string, signal?: AbortSignal) {
     return this.pending.get(origin)?.checkpoint ?? this.retained.load(origin, signal);
@@ -121,6 +139,9 @@ export class DiscoveryCheckpoints implements TrustedC2spCheckpointStore {
   }
 
   async commit(signal: AbortSignal) {
+    signal.throwIfAborted();
+    if (!this.pending.size) return;
+    this.checkFreshness();
     for (const { publish } of this.pending.values()) {
       signal.throwIfAborted();
       await publish(signal);
@@ -184,6 +205,8 @@ export async function advanceC2spCheckpoint(
         target.pending.set(reference.origin, { checkpoint: candidate, publish: child => advance(target.retained, child) });
         return cloneCheckpoint(candidate)!;
       }
+      // Reloads and consistency proofs can outlive the preflight check.
+      if (store instanceof DiscoveryCheckpoints && target === store.retained) store.checkFreshness();
       const swapped = await storeOperation(() => target.compareAndSwap(reference.origin, cloneCheckpoint(previous), cloneCheckpoint(candidate)!, signal), signal);
       if (typeof swapped !== 'boolean') throw new C2spCheckpointStoreError('checkpoint store returned an invalid CAS result');
       if (swapped) return cloneCheckpoint(candidate)!;

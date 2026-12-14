@@ -203,7 +203,7 @@ export function parseC2spStreamBundle(bytes: Uint8Array, options: ParseC2spStrea
  */
 export async function verifyC2spStreamBundle(bytes: Uint8Array, options: VerifyC2spStreamBundleOptions): Promise<VerifiedC2spStreamBundle> {
   return withVerificationBudget(async signal => {
-    const verified = await verifyC2spStreamBundleContents(bytes, { ...options, signal });
+    const { acceptedWitnessTimestamps: _timestamps, ...verified } = await verifyC2spStreamBundleContents(bytes, { ...options, signal });
     await advanceTrustedC2spCheckpoint(options.trustedCheckpointStore, verified.bundle.reference, verified.bundle.checkpoint, verified.checkpointWitnessTime, {
       signal,
       consistencyProofSource: options.consistencyProofSource,
@@ -213,7 +213,7 @@ export async function verifyC2spStreamBundle(bytes: Uint8Array, options: VerifyC
 }
 
 /** @internal Fully verifies bundle contents without mutating trusted checkpoint state. */
-export async function verifyC2spStreamBundleContents(bytes: Uint8Array, options: VerifyC2spStreamBundleContentsOptions): Promise<VerifiedC2spStreamBundle> {
+export async function verifyC2spStreamBundleContents(bytes: Uint8Array, options: VerifyC2spStreamBundleContentsOptions): Promise<VerifiedC2spStreamBundle & { acceptedWitnessTimestamps: number[] }> {
   const bundle = parseC2spStreamBundle(bytes, options);
   const expectedFqdn = normalizeFQDN(options.expectedFqdn, true);
   const expectedReference = parseC2spTlogLr(options.expectedLogReference);
@@ -276,7 +276,7 @@ export async function verifyC2spStreamBundleContents(bytes: Uint8Array, options:
     lifecycle = await stitchVerifiedMigrationHistory(bundle.fqdn, lifecycle, migration);
   }
   const activeOperationalKeyThumbprint = activeOperationalThumbprint(lifecycle);
-  return { bundle, events: verified, lifecycle, historyReferences, activeOperationalKeyThumbprint, checkpointWitnessTime: witnessTime };
+  return { bundle, acceptedWitnessTimestamps: policyResult.acceptedWitnessTimestamps, events: verified, lifecycle, historyReferences, activeOperationalKeyThumbprint, checkpointWitnessTime: witnessTime };
 }
 
 function parseEvent(value: unknown, position: number, treeSize: number): C2spStreamBundleEvent {

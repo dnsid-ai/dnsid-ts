@@ -316,10 +316,11 @@ async function fetchBoundedResponse(
       response = await fetchImpl(url, { method: 'GET', redirect: 'manual', signal: controller.signal,
         ...(options.revalidate ? { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } } : {}) });
     } catch (cause) {
-      if (cause instanceof VerificationError) {
-        throw new C2spTlogError(`C2SP resource fetch failed: ${rawUrl}`, { cause, transient: cause.transient });
-      }
-      throw new C2spTlogError(`C2SP resource fetch failed: ${rawUrl}`, { cause, transient: true });
+      // Undici wraps connection-time DNS policy denials in a fetch TypeError.
+      const failure = cause instanceof TypeError ? cause.cause : cause;
+      throw new C2spTlogError(`C2SP resource fetch failed: ${rawUrl}`, {
+        cause, transient: failure instanceof VerificationError ? failure.transient : true,
+      });
     }
 
     if (response.redirected || (response.status >= 300 && response.status < 400)) {
