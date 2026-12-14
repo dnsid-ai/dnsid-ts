@@ -703,7 +703,7 @@ Defined in: [jose/src/dpop.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main
 
 ### DPoPResourceState
 
-Defined in: [jose/src/dpop.ts:252](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L252)
+Defined in: [jose/src/dpop.ts:254](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L254)
 
 Keep one state per resource server. Only the caller decides whether to retry.
 
@@ -717,7 +717,7 @@ Keep one state per resource server. Only the caller decides whether to retry.
 readonly optional algorithms?: readonly string[];
 ```
 
-Defined in: [jose/src/dpop.ts:255](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L255)
+Defined in: [jose/src/dpop.ts:257](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L257)
 
 <a id="error"></a>
 
@@ -727,7 +727,7 @@ Defined in: [jose/src/dpop.ts:255](https://github.com/dnsid-ai/dnsid-ts/blob/mai
 readonly optional error?: string;
 ```
 
-Defined in: [jose/src/dpop.ts:256](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L256)
+Defined in: [jose/src/dpop.ts:258](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L258)
 
 <a id="nonce"></a>
 
@@ -737,7 +737,7 @@ Defined in: [jose/src/dpop.ts:256](https://github.com/dnsid-ai/dnsid-ts/blob/mai
 readonly optional nonce?: string;
 ```
 
-Defined in: [jose/src/dpop.ts:254](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L254)
+Defined in: [jose/src/dpop.ts:256](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L256)
 
 <a id="origin"></a>
 
@@ -747,7 +747,7 @@ Defined in: [jose/src/dpop.ts:254](https://github.com/dnsid-ai/dnsid-ts/blob/mai
 readonly origin: string;
 ```
 
-Defined in: [jose/src/dpop.ts:253](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L253)
+Defined in: [jose/src/dpop.ts:255](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L255)
 
 ***
 
@@ -1360,7 +1360,7 @@ Default JWT lifetime in seconds (15 minutes) when [JWTOptions.expiry](#expiry-1)
 function attachDPoPProof(request, options): Promise<Request>;
 ```
 
-Defined in: [jose/src/dpop.ts:293](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L293)
+Defined in: [jose/src/dpop.ts:295](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L295)
 
 Attach one resource proof to a request after client defaults have been applied.
 
@@ -1388,7 +1388,7 @@ Attach one resource proof to a request after client defaults have been applied.
 function createDPoPProof(options): Promise<string>;
 ```
 
-Defined in: [jose/src/dpop.ts:219](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L219)
+Defined in: [jose/src/dpop.ts:221](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L221)
 
 Create a fresh RFC 9449 compact proof with an explicitly selected signing provider.
 
@@ -1532,7 +1532,7 @@ ArgumentError if the key ID is malformed.
 function readDPoPNonce(headers): string | undefined;
 ```
 
-Defined in: [jose/src/dpop.ts:160](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L160)
+Defined in: [jose/src/dpop.ts:162](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L162)
 
 Read a single challenge or success nonce. Fetch combines repeated fields with a comma.
 
@@ -1560,7 +1560,7 @@ function readDPoPResourceResponse(
 ): DPoPResourceState;
 ```
 
-Defined in: [jose/src/dpop.ts:260](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L260)
+Defined in: [jose/src/dpop.ts:262](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L262)
 
 Parse the DPoP challenge separately from any Bearer or other challenges.
 
@@ -1616,7 +1616,7 @@ Encodes a Uint8Array to unpadded base64url (RFC 7515 §2).
 function verifyDPoPProof(options): Promise<VerifiedDPoPProof>;
 ```
 
-Defined in: [jose/src/dpop.ts:315](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L315)
+Defined in: [jose/src/dpop.ts:317](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L317)
 
 Verify possession and commit replay state only after local and caller checks succeed.
 

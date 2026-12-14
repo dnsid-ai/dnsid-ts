@@ -135,6 +135,8 @@ function configuration({ method, uri, policy = {} }: RequestOptions, purpose: Pu
 type Config = ReturnType<typeof configuration>;
 
 function target(uri: string, raw: boolean): string {
+  // A single character class scans the URI in linear time without backtracking.
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos
   requireProof(typeof uri === 'string' && !/[\x00-\x20\x7f\\]/.test(uri), 'invalid URI');
   const scheme = 'https://';
   requireProof(uri.slice(0, scheme.length).toLowerCase() === scheme, 'expected absolute HTTPS URI');
