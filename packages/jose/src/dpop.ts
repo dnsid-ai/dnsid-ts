@@ -1,6 +1,6 @@
 import {
   type KeyProvider, type VerificationOptions, VerificationCode, VerificationError,
-  fromBase64Url, jwkThumbprint, parseCompactJws, parseJoseObject, toBase64Url,
+  fromBase64Url, jwkThumbprint, normalizeHttpTarget, parseCompactJws, parseJoseObject, toBase64Url,
   verifyWithKey, withVerificationBudget,
 } from '@dnsid-ai/protocol';
 
@@ -131,25 +131,20 @@ type Config = ReturnType<typeof configuration>;
 
 function target(uri: string, raw: boolean): string {
   requireProof(typeof uri === 'string' && !/[\x00-\x20\x7f\\]/.test(uri), 'invalid URI');
-  const match = /^https:\/\/([^/?#@]+)(\/[^?#]*)?(?:[?#].*)?$/i.exec(uri);
-  requireProof(match, 'expected absolute HTTPS URI');
-  let origin: string;
-  try { origin = new URL(`https://${match[1]}`).origin; }
-  catch { throw new VerificationError('DPoP: invalid authority', { code: VerificationCode.RecordInvalid }); }
-  const path = match[2] || '/';
+  const scheme = 'https://';
+  requireProof(uri.slice(0, scheme.length).toLowerCase() === scheme, 'expected absolute HTTPS URI');
+  // Separate the path before URL parsing can normalize dot segments.
+  const authorityAndPath = uri.slice(scheme.length).split(/[?#]/, 1)[0]!;
+  const slash = authorityAndPath.indexOf('/');
+  const authority = slash < 0 ? authorityAndPath : authorityAndPath.slice(0, slash);
+  requireProof(authority && !authority.includes('@'), 'invalid authority');
+  const path = slash < 0 ? '/' : authorityAndPath.slice(slash);
   requireProof(!/[^\w.!$&'()*+,;=:@%~/-]/.test(path) && !/%(?![0-9a-f]{2})/i.test(path), 'invalid URI path');
-  if (raw) return origin + path;
-  const normalized = path.replace(/%[\da-f]{2}/gi, escape => {
-    const c = String.fromCharCode(parseInt(escape.slice(1), 16));
-    return /[a-z0-9._~-]/i.test(c) ? c : escape.toUpperCase();
-  });
-  const segments: string[] = [];
-  for (const part of normalized.slice(1).split('/')) {
-    if (part === '..') segments.pop();
-    else if (part !== '.') segments.push(part);
+  try {
+    return raw ? new URL(scheme + authority).origin + path : normalizeHttpTarget(scheme + authorityAndPath);
+  } catch {
+    throw new VerificationError('DPoP: invalid authority', { code: VerificationCode.RecordInvalid });
   }
-  if (/\/\.{1,2}$/.test(normalized)) segments.push('');
-  return origin + '/' + segments.join('/');
 }
 
 function nonceValue(value: unknown): asserts value is string {

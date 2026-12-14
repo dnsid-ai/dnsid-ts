@@ -82,6 +82,7 @@ export type { LifecycleErrorCategory, VerificationErrorInit } from './errors.ts'
 export { classifyVerificationFetchError } from './fetch-errors.ts';
 export {
   normalizeFQDN,
+  normalizeHttpTarget,
   isDomainName,
   parseKeyId,
   toBase64Url,

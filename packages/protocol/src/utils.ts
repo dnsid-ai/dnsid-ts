@@ -4,6 +4,17 @@ import { ValidationError, ArgumentError } from './errors.ts';
 import type { DnsIdJWK } from './types.ts';
 import { jwkSignatureAlg } from './jwks.ts';
 
+/** Normalize an absolute request URI for WBA and DPoP comparisons, excluding query and fragment. */
+export function normalizeHttpTarget(uri: string): string {
+  const url = new URL(uri);
+  url.search = '';
+  url.hash = '';
+  return new URL(url.href.replace(/%[0-9a-f]{2}/gi, encoded => {
+    const char = String.fromCharCode(parseInt(encoded.slice(1), 16));
+    return /^[A-Za-z0-9._~-]$/.test(char) ? char : encoded.toUpperCase();
+  })).href;
+}
+
 const MAX_FQDN_OCTETS = 253;
 const MAX_AGENT_FQDN_OCTETS = 246;
 const MAX_LABEL_OCTETS = 63;

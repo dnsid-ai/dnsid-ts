@@ -14,11 +14,11 @@
  * @packageDocumentation
  */
 import type { KeyProvider, SigningIdentityManager, DnsIdJWK, RefreshingIdentityResolver, VerifiedDomain } from '@dnsid-ai/protocol';
-import { verifyWebBotAuthRequest, normalizedWbaIdentifier, isDirectHttpsUri } from './verify.ts';
+import { verifyWebBotAuthRequest, isDirectHttpsUri } from './verify.ts';
 import type { WebBotAuthVerificationOptions, WebBotAuthDiscoveryFetch } from './verify.ts';
 export type { WebBotAuthVerificationOptions, WebBotAuthDiscoveryFetch } from './verify.ts';
 import { requireLocalDomain } from '@dnsid-ai/protocol';
-import { ArgumentError, jwkSignatureAlg, jwkThumbprint, normalizeFQDN } from '@dnsid-ai/protocol';
+import { ArgumentError, jwkSignatureAlg, jwkThumbprint, normalizeHttpTarget, normalizeFQDN } from '@dnsid-ai/protocol';
 import type { ComponentIdentifier } from '@dnsid-ai/http-signatures';
 import { generateNonce, joseAlgToHttpSigAlg, sameComponent, serializeStructuredFieldValue, setDictionaryMember, signHttpMessage, validateComponentIdentifier } from '@dnsid-ai/http-signatures';
 
@@ -109,7 +109,7 @@ export class WebBotAuthProfile {
   static fromIdentityManager(identityManager: SigningIdentityManager & RefreshingIdentityResolver, webBotAuth?: WebBotAuthConfig): WebBotAuthProfile {
     const domain = requireLocalDomain(identityManager);
     const agent = signatureAgentConfig(domain, webBotAuth ?? {});
-    if (identityManager.config.identity?.kuUrl && normalizedWbaIdentifier(agent) === normalizedWbaIdentifier(identityManager.config.identity.kuUrl)) {
+    if (identityManager.config.identity?.kuUrl && normalizeHttpTarget(agent) === normalizeHttpTarget(identityManager.config.identity.kuUrl)) {
       throw new ArgumentError('WBA discovery must be separate from the local ku endpoint');
     }
     return new WebBotAuthProfile({
