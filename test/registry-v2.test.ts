@@ -43,23 +43,31 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
   });
 
   it('creates only declared fields and maps the supplied record without constructing public URLs', async () => {
-    const { registry, fetcher } = client(agent, () => json(agent(), 201));
+    const { registry, fetcher } = client(agent, () => json(agent({ issuance_entry: Buffer.from(bytes).toString('base64') }), 201));
     const registration = await registry.registerAgent({ domain, name: 'name', publicKeyJwk: key });
     expect(JSON.parse(fetcher.mock.calls[0]![1].body as string)).toEqual({ fqdn: domain, display_name: 'name', public_key: key });
     expect(registration).toMatchObject({ id, domain, registryApi: 'v2', publicationAuthority: 'registry', dnsPublished: false,
       publicationConfig: { kuUrl: 'https://agent.example/custom-operational', logRef: lr, capabilitiesUrl: 'https://capabilities.example/agent' },
       protocolStatus: { state: 'PROVISIONING', lastTransitionAt: new Date('2026-12-01T00:00:00Z') } });
     expect(registration.oidcIssuerUrl).toBeUndefined();
+    expect(registration.issuanceEntry).toEqual(bytes);
+    expect(registration.issuanceIdempotencyKey).toBeUndefined();
   });
 
   it.each([200, 201])('accepts HTTP %s creation and pre-issuance replay without a key', async status => {
-    const { registry, fetcher } = client(agent, () => json(agent(), status));
+    const { registry, fetcher } = client(agent, () => json(agent({ issuance_entry: Buffer.from(bytes).toString('base64') }), status));
     const input = { domain: 'AGENT.EXAMPLE.', name: 'name', capabilitiesUrl: 'https://caps.example/info', managed: false, publicKeyJwk: key };
     const original = structuredClone(input);
     expect(await registry.registerAgent(input)).toMatchObject({ id, domain, registryApi: 'v2' });
     expect(input).toEqual(original);
     expect(JSON.parse(fetcher.mock.calls[0]![1].body as string)).toEqual({ fqdn: domain, display_name: 'name', capabilities_url: input.capabilitiesUrl, public_key: key });
     expect(new Headers(fetcher.mock.calls[0]![1].headers).has('Idempotency-Key')).toBe(false);
+  });
+
+  it.each([undefined, '', '%%%'])('rejects missing or malformed create-time issuance: %s', async issuance_entry => {
+    const { registry, fetcher } = client(agent, () => json(agent({ issuance_entry }), 201));
+    await expect(registry.registerAgent({ domain, publicKeyJwk: key })).rejects.toBeInstanceOf(RegistrationError);
+    expect(fetcher).toHaveBeenCalledOnce();
   });
 
   it.each([undefined, ''])('rejects a missing domain (%s) before I/O', async domain => {
@@ -97,7 +105,6 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
     for (const call of [() => registry.getOrganizationOnboarding(), () => registry.getIdentityRecordToSign(domain),
       () => registry.triggerVerification(domain), () => registry.verifyAgent(domain), () => registry.unregisterAgent(domain),
       () => registry.submitIdentityRecordSignature(domain, { signature: 'signature' }),
-      () => registry.submitChallengeSignature(domain, { nonce: 'nonce', signature: 'signature' }),
       () => registry.registerLiveAgent({ publicKeyJwk: key }, 'creation')]) {
       await expect(call()).rejects.toBeInstanceOf(UnsupportedRegistry);
     }

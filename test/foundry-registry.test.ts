@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { create, SigningPaused } from '@dnsid-ai/foundry';
+import { create, deriveIssuanceKey, SigningPaused } from '@dnsid-ai/foundry';
 import { RegistryClient } from '@dnsid-ai/registry';
 import { DOMAIN, ORG, GI, foundryFixture, publication } from './helpers/foundry.ts';
 import { withTemp } from './helpers/cli-directory.ts';
@@ -12,7 +12,7 @@ describe('Foundry registry adapters', () => {
       const f = await foundryFixture(root);
       const registry = new RegistryClient({ fetch: vi.fn(async () => new Response(JSON.stringify({
         request_id: 'key', agent_id: 'agent-1', status: 'VERIFIED', challenge: '', challenge_message: '', ...(domain !== undefined ? { domain } : {}),
-      }), { status: 202 })) as typeof fetch });
+      }), { status: 202, headers: { 'Idempotency-Key': 'key' } })) as typeof fetch });
       const response = await registry.registerLiveAgent({ publicKeyJwk: f.operationalKey }, 'key');
       expect(response.domain).toBe(domain ? DOMAIN : undefined);
     });
@@ -23,17 +23,18 @@ describe('Foundry registry adapters', () => {
       const f = await foundryFixture(root);
       const registry = new RegistryClient({ fetch: vi.fn(async () => Response.json({
         request_id: 'key', agent_id: 'agent-1', status: 'provider_deferred', challenge: '', challenge_message: '', domain,
-      }, { status: 202 })) as typeof fetch });
+      }, { status: 202, headers: { 'Idempotency-Key': 'key' } })) as typeof fetch });
       await expect(registry.registerLiveAgent({ publicKeyJwk: f.operationalKey }, 'key')).rejects.toThrow();
     });
   });
 
-  it('uses the loaded endpoint and registry-only credential while DNS, HTTPS, and log checks stay public', async () => {
+  it.each([200, 202])('uses registry-only credentials and resumes Live HTTP %s with the local registration key', async status => {
     await withTemp(async root => {
       const f = await foundryFixture(root);
       const registryUrl = 'http://127.0.0.1:7755';
       vi.stubEnv('DNSID_REGISTRY_URL', 'https://must-not-be-read.example');
       vi.stubEnv('DNSID_API_KEY', 'must-not-be-read');
+      let registrationKey: string;
       const wirePublication = Object.fromEntries(Object.entries(publication).map(([name, value]) => [name.replace(/[A-Z]/g, char => '_' + char.toLowerCase()), value]));
       const send = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
         const url = String(input);
@@ -46,6 +47,7 @@ describe('Foundry registry adapters', () => {
         if (url.endsWith('/status')) return Response.json({ id: 'agent-1', domain: DOMAIN, status: f.registryStatus, managed: 'dnsid', publication_config: wirePublication });
         const idempotencyKey = new Headers(init?.headers).get('Idempotency-Key')!;
         if (url.endsWith('/issuance/prepare')) {
+          expect(idempotencyKey).toBe(deriveIssuanceKey(registrationKey));
           const prepared = await f.registry.prepareIssuance(DOMAIN, idempotencyKey);
           return new Response(Buffer.from(prepared.entryBytes));
         }
@@ -54,7 +56,11 @@ describe('Foundry registry adapters', () => {
           return Response.json({ state: result.state, entry_hash: result.entryHash, index: result.index, lr: result.logRef });
         }
         expect(JSON.parse(String(init?.body))).toMatchObject({ tier: 'live', managed: true, name: 'agent', public_key: f.operationalKey });
-        return Response.json({ request_id: idempotencyKey, agent_id: 'agent-1', status: 'VERIFIED', domain: DOMAIN, challenge: '', challenge_message: '' }, { status: 202 });
+        expect(idempotencyKey).toBeTruthy();
+        registrationKey = idempotencyKey;
+        if (status === 200) return Response.json({ id: 'agent-1', name: 'agent', public_key: f.operationalKey, status: 'VERIFIED', domain: DOMAIN });
+        return Response.json({ request_id: idempotencyKey, agent_id: 'agent-1', status: 'VERIFIED', domain: DOMAIN,
+          issuance_entry: 'AQ==', issuance_idempotency_key: 'not-foundry-key' }, { status, headers: { 'Idempotency-Key': idempotencyKey } });
       });
       vi.stubGlobal('fetch', send);
       const id = await create('agent', { ...f.options, registryClient: undefined, credential: 'registry-only-secret',

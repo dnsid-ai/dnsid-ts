@@ -19,6 +19,7 @@ import {
   DnsIdTxtRecord,
   fromBase64Url,
   JWKS,
+  jwkThumbprint,
   normalizeFQDN,
   ParseError,
   toBase64Url,
@@ -145,7 +146,14 @@ export interface LiveAgentRegistrationInput {
 }
 
 export interface LiveProvisioningResponse {
-  requestId: string;
+  /** Validated key echo. Absent on unkeyed creation or named convergence without an echo. */
+  requestId?: string;
+  publicationConfig?: PublicationConfig;
+  oidcIssuerUrl?: string;
+  /** Untrusted prepared bytes, not proof of acceptance. */
+  issuanceEntry?: Uint8Array;
+  /** v1 submission key, separate from the registration key. */
+  issuanceIdempotencyKey?: string;
   agentId: string;
   status: string;
   /** Absent while the registry has accepted the request but not yet assigned a domain. */
@@ -217,11 +225,6 @@ export interface SubmitIdentityRecordSignatureInput {
   signature: Uint8Array | string;
 }
 
-export interface ChallengeSignatureInput {
-  nonce: string;
-  signature: Uint8Array | string;
-}
-
 export interface LifecycleResult {
   id: string;
   registryStatus: string;
@@ -240,6 +243,10 @@ export interface OrganizationOnboardingResponse {
 }
 
 export interface AgentRegistration {
+  /** Untrusted prepared bytes returned at creation, not proof of acceptance. */
+  issuanceEntry?: Uint8Array;
+  /** v1 submission key, separate from the registration key. */
+  issuanceIdempotencyKey?: string;
   id: string;
   domain: string;
   publicationAuthority: PublicationAuthority;
@@ -463,7 +470,7 @@ export class RegistryClient {
       const registration = await this.getRegistration(domain);
       if (!registration) throw new Error(`registry did not return the newly registered agent ${domain}`);
       if (registration.id !== id || registration.domain !== domain) throw new Error('registry detail does not match the created identity');
-      return { ...registration, id, domain, publicationConfig, oidcIssuerUrl: optionalString(creation, 'oidc_issuer_url') };
+      return { ...registration, ...creationIssuance(creation), id, domain, publicationConfig, oidcIssuerUrl: optionalString(creation, 'oidc_issuer_url') };
     } catch (cause) {
       throw new RegistrationError(idempotencyKey, domain, cause, originalInput, creation,
         cause instanceof RegistryRequestError ? cause.httpStatus : httpStatus,
@@ -471,7 +478,11 @@ export class RegistryClient {
     }
   }
 
-  async registerLiveAgent(input: LiveAgentRegistrationInput, idempotencyKey: string, options: { signal?: AbortSignal } = {}): Promise<LiveProvisioningResponse> {
+  /**
+   * Live v1 accepts 201/202 and named convergence (200). Supply a key for replay.
+   * Never retry an unknown unkeyed outcome automatically. Poll authenticated status for progress.
+   */
+  async registerLiveAgent(input: LiveAgentRegistrationInput, idempotencyKey?: string, options: { signal?: AbortSignal } = {}): Promise<LiveProvisioningResponse> {
     this.requireV1('registerLiveAgent');
     for (const field of ['domain', 'zoneId', 'governanceDomain', 'rootDomain', 'tier', 'managed']) {
       if (field in input) throw new ArgumentError(`Live registration forbids ${field}`);
@@ -479,27 +490,49 @@ export class RegistryClient {
     if (input.capabilitiesUrl !== undefined) validateRegistrationUrl(input.capabilitiesUrl);
     if (!input.publicKeyJwk) throw new ArgumentError('live registration requires publicKeyJwk');
     if (input.environment !== undefined && input.environment !== 'production') throw new ArgumentError('live registration environment must be "production" or omitted');
-    validateIdempotencyKey(idempotencyKey);
-    assertManagedLivePublicJwk(input.publicKeyJwk);
+    if (idempotencyKey === undefined) idempotencyKey = new Headers(this.headers).get('Idempotency-Key') ?? undefined;
+    if (idempotencyKey !== undefined) validateIdempotencyKey(idempotencyKey);
+    const { name } = input;
+    const publicKey = { ...input.publicKeyJwk };
+    assertManagedLivePublicJwk(publicKey);
     const resp = await this.post('/api/v1/agent', {
-      name: input.name,
-      public_key: { ...input.publicKeyJwk },
+      name,
+      public_key: publicKey,
       tier: 'live',
       environment: input.environment ?? 'production',
       managed: true,
       capabilities_url: input.capabilitiesUrl,
     }, idempotencyKey, options);
-    // 202 carries a deprecated nonce transcript (dnsid#3638); it is not a proof gate, so it is ignored.
-    if (resp.status !== 201 && resp.status !== 202) throw new Error(`invalid registry live registration response: expected HTTP 201 or 202, received ${resp.status}`);
     const label = 'registry live registration response';
+    const convergence = resp.status === 200;
+    if (!convergence && resp.status !== 201 && resp.status !== 202) throw new Error(`invalid ${label}: unexpected HTTP ${resp.status}`);
+    const echo = resp.headers.get('Idempotency-Key');
+    if (idempotencyKey !== undefined && (!convergence || echo !== null) && echo !== idempotencyKey) {
+      throw new Error(`invalid ${label}: Idempotency-Key does not match the request`);
+    }
     const raw = await readJsonObject(resp, label);
-    const requestId = optionalString(raw, 'request_id') ?? resp.headers.get('Idempotency-Key') ?? undefined;
-    if (requestId !== idempotencyKey) throw new Error(`invalid ${label}: request_id does not match Idempotency-Key`);
-    const agentId = optionalString(raw, 'agent_id') ?? requiredString(raw, 'id', label);
-    if (raw.id !== undefined && raw.id !== agentId) throw new Error(`invalid ${label}: id does not match agent_id`);
+    if (idempotencyKey !== undefined && raw.request_id !== undefined && raw.request_id !== idempotencyKey) {
+      throw new Error(`invalid ${label}: request_id does not match Idempotency-Key`);
+    }
+    const agentId = requiredString(raw, convergence || raw.agent_id === undefined ? 'id' : 'agent_id', label);
+    if ((raw.id !== undefined && raw.id !== agentId) || (raw.agent_id !== undefined && raw.agent_id !== agentId)) {
+      throw new Error(`invalid ${label}: id does not match agent_id`);
+    }
     if (raw.domain !== undefined && raw.domain !== null && typeof raw.domain !== 'string') throw new Error(`invalid ${label}: domain must be a string`);
-    const domain = optionalString(raw, 'domain');
-    return { requestId, agentId, status: requiredString(raw, 'status', label), ...(domain === undefined ? {} : { domain: normalizeFQDN(domain, true) }), raw };
+    const domain = convergence ? requiredString(raw, 'domain', label) : optionalString(raw, 'domain');
+    if (convergence) {
+      if (!name || raw.name !== name) throw new Error(`invalid ${label}: expected matching Live name`);
+      const returnedKey = liveResponseKey(raw.public_key);
+      if (await jwkThumbprint(returnedKey) !== await jwkThumbprint(publicKey)) throw new Error(`invalid ${label}: public_key mismatch`);
+    }
+    return {
+      ...(echo !== null && idempotencyKey !== undefined ? { requestId: idempotencyKey } : {}),
+      agentId, status: requiredString(raw, 'status', label),
+      ...(domain === undefined ? {} : { domain: normalizeFQDN(domain, true) }),
+      publicationConfig: publicationConfigFromResponse(raw.publication_config),
+      oidcIssuerUrl: optionalString(raw, 'oidc_issuer_url'),
+      ...creationIssuance(raw), raw,
+    };
   }
 
   async registerSelfManagedAgent(input: Omit<AgentRegistrationInput, 'managed' | 'zoneId'> & { domain: string }): Promise<AgentRegistration> {
@@ -520,15 +553,6 @@ export class RegistryClient {
     const registration = await this.getRegistration(domain);
     if (!registration) throw new Error(`registry did not return the verified agent ${domain}`);
     return registration;
-  }
-
-  async submitChallengeSignature(domain: string, input: ChallengeSignatureInput): Promise<LifecycleResult> {
-    this.requireV1('submitChallengeSignature');
-    const resp = await this.post(`/api/v1/agent/${encodeURIComponent(domain)}/challenge`, {
-      nonce: input.nonce,
-      signature: signatureText(input.signature),
-    });
-    return lifecycleResultFromResponse(await readJsonObject(resp, 'registry challenge response'));
   }
 
   async getAgent(domain: string): Promise<AgentRegistration | undefined> {
@@ -917,6 +941,20 @@ function isConnectionRefused(error: unknown): boolean {
   return false;
 }
 
+function creationIssuance(raw: Record<string, unknown>) {
+  const result: Pick<AgentRegistration, 'issuanceEntry' | 'issuanceIdempotencyKey'> = {};
+  if (raw.issuance_entry !== undefined) {
+    result.issuanceEntry = fromBase64Url(requiredString(raw, 'issuance_entry', 'registry creation response'));
+    if (!result.issuanceEntry.length) throw new Error('invalid empty issuance_entry');
+  }
+  if (raw.issuance_idempotency_key !== undefined) {
+    const key = requiredString(raw, 'issuance_idempotency_key', 'registry creation response');
+    validateIdempotencyKey(key);
+    result.issuanceIdempotencyKey = key;
+  }
+  return result;
+}
+
 function validateIdempotencyKey(value: string | undefined): asserts value is string {
   if (typeof value !== 'string' || !value) throw new ArgumentError('idempotencyKey is required');
   if (value.trim() !== value) throw new ArgumentError('idempotencyKey must not contain surrounding whitespace');
@@ -1294,6 +1332,17 @@ function assertPublicJwk(jwk: DnsIdJWK): void {
     if (jwk[member] !== undefined) throw new Error(`publicKey must not contain private JWK member ${member}`);
   }
 }
+function liveResponseKey(value: unknown): DnsIdJWK {
+  if (isObject(value) && 'keys' in value) {
+    if ('kty' in value || !Array.isArray(value.keys) || value.keys.length !== 1) throw new Error('expected a single-key Live JWKS');
+    value = value.keys[0];
+  }
+  if (!isObject(value)) throw new Error('expected a Live public_key');
+  const key = value as DnsIdJWK;
+  assertManagedLivePublicJwk(key);
+  return key;
+}
+
 function assertManagedLivePublicJwk(jwk: DnsIdJWK): void {
   assertPublicJwk(jwk);
   let keyLength = 0;

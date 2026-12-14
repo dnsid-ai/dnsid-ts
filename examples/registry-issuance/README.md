@@ -20,9 +20,10 @@ if (api === 'v1') {
 const registration = await registry.registerAgent(request, creationKey);
 ```
 
-Preparation, validation, countersigning, submission, and verification use the
-same SDK calls for both APIs. The SDK handles their wire formats and submission
-reconciliation. No changes to SDK source are needed.
+The example validates and countersigns the returned `issuanceEntry`. On v1,
+it uses the matching `issuanceIdempotencyKey` from `registration.json` or
+calls `prepareIssuance` with the saved fallback key if the pair is absent.
+On v2, it submits during `PROVISIONING`, before DNS publication.
 
 ## Setup
 
@@ -103,7 +104,7 @@ does not transfer an identity between servers.
 
 v2 rejects v1 governance/root/zone/tier/environment selectors, metadata, and
 creation idempotency keys. It has no OIDC issuer, client-controlled signature
-publication, unregister, Live/proof, onboarding, remote domain verification, or
+publication, unregister, Live registration, onboarding, remote domain verification, or
 Foundry provisioning. Outside explicit loopback configurations, v2 requires a
 bearer token. See the [registry package](../../packages/registry/README.md#management-apis)
 for the full contract and recovery rules.

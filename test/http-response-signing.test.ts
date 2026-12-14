@@ -437,6 +437,8 @@ describe('NR18 freshness, algorithms, and current key policy', () => {
   });
   it.each(['missing created', 'missing expires', 'missing alg', 'invalid alg', 'expired', 'future', 'zero lifetime', 'long lifetime', 'non-current key'])('rejects cryptographically signed %s', async kind => {
     const { request, response } = await exchange();
+    // Keep the future signature one second beyond the allowed skew during verification.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now());
     const now = Math.floor(Date.now() / 1000);
     const changes: Record<string, Partial<SignatureParams>> = {
       'missing created': { created: undefined }, 'missing expires': { expires: undefined }, 'missing alg': { alg: undefined }, 'invalid alg': { alg: 'unsupported' },
