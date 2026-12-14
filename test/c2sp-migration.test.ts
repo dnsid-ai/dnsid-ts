@@ -283,7 +283,7 @@ describe('recursive C2SP migration', () => {
     const log = repackage({ ...genesis, lr, checkpoint: genesis.checkpoint.replaceAll('log-a.example', origin) },
       [canonicalBytes({ ...payload, sigs })]);
     const profile = { version: 1, scope: 'public', log_prefix: prefix, bundle_verifier_keys: [],
-      tlog_policy: log.policy.replace('\n', ' https://ignored.example/other\n') };
+      tlog_policy: log.policy.replace(/^log .+$/gm, '$& https://ignored.example/other') };
     resources.set(prefix + '/dnsid-trust-profile', canonicalBytes(profile));
     resources.set(checkpointPath(prefix), Buffer.from(log.checkpoint));
     resources.set(entryBundlePath(prefix, 0, 1), encodeEntryBundle(entryBytes(log)));
