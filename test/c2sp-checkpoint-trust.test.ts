@@ -28,6 +28,22 @@ const checkpoint = (treeSize: number, rootHash: Uint8Array) => ({
 });
 
 describe('trusted C2SP checkpoints', () => {
+  it('preserves discovery ownership and admits no new origins after 4096 slots', async () => {
+    const store = new InMemoryTrustedC2spCheckpointStore();
+    const candidate = { origin: reference.origin, treeSize: 1, rootHash: firstRoot, witnessTime, discoveryScope: 'testnet' };
+    const conflict = { ...candidate, discoveryScope: 'public' };
+    expect(await store.compareAndSwap(candidate.origin, undefined, candidate)).toBe(true);
+    expect(await store.compareAndSwap(candidate.origin, conflict, conflict)).toBe(false);
+    await expect(store.compareAndSwap(candidate.origin, candidate, conflict)).rejects.toMatchObject({ errorCategory: 'CHECKPOINT_STORE_ERROR' });
+    for (let i = 1; i < 4096; i++) {
+      const origin = `log-${i}.example`;
+      await store.compareAndSwap(origin, undefined, { ...candidate, origin });
+    }
+    await expect(store.compareAndSwap('next.example', undefined, { ...candidate, origin: 'next.example' }))
+      .rejects.toMatchObject({ errorCategory: 'CHECKPOINT_STORE_ERROR' });
+    expect(await store.compareAndSwap(candidate.origin, candidate, candidate)).toBe(true);
+  });
+
   it.each(['load', 'proof', 'commit'] as const)('prevents late mutation when canceled during %s', async stage => {
     const backing = new InMemoryTrustedC2spCheckpointStore();
     await advanceTrustedC2spCheckpoint(backing, reference, checkpoint(1, firstRoot), witnessTime);

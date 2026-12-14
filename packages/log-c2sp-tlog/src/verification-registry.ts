@@ -1,8 +1,9 @@
 import { ArgumentError, LogRegistry, VerificationError, type TransportConfig } from '@dnsid-ai/protocol';
 import { InMemoryTrustedC2spCheckpointStore, type TrustedC2spCheckpointStore } from './checkpoint-trust.ts';
 import { C2spTlogError, C2spTlogParseError } from './errors.ts';
-import { normalizedOriginPolicy, parseC2spPolicyFile } from './policy.ts';
-import { C2spTlogReader, type C2spTlogReaderOptions } from './reader.ts';
+import { policyKeys, parseC2spPolicyFile } from './policy.ts';
+import { discoveryReader } from './discovery.ts';
+import { C2spTlogReader, migrationLimits, type C2spTlogReaderOptions } from './reader.ts';
 import { parseC2spTlogLr } from './lr.ts';
 import type { SignedNoteKey } from './signed-note.ts';
 import { validateC2spBundleVerifierKeys, validateC2spTlogTrustProfile, type C2spTlogTrustProfile } from './trust-profile.ts';
@@ -33,10 +34,14 @@ export interface C2spScanLimits {
 
 /**
  * Options for {@link createC2spTlogVerificationRegistry}. Exactly one of
- * `trustProfile`, `policyDocument`, and `policyUrl` is required.
+ * discovery, a profile catalog, a policy document or a policy URL is required.
  */
 export interface C2spTlogVerificationOptions {
-  /** Independently distributed trust profile for one exact log. */
+  /** Trust current HTTPS roots advertised by authenticated records, without independent witness assurance. */
+  discovery?: boolean;
+  /** Independently distributed profiles selected by exact scope and prefix. */
+  trustProfiles?: C2spTlogTrustProfile[];
+  /** @deprecated Use trustProfiles with one entry. */
   trustProfile?: C2spTlogTrustProfile;
   /** Independently trusted C2SP `tlog-policy` bytes, parsed locally. */
   policyDocument?: Uint8Array;
@@ -54,11 +59,11 @@ export interface C2spTlogVerificationOptions {
   scanLimits?: C2spScanLimits;
   /** Recursive migration limits: depth 8, 10,000 stitched events, 8 MiB cumulative responses. */
   migrationLimits?: C2spTlogReaderOptions['migrationLimits'];
-  /** Advanced predecessor dispatch; defaults to this registry's independently trusted readers. */
+  /** Dispatch for other log methods. C2SP predecessors always use this registry's trust configuration. */
   migrationReaderFactory?: C2spTlogReaderOptions['migrationReaderFactory'];
-  /** Independently trusted stream-bundle signer keys. Mutually exclusive with `trustProfile`. */
+  /** Independently trusted bundle keys for policyDocument or policyUrl only. */
   bundleVerifierKeys?: SignedNoteKey[];
-  /** Maximum bundle expiry distance from its witnessed checkpoint. Required with bundle verifier keys. */
+  /** Maximum bundle expiry distance from its witnessed checkpoint. Required with discovery or any bundle keys. */
   maxBundleLifetimeMs?: number;
   /** Maximum decoded stream-bundle response size (default 8 MiB). */
   maxStreamBundleBytes?: number;
@@ -85,8 +90,7 @@ export interface C2spTlogVerificationOptions {
 
 /**
  * Creates a {@link LogRegistry} ready to verify `c2sp-tlog` lifecycle
- * references. Trust policy is explicit and never inferred from an identity
- * record, its `lr`, or the log prefix.
+ * references. Only explicit discovery delegates root selection to the HTTPS log.
  *
  * The default resource fetcher rejects unsafe destinations and redirects,
  * connects through the validated DNS result, requires HTTP 200, bounds decoded
@@ -98,36 +102,38 @@ export async function createC2spTlogVerificationRegistry(
   options: C2spTlogVerificationOptions,
 ): Promise<LogRegistry> {
   if (!options || typeof options !== 'object') throw new ArgumentError('C2SP tlog verification options are required');
-  const hasProfile = options.trustProfile !== undefined;
-  const hasDocument = options.policyDocument !== undefined;
-  const hasUrl = options.policyUrl !== undefined;
-  if (Number(hasProfile) + Number(hasDocument) + Number(hasUrl) !== 1) {
-    throw new ArgumentError('exactly one C2SP tlog trust profile, policy document, or URL is required');
+  options = { ...options };
+  const variants = [options.discovery, options.trustProfiles, options.trustProfile, options.policyDocument, options.policyUrl];
+  if (variants.filter(value => value !== undefined).length !== 1 || (options.discovery !== undefined && options.discovery !== true)) {
+    throw new ArgumentError('exactly one of discovery: true, trustProfiles, policyDocument or policyUrl is required');
   }
-  if (hasProfile) validateC2spTlogTrustProfile(options.trustProfile!);
-  if (hasProfile && options.bundleVerifierKeys !== undefined) {
-    throw new ArgumentError('trustProfile is mutually exclusive with direct bundleVerifierKeys');
+  const profiles = options.trustProfile !== undefined ? [options.trustProfile] : options.trustProfiles;
+  if (profiles !== undefined && (!Array.isArray(profiles) || !profiles.length)) throw new ArgumentError('trustProfiles must be a nonempty array');
+  if ((profiles || options.discovery) && options.bundleVerifierKeys !== undefined) {
+    throw new ArgumentError('profiles and discovery are mutually exclusive with direct bundleVerifierKeys');
   }
   if (options.bundleVerifierKeys !== undefined) validateDirectBundleVerifierKeys(options.bundleVerifierKeys);
-  const bundleVerifierKeys = options.trustProfile?.bundleVerifierKeys ?? options.bundleVerifierKeys ?? [];
-  const hasBundleTrust = bundleVerifierKeys.length > 0;
+  if (options.requireStreamBundle !== undefined && typeof options.requireStreamBundle !== 'boolean') throw new ArgumentError('requireStreamBundle must be boolean');
+  try { if (options.migrationLimits) options.migrationLimits = migrationLimits(options.migrationLimits); }
+  catch (cause) { throw new ArgumentError((cause as Error).message); }
 
+  options.signal?.throwIfAborted();
   const maximum = positiveInteger(options.maxPolicyBytes ?? DEFAULT_MAX_POLICY_BYTES, 'maxPolicyBytes');
   const checkpointMaxAge = optionalPositiveInteger(options.checkpointMaxAge, 'checkpointMaxAge');
   const maxBundleLifetimeMs = optionalPositiveInteger(options.maxBundleLifetimeMs, 'maxBundleLifetimeMs');
   const maxStreamBundleBytes = optionalPositiveInteger(options.maxStreamBundleBytes, 'maxStreamBundleBytes');
   const maxStreamBundleEvents = optionalPositiveInteger(options.maxStreamBundleEvents, 'maxStreamBundleEvents');
-  if (hasBundleTrust && maxBundleLifetimeMs === undefined) {
+  if ((options.discovery || options.bundleVerifierKeys?.length) && maxBundleLifetimeMs === undefined) {
     throw new ArgumentError('bundle verifier keys require positive maxBundleLifetimeMs for stream-bundle verification');
   }
-  if (!hasBundleTrust && (options.maxBundleLifetimeMs !== undefined || options.maxStreamBundleBytes !== undefined
+  if (!profiles && !options.discovery && !options.bundleVerifierKeys?.length && (options.maxBundleLifetimeMs !== undefined || options.maxStreamBundleBytes !== undefined
     || options.maxStreamBundleEvents !== undefined || options.requireStreamBundle !== undefined)) {
     throw new ArgumentError('stream-bundle options require trusted bundle verifier keys');
   }
   const allowedClockSkew = nonNegativeInteger(options.allowedClockSkew ?? 0, 'allowedClockSkew');
   const requestTimeoutMs = positiveInteger(options.requestTimeoutMs ?? DEFAULT_C2SP_REQUEST_TIMEOUT_MS, 'requestTimeoutMs');
   const limits = validatedLimits(options.scanLimits);
-  const policyUrl = hasUrl ? validatePolicyUrl(options.policyUrl!) : undefined;
+  const policyUrl = options.policyUrl !== undefined ? validatePolicyUrl(options.policyUrl!) : undefined;
 
   if (options.resourceFetcher !== undefined && options.transport !== undefined) {
     throw new ArgumentError('transport is mutually exclusive with an injected resourceFetcher');
@@ -139,73 +145,82 @@ export async function createC2spTlogVerificationRegistry(
     throw new ArgumentError(cause instanceof Error ? cause.message : String(cause));
   }
 
-  let document: Uint8Array;
-  if (options.trustProfile !== undefined) {
-    document = boundedPolicy(options.trustProfile.policyDocument, maximum);
-  } else if (options.policyDocument !== undefined) {
-    if (!(options.policyDocument instanceof Uint8Array)) throw new ArgumentError('policyDocument must be a Uint8Array');
-    document = boundedPolicy(options.policyDocument, maximum);
-  } else {
-    try {
-      document = await resourceFetcher.fetchBounded(policyUrl!, maximum, {
-        signal: options.signal,
-        timeoutMs: requestTimeoutMs,
-      });
-    } catch (cause) {
-      if (cause instanceof VerificationError) throw cause;
-      throw new C2spTlogError(`failed to fetch C2SP tlog policy ${policyUrl}`, { cause, transient: true });
-    }
-    if (!(document instanceof Uint8Array)) throw new C2spTlogParseError('C2SP policy resource fetcher returned a non-byte response');
-    document = boundedPolicy(document, maximum);
-  }
-
-  const policy = parseC2spPolicyDocument(document);
-  if (options.bundleVerifierKeys?.length) {
-    const checkpointKeys = Object.keys(policy.origins).flatMap((origin) => {
-      const originPolicy = normalizedOriginPolicy(policy, origin);
-      return [...originPolicy.logKeys, ...originPolicy.witnessKeys];
-    });
-    validateDirectBundleVerifierKeys(bundleVerifierKeys, checkpointKeys);
-  }
-  const trustedCheckpointStore = options.trustedCheckpointStore
-    ?? new InMemoryTrustedC2spCheckpointStore();
-  const trustedScope = options.trustProfile?.scope;
-  const trustedLogPrefix = options.trustProfile?.logPrefix;
-
+  const trustedCheckpointStore = options.trustedCheckpointStore ?? new InMemoryTrustedC2spCheckpointStore();
   const registry = new LogRegistry();
-  registry.register('c2sp-tlog', (lr, invocation) => {
-    if (trustedScope !== undefined) {
-      const reference = parseC2spTlogLr(lr);
-      if (reference.scope !== trustedScope || reference.logPrefix !== trustedLogPrefix) {
-        throw new C2spTlogParseError('C2SP tlog reference is not accepted by the trust profile');
-      }
-    }
-    return new C2spTlogReader(lr, {
-      policy,
+  const migrationReaderFactory: NonNullable<C2spTlogReaderOptions['migrationReaderFactory']> =
+    (previous, child) => !previous.startsWith('c2sp-tlog:') && options.migrationReaderFactory
+      ? options.migrationReaderFactory(previous, child)
+      : registry.newReader(previous, child);
+
+  function readerOptions(document: Uint8Array, keys: SignedNoteKey[]): C2spTlogReaderOptions {
+    const policy = parseC2spPolicyDocument(boundedPolicy(document, maximum));
+    if (keys.length && !maxBundleLifetimeMs) throw new ArgumentError('bundle verifier keys require positive maxBundleLifetimeMs');
+    if (!keys.length && options.requireStreamBundle) throw new ArgumentError('requireStreamBundle requires bundle verifier keys for every profile');
+    if (keys.length) validateDirectBundleVerifierKeys(keys, policyKeys(policy));
+    return {
+      policy, resourceFetcher, trustedCheckpointStore, migrationReaderFactory,
       migrationLimits: options.migrationLimits,
-      migrationReaderFactory: options.migrationReaderFactory ?? ((previous, child) => registry.newReader(previous, child)),
-      resourceFetcher,
-      revalidate: invocation?.revalidate,
-      trustedCheckpointStore,
-      maxTreeSize: limits.maxTreeSize,
-      maxCheckpointBytes: limits.maxCheckpointBytes,
-      maxEntryBundleBytes: limits.maxEntryBundleBytes,
-      maxTotalEntryBytes: limits.maxTotalEntryBytes,
-      checkpointMaxAge,
-      allowedClockSkew,
-      requestTimeoutMs,
-      signal: invocation?.signal && options.signal ? AbortSignal.any([invocation.signal, options.signal]) : invocation?.signal ?? options.signal,
-      streamBundle: hasBundleTrust ? {
+      ...limits, checkpointMaxAge, allowedClockSkew, requestTimeoutMs,
+      streamBundle: keys.length ? {
         policyDocument: document,
-        bundleKeys: bundleVerifierKeys,
+        bundleKeys: keys,
         maxBundleLifetimeMs: maxBundleLifetimeMs!,
         checkpointFreshnessMs: checkpointMaxAge ?? maxBundleLifetimeMs!,
         maxBundleBytes: maxStreamBundleBytes,
         maxEvents: maxStreamBundleEvents,
         required: options.requireStreamBundle,
       } : undefined,
-    });
-  });
+    };
+  }
+
+  const catalog = new Map<string, C2spTlogReaderOptions>();
+  let standalone: C2spTlogReaderOptions | undefined;
+  if (profiles) {
+    const origins = new Set<string>();
+    for (const profile of profiles) {
+      try {
+        if (profile?.policyDocument instanceof Uint8Array) boundedPolicy(profile.policyDocument, maximum);
+        const copy = structuredClone(profile);
+        validateC2spTlogTrustProfile(copy);
+        const { scope, logPrefix } = copy;
+        const { origin } = parseC2spTlogLr(`c2sp-tlog:${scope}:${logPrefix}#catalog`);
+        if (origins.has(origin)) throw new ArgumentError('duplicate trust selector or checkpoint origin');
+        origins.add(origin);
+        catalog.set(`${scope}:${logPrefix}`, readerOptions(copy.policyDocument, copy.bundleVerifierKeys));
+      } catch (cause) {
+        throw new ArgumentError(`invalid C2SP tlog trust profile: ${(cause as Error).message}`);
+      }
+    }
+  } else if (!options.discovery) {
+    let document = options.policyDocument;
+    if (policyUrl) {
+      try {
+        document = await resourceFetcher.fetchBounded(policyUrl, maximum, { signal: options.signal, timeoutMs: requestTimeoutMs });
+      } catch (cause) {
+        if (cause instanceof VerificationError) throw cause;
+        throw new C2spTlogError(`failed to fetch C2SP tlog policy ${policyUrl}`, { cause, transient: true });
+      }
+      if (!(document instanceof Uint8Array)) throw new C2spTlogParseError('C2SP policy resource fetcher returned a non-byte response');
+    }
+    if (!(document instanceof Uint8Array)) throw new ArgumentError('policyDocument must be a Uint8Array');
+    standalone = readerOptions(new Uint8Array(boundedPolicy(document, maximum)), structuredClone(options.bundleVerifierKeys ?? []));
+  }
+
+  options.signal?.throwIfAborted();
+  registry.register('c2sp-tlog', (lr, invocation) => {
+    const reference = parseC2spTlogLr(lr);
+    const signal = invocation?.signal && options.signal ? AbortSignal.any([invocation.signal, options.signal]) : invocation?.signal ?? options.signal;
+    const revalidate = invocation?.revalidate;
+    if (options.discovery) {
+      return discoveryReader(reference, {
+        resourceFetcher, trustedCheckpointStore, maximum, requestTimeoutMs, signal, revalidate,
+        readerOptions, migrationReaderFactory,
+      });
+    }
+    const selected = standalone ?? catalog.get(`${reference.scope}:${reference.logPrefix}`);
+    if (!selected) throw new C2spTlogParseError('unknown trust profile selector');
+    return new C2spTlogReader(lr, { ...selected, signal, revalidate });
+  }, { isolated: options.discovery });
   return registry;
 }
 
@@ -241,6 +256,10 @@ function validatePolicyUrl(rawUrl: string): string {
 }
 
 function validatedLimits(limits: C2spScanLimits = {}): Required<C2spScanLimits> {
+  if (!limits || typeof limits !== 'object' || (limits.maxEntryBundleBytes ?? 0) > DEFAULT_C2SP_MAX_ENTRY_BUNDLE_BYTES
+    || ('entriesPerBundle' in limits && limits.entriesPerBundle !== 256)) {
+    throw new ArgumentError('invalid entry bundle limit or geometry');
+  }
   return {
     maxTreeSize: positiveInteger(limits.maxTreeSize ?? DEFAULT_C2SP_MAX_TREE_SIZE, 'scanLimits.maxTreeSize'),
     maxCheckpointBytes: positiveInteger(limits.maxCheckpointBytes ?? DEFAULT_C2SP_MAX_CHECKPOINT_BYTES, 'scanLimits.maxCheckpointBytes'),

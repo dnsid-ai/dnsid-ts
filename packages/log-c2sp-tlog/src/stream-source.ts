@@ -208,6 +208,7 @@ export class ScanStreamSource implements StreamSource {
     this.maxTreeSize = positiveInteger(options.maxTreeSize ?? DEFAULT_C2SP_MAX_TREE_SIZE, 'maxTreeSize');
     this.maxCheckpointBytes = positiveInteger(options.maxCheckpointBytes ?? DEFAULT_C2SP_MAX_CHECKPOINT_BYTES, 'maxCheckpointBytes');
     this.maxEntryBundleBytes = positiveInteger(options.maxEntryBundleBytes ?? DEFAULT_C2SP_MAX_ENTRY_BUNDLE_BYTES, 'maxEntryBundleBytes');
+    if (this.maxEntryBundleBytes > DEFAULT_C2SP_MAX_ENTRY_BUNDLE_BYTES) throw new C2spTlogVerificationError('maxEntryBundleBytes exceeds the fixed maximum');
     this.maxTotalEntryBytes = positiveInteger(options.maxTotalEntryBytes ?? DEFAULT_C2SP_MAX_TOTAL_ENTRY_BYTES, 'maxTotalEntryBytes');
     this.requestTimeoutMs = positiveInteger(options.requestTimeoutMs ?? DEFAULT_C2SP_REQUEST_TIMEOUT_MS, 'requestTimeoutMs');
   }
@@ -315,10 +316,11 @@ async function fetchBoundedResponse(
       response = await fetchImpl(url, { method: 'GET', redirect: 'manual', signal: controller.signal,
         ...(options.revalidate ? { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } } : {}) });
     } catch (cause) {
-      if (cause instanceof VerificationError) {
-        throw new C2spTlogError(`C2SP resource fetch failed: ${rawUrl}`, { cause, transient: cause.transient });
-      }
-      throw new C2spTlogError(`C2SP resource fetch failed: ${rawUrl}`, { cause, transient: true });
+      // Undici wraps connection-time DNS policy denials in a fetch TypeError.
+      const failure = cause instanceof TypeError ? cause.cause : cause;
+      throw new C2spTlogError(`C2SP resource fetch failed: ${rawUrl}`, {
+        cause, transient: failure instanceof VerificationError ? failure.transient : true,
+      });
     }
 
     if (response.redirected || (response.status >= 300 && response.status < 400)) {

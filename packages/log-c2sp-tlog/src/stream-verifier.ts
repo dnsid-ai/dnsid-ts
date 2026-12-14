@@ -224,7 +224,7 @@ async function verifyStreamWithinBudget(entries: IndexedEntry[], domain: string,
       } catch (error) {
         if (error instanceof C2spTlogResourceLimitError || error instanceof RangeError) throw error;
         if (event.type === 'MIGRATION' && (!options.verifyMigration || migrationVerificationFailed)) {
-          if (error instanceof C2spTlogVerificationError && error.errorCategory === 'INVALID_MIGRATION') throw error;
+          if (error instanceof VerificationError && (migrationVerificationFailed || error.errorCategory === 'INVALID_MIGRATION')) throw error;
           throw new C2spTlogVerificationError('MIGRATION requires verifiable prior-log history', 'INVALID_MIGRATION');
         }
         continue;
@@ -331,6 +331,8 @@ async function verifyLifecycleWithinBudget(events: VerifiedLifecycleEvent[], opt
     } else if (event.type === 'MIGRATION' && pos === 0) {
       if (!options.verifyMigration) throw new C2spTlogVerificationError('MIGRATION requires verified prior-log history', 'INVALID_MIGRATION');
       if (options.lr && event.newLog !== options.lr) throw new C2spTlogVerificationError('MIGRATION new_lr does not match the current C2SP stream', 'INVALID_MIGRATION');
+      // Discard unsigned genesis noise before it can select a discovery endpoint.
+      if (options.signerKey) await verifyEventSignature(item, event.sig, options.signerKey, 'invalid MIGRATION entity signature');
       const migrated = await waitForVerification(() => options.verifyMigration!(event, { signal: options.signal }), options.signal!);
       entityKey = migrated.entityKey;
       activeOperationalKey = migrated.activeOperationalKey;

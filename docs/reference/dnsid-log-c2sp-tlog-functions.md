@@ -23,7 +23,7 @@ function advanceTrustedC2spCheckpoint(
 ): Promise<TrustedC2spCheckpoint>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:114](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L114)
+Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:168](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L168)
 
 Advances the stored trusted checkpoint for a log origin to `checkpoint`,
 guarding against split-view and rollback attacks: a same-size checkpoint
@@ -414,11 +414,10 @@ readonly `string`[]
 function createC2spTlogVerificationRegistry(options): Promise<LogRegistry>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:97](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L97)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:101](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L101)
 
 Creates a [LogRegistry](https://docs.dnsid.ai/reference/ts/dnsid-classes/#logregistry) ready to verify `c2sp-tlog` lifecycle
-references. Trust policy is explicit and never inferred from an identity
-record, its `lr`, or the log prefix.
+references. Only explicit discovery delegates root selection to the HTTPS log.
 
 The default resource fetcher rejects unsafe destinations and redirects,
 connects through the validated DNS result, requires HTTP 200, bounds decoded
@@ -474,7 +473,7 @@ such as `dnsid local` is reachable for policy and log reads.
 function createDnsidManagedVerificationRegistry(options?): Promise<LogRegistry>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:142](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L142)
+Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:139](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L139)
 
 Creates a registry for the reviewed trust roots of DNSid-managed
 DNSid logs. Calling this separately named factory is an explicit application
@@ -1607,7 +1606,7 @@ C2spTlogVerificationError when the role is not required, already
 function stateHash(state): string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-verifier.ts:387](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-verifier.ts#L387)
+Defined in: [packages/log-c2sp-tlog/src/stream-verifier.ts:389](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-verifier.ts#L389)
 
 Base64url hash of a lifecycle state object (domain-separated SHA-256 over canonical JSON), as used in `prev_state_hash`.
 
@@ -1782,7 +1781,7 @@ function verifyC2spConsistencyProof(
 ): boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:162](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L162)
+Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:225](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L225)
 
 Verifies an RFC 6962 consistency proof that the tree of size `fromSize` with
 root `fromRoot` is a prefix of the tree of size `toSize` with root `toRoot`.
@@ -2053,7 +2052,7 @@ VerificationError (SignatureInvalid) when a signature fails to verify.
 function verifyLoggedEventSignature(item, signerKey): Promise<void>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/stream-verifier.ts:380](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-verifier.ts#L380)
+Defined in: [packages/log-c2sp-tlog/src/stream-verifier.ts:382](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/stream-verifier.ts#L382)
 
 Verifies a single logged event's primary signature against `signerKey` over
 the entry's signed bytes.

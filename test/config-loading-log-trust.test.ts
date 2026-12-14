@@ -25,7 +25,7 @@ describe('constructIdentityManager() log trust wiring', () => {
       DNSID_PRIVATE_HOSTS: '.test',
     }); // no injected fetcher: transport settings need the SDK-managed default
     expect(createC2spTlogVerificationRegistry).toHaveBeenLastCalledWith({
-      trustProfile: undefined,
+      trustProfiles: undefined,
       policyDocument: undefined,
       policyUrl: 'https://policy.test/p',
       transport: { caBundlePath: '/etc/dnsid/ca.pem', privateAddressHosts: ['.test'] },
@@ -41,6 +41,16 @@ describe('constructIdentityManager() log trust wiring', () => {
     expect(createDefaultC2spBoundedResourceFetcher).toHaveBeenLastCalledWith(transport);
     const fetcher = vi.mocked(createDefaultC2spBoundedResourceFetcher).mock.results.at(-1)!.value;
     expect(createDnsidManagedVerificationRegistry).toHaveBeenLastCalledWith({ resourceFetcher: fetcher });
+  });
+
+  it('constructs discovery with fixed freshness limits and excludes every other variant', async () => {
+    await constructIdentityManager({ logTrust: { discovery: true } }, deps);
+    expect(createC2spTlogVerificationRegistry).toHaveBeenLastCalledWith(expect.objectContaining({
+      discovery: true, maxBundleLifetimeMs: 600_000, checkpointMaxAge: 600_000,
+    }));
+    for (const logTrust of [{ discovery: false }, { discovery: true, policyUrl: '' }, { managed: true, profiles: [] }]) {
+      await expect(constructIdentityManager({ logTrust }, deps)).rejects.toMatchObject({ name: 'ArgumentError' });
+    }
   });
 
   it('skips every factory when deps.logRegistry is supplied', async () => {

@@ -40,8 +40,10 @@ export type EnvironmentSource = Readonly<Record<string, string | undefined>>;
 export interface LogTrust {
   /** `true` selects the embedded DNSid-managed catalog. */
   managed?: boolean;
-  /** `dnsid-c2sp-tlog-trust-profile@v1` document (parsed JSON). */
-  profile?: Record<string, unknown>;
+  /** Trust the advertised HTTPS log's current keys. Exclusive with all other variants. */
+  discovery?: boolean;
+  /** Exact log profiles, optionally in addition to managed roots. */
+  profiles?: Record<string, unknown>[];
   /** Trusted C2SP `tlog-policy` bytes. */
   policyDocument?: Uint8Array;
   /** Trusted C2SP `tlog-policy` HTTPS URL. */
@@ -140,7 +142,7 @@ export async function loadEnvironment(env: EnvironmentSource = process.env): Pro
   const logTrust = compact({
     policyUrl: get('DNSID_LOG_POLICY_URL'),
     policyDocument: policyFile === undefined ? undefined : new Uint8Array(await fs.readFile(policyFile)),
-    profile: profileFile === undefined ? undefined : jsonObject(await fs.readFile(profileFile), profileFile),
+    profiles: profileFile === undefined ? undefined : [jsonObject(await fs.readFile(profileFile), profileFile)],
   });
 
   return top({
@@ -165,10 +167,12 @@ export async function loadFile(filePath: string): Promise<LoadedConfig> {
   if (root.dnsid !== undefined) loaded.dnsid = validateLoadedDnsidConfig(root.dnsid, `${filePath}: dnsid`);
   if (root.logTrust !== undefined) {
     const trust = object(root.logTrust, `${filePath}: logTrust`);
-    rejectUnknown(trust, `${filePath}: logTrust`, ['managed', 'profile', 'policyUrl']);
-    loaded.logTrust = compact({
+    rejectUnknown(trust, `${filePath}: logTrust`, ['managed', 'profiles', 'discovery', 'policyUrl']);
+    if (trust.profiles !== undefined && !Array.isArray(trust.profiles)) throw new ArgumentError('logTrust.profiles must be an array');
+    loaded.logTrust = definedEntries({
       managed: optional(trust, 'managed', 'boolean', `${filePath}: logTrust`),
-      profile: trust.profile === undefined ? undefined : object(trust.profile, `${filePath}: logTrust.profile`),
+      discovery: optional(trust, 'discovery', 'boolean', `${filePath}: logTrust`),
+      profiles: trust.profiles?.map(profile => object(profile, `${filePath}: logTrust.profiles`)),
       policyUrl: optional(trust, 'policyUrl', 'string', `${filePath}: logTrust`),
     });
   }
@@ -409,22 +413,37 @@ export async function constructIdentityManager(loaded: LoadedConfig, deps: Ident
   return manager;
 }
 
-export async function logRegistryFromTrust(trust: LogTrust, transport: TransportConfig | undefined): Promise<LogRegistry> {
-  const variants = (['managed', 'profile', 'policyDocument', 'policyUrl'] as const).filter(k => trust[k] !== undefined);
-  if (variants.length !== 1) {
-    throw new ArgumentError(`logTrust requires exactly one of managed, profile, policyDocument, policyUrl; got ${variants.length}`);
+export function validateLogTrust(trust: LogTrust): void {
+  const variants = [trust.discovery, trust.managed ?? trust.profiles, trust.policyDocument, trust.policyUrl];
+  if (variants.filter(value => value !== undefined).length !== 1) {
+    throw new ArgumentError('logTrust requires exactly one of discovery, managed, profiles, policyDocument, policyUrl (managed may include profiles)');
   }
-  if (trust.managed !== undefined) {
-    if (trust.managed !== true) throw new ArgumentError('logTrust.managed must be true when present');
-    return createDnsidManagedVerificationRegistry({ resourceFetcher: createDefaultC2spBoundedResourceFetcher(transport) });
+  if (trust.managed !== undefined && trust.managed !== true) throw new ArgumentError('logTrust.managed must be true when present');
+  if (trust.discovery !== undefined && trust.discovery !== true) throw new ArgumentError('logTrust.discovery must be true when present');
+  if (trust.profiles !== undefined && (!Array.isArray(trust.profiles) || !trust.profiles.length)) throw new ArgumentError('logTrust.profiles must be a nonempty array');
+  if (trust.policyUrl !== undefined && (typeof trust.policyUrl !== 'string' || !trust.policyUrl.trim())) throw new ArgumentError('logTrust.policyUrl must not be blank');
+}
+
+export async function logRegistryFromTrust(trust: LogTrust, transport: TransportConfig | undefined): Promise<LogRegistry> {
+  validateLogTrust(trust);
+  const profiles = trust.profiles?.map(profile => {
+    try { return parseC2spTlogTrustProfile(new TextEncoder().encode(JSON.stringify(profile))); }
+    catch (cause) { throw new ArgumentError(`invalid logTrust profile: ${(cause as Error).message}`); }
+  });
+  if (trust.managed) {
+    return createDnsidManagedVerificationRegistry({
+      additionalProfiles: profiles,
+      resourceFetcher: createDefaultC2spBoundedResourceFetcher(transport),
+    });
   }
   return createC2spTlogVerificationRegistry({
-    trustProfile: trust.profile && parseC2spTlogTrustProfile(new TextEncoder().encode(JSON.stringify(trust.profile))),
+    discovery: trust.discovery,
+    trustProfiles: profiles,
     policyDocument: trust.policyDocument,
     policyUrl: trust.policyUrl,
     transport,
     checkpointMaxAge: MANAGED_DEFAULTS_MS,
-    maxBundleLifetimeMs: trust.profile ? MANAGED_DEFAULTS_MS : undefined,
+    maxBundleLifetimeMs: profiles || trust.discovery ? MANAGED_DEFAULTS_MS : undefined,
     allowedClockSkew: 0,
   });
 }

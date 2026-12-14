@@ -890,7 +890,7 @@ Defined in: [packages/protocol/src/verified-domain.ts:327](https://github.com/dn
 
 ### IdentityManager
 
-Defined in: [packages/protocol/src/identity-manager.ts:336](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L336)
+Defined in: [packages/protocol/src/identity-manager.ts:342](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L342)
 
 Core DNSid protocol facade.
 
@@ -912,7 +912,7 @@ concrete key storage live in sibling packages.
 new IdentityManager(config?, deps?): IdentityManager;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:358](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L358)
+Defined in: [packages/protocol/src/identity-manager.ts:365](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L365)
 
 ###### Parameters
 
@@ -944,7 +944,7 @@ Injected runtime objects. The protocol core has no default DNS/HTTPS
 readonly config: DnsidConfig & object;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:338](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L338)
+Defined in: [packages/protocol/src/identity-manager.ts:344](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L344)
 
 Validated immutable snapshot. `identity` is absent for verification-only managers.
 
@@ -972,7 +972,7 @@ verification: VerificationConfig;
 canonicalizeLogEvent(event): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:421](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L421)
+Defined in: [packages/protocol/src/identity-manager.ts:428](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L428)
 
 ###### Parameters
 
@@ -992,7 +992,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:421](https://github.com/d
 createTxtRecord(): Promise<string>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:566](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L566)
+Defined in: [packages/protocol/src/identity-manager.ts:573](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L573)
 
 Builds and signs the `_dnsid` TXT record for DNS publication.
 
@@ -1008,7 +1008,7 @@ Builds and signs the `_dnsid` TXT record for DNS publication.
 evictDomain(domain): void;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1078](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1078)
+Defined in: [packages/protocol/src/identity-manager.ts:1126](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1126)
 
 Removes a domain from the IdentityManager cache.
 
@@ -1030,7 +1030,7 @@ Removes a domain from the IdentityManager cache.
 getEntityKeySet(): Promise<JWKS>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:528](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L528)
+Defined in: [packages/protocol/src/identity-manager.ts:535](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L535)
 
 Returns the accountable-entity public key set for ek JWKS publication.
 
@@ -1046,7 +1046,7 @@ Returns the accountable-entity public key set for ek JWKS publication.
 getKeyProvider(): KeyProvider;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:399](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L399)
+Defined in: [packages/protocol/src/identity-manager.ts:406](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L406)
 
 ###### Returns
 
@@ -1060,7 +1060,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:399](https://github.com/d
 getKeySet(): Promise<JWKS>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:521](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L521)
+Defined in: [packages/protocol/src/identity-manager.ts:528](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L528)
 
 Returns the local identity's operational public key set for ku JWKS publication.
 
@@ -1076,7 +1076,7 @@ Returns the local identity's operational public key set for ku JWKS publication.
 loadDomainLog(vd): Promise<DomainLog>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:1064](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1064)
+Defined in: [packages/protocol/src/identity-manager.ts:1112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L1112)
 
 Loads the full verified event history for a domain from its bound lifecycle log.
 
@@ -1102,7 +1102,7 @@ refreshDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:622](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L622)
+Defined in: [packages/protocol/src/identity-manager.ts:629](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L629)
 
 Fully verifies new identity evidence without cached-result fallback.
 
@@ -1136,7 +1136,7 @@ Fully verifies new identity evidence without cached-result fallback.
 requiredLogSignatures(event): LogSignerRole[];
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:426](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L426)
+Defined in: [packages/protocol/src/identity-manager.ts:433](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L433)
 
 ###### Parameters
 
@@ -1156,7 +1156,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:426](https://github.com/d
 rotateOperationalKey(options): Promise<OperationalKeyRotationResult>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:536](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L536)
+Defined in: [packages/protocol/src/identity-manager.ts:543](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L543)
 
 Runs the draft-01 operational-key rotation transaction.
 
@@ -1178,7 +1178,7 @@ Runs the draft-01 operational-key rotation transaction.
 signAndWriteEvent(event): Promise<string>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:414](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L414)
+Defined in: [packages/protocol/src/identity-manager.ts:421](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L421)
 
 Signs and appends a lifecycle event to the local identity log.
 
@@ -1200,7 +1200,7 @@ Signs and appends a lifecycle event to the local identity log.
 signEvent(event, role): Promise<LogEvent>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:439](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L439)
+Defined in: [packages/protocol/src/identity-manager.ts:446](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L446)
 
 ###### Parameters
 
@@ -1229,7 +1229,7 @@ signEventWithProvider(
 ): Promise<LogEvent>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:449](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L449)
+Defined in: [packages/protocol/src/identity-manager.ts:456](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L456)
 
 ###### Parameters
 
@@ -1265,7 +1265,7 @@ verifyDomain(
 ): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:617](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L617)
+Defined in: [packages/protocol/src/identity-manager.ts:624](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L624)
 
 Verifies a DNSid identity according to the protocol, then enforces configured
 `trustedEntities` acceptance. Acceptance runs per invocation, including cache hits,
@@ -1301,7 +1301,7 @@ and is never cached; a denial leaves valid protocol evidence cached.
 verifyLocalPublication(options?): Promise<VerifiedDomain>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:627](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L627)
+Defined in: [packages/protocol/src/identity-manager.ts:634](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L634)
 
 Verifies fresh publication of this manager's own identity, without application-peer or counterparty acceptance checks.
 
@@ -1323,7 +1323,7 @@ Verifies fresh publication of this manager's own identity, without application-p
 writeSignedEvent(event): Promise<string>;
 ```
 
-Defined in: [packages/protocol/src/identity-manager.ts:494](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L494)
+Defined in: [packages/protocol/src/identity-manager.ts:501](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L501)
 
 ###### Parameters
 
@@ -1710,7 +1710,7 @@ new LogRegistry(): LogRegistry;
 newReader(lr, options?): LogReader;
 ```
 
-Defined in: [packages/protocol/src/log-registry.ts:43](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L43)
+Defined in: [packages/protocol/src/log-registry.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L47)
 
 Creates a LogReader bound to the given lr string.
 Returns a NoopLogReader if no factory is registered for the method.
@@ -1744,10 +1744,14 @@ ParseError if lr is malformed (no colon, empty method, or method violates patter
 ##### register()
 
 ```ts
-register(method, factory): void;
+register(
+   method,
+   factory,
+   options?
+): void;
 ```
 
-Defined in: [packages/protocol/src/log-registry.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L29)
+Defined in: [packages/protocol/src/log-registry.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L32)
 
 Registers a factory for the given method name (e.g. "algorand", "ctlog", "scitt").
 
@@ -1760,6 +1764,12 @@ Registers a factory for the given method name (e.g. "algorand", "ctlog", "scitt"
 ###### factory
 
 `LogReaderFactory`
+
+###### options?
+
+###### isolated?
+
+`boolean`
 
 ###### Returns
 
@@ -1777,7 +1787,7 @@ ArgumentError if method does not match [a-z][a-z0-9-]*
 snapshot(): LogRegistry;
 ```
 
-Defined in: [packages/protocol/src/log-registry.ts:19](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L19)
+Defined in: [packages/protocol/src/log-registry.ts:21](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L21)
 
 Copies method selection for an immutable manager verification context.
 
@@ -3272,7 +3282,7 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 ### NoopLogReader
 
-Defined in: [packages/protocol/src/log-registry.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L65)
+Defined in: [packages/protocol/src/log-registry.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L69)
 
 Returned by LogRegistry.newReader when no factory is registered for the method.
 Every method raises VerificationError{code: LogError}.
@@ -3291,7 +3301,7 @@ Every method raises VerificationError{code: LogError}.
 new NoopLogReader(method): NoopLogReader;
 ```
 
-Defined in: [packages/protocol/src/log-registry.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L68)
+Defined in: [packages/protocol/src/log-registry.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L72)
 
 ###### Parameters
 
@@ -3313,7 +3323,7 @@ Defined in: [packages/protocol/src/log-registry.ts:68](https://github.com/dnsid-
 canonical(_event): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [packages/protocol/src/log-registry.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L79)
+Defined in: [packages/protocol/src/log-registry.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L83)
 
 Returns the canonical byte representation of the event for this log method.
 Used to verify the signatures required by the log method on events read from the log.
@@ -3341,7 +3351,7 @@ MUST produce identical output to Log.canonical for the same supported event.
 keyTimestamp(_domain, _keyThumbprint): Promise<Date>;
 ```
 
-Defined in: [packages/protocol/src/log-registry.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L80)
+Defined in: [packages/protocol/src/log-registry.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L84)
 
 Returns the timestamp at which the given key thumbprint was bound to the domain
 (ISSUANCE or KEY_ROTATION event). Used for ka validation.
@@ -3372,7 +3382,7 @@ Returns the timestamp at which the given key thumbprint was bound to the domain
 readEvent(_ref): Promise<LogEvent>;
 ```
 
-Defined in: [packages/protocol/src/log-registry.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L84)
+Defined in: [packages/protocol/src/log-registry.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L88)
 
 Reads a single event by its log reference.
 MUST verify inclusion proof and timestamp proof before returning.
@@ -3399,7 +3409,7 @@ MUST verify inclusion proof and timestamp proof before returning.
 rebuildHistory(_domain): Promise<LogEvent[]>;
 ```
 
-Defined in: [packages/protocol/src/log-registry.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L85)
+Defined in: [packages/protocol/src/log-registry.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L89)
 
 Rebuilds the full event history for the domain in authoritative log order.
 MUST verify inclusion proofs, timestamp proofs, append-only consistency, and
@@ -3438,7 +3448,7 @@ verifyBilateralBinding(
 }>;
 ```
 
-Defined in: [packages/protocol/src/log-registry.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L81)
+Defined in: [packages/protocol/src/log-registry.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L85)
 
 Verifies draft-01 bilateral ISSUANCE binding for the current TXT record.
 
@@ -3476,7 +3486,7 @@ Verifies draft-01 bilateral ISSUANCE binding for the current TXT record.
 verifyNonRevocation(_domain, _at): Promise<LoggedStateEvidence>;
 ```
 
-Defined in: [packages/protocol/src/log-registry.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L83)
+Defined in: [packages/protocol/src/log-registry.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L87)
 
 Verifies that the domain is neither REVOKED nor RETIRED at the given timestamp.
 Raises on a terminal state or if complete, fresh evidence cannot be established.
@@ -3512,7 +3522,7 @@ verifyOperationalContinuity(
 ): Promise<void>;
 ```
 
-Defined in: [packages/protocol/src/log-registry.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L82)
+Defined in: [packages/protocol/src/log-registry.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-registry.ts#L86)
 
 Verifies KEY_ROTATION continuity from ISSUANCE to the current operational key.
 

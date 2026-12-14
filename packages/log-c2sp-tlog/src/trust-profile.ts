@@ -5,7 +5,7 @@ import { equalBytes } from './bytes.ts';
 import { parseJsonNoDuplicateMembers } from './canonical.ts';
 import { C2spTlogParseError } from './errors.ts';
 import { parseC2spTlogLr, type C2spTlogScope } from './lr.ts';
-import { normalizedOriginPolicy, parseC2spPolicyFile } from './policy.ts';
+import { normalizedOriginPolicy, parseC2spPolicyFile, policyKeys } from './policy.ts';
 import { parseSignedNoteVerifierKey, type SignedNoteKey } from './signed-note.ts';
 
 const MEMBERS = ['bundle_verifier_keys', 'log_prefix', 'scope', 'tlog_policy', 'version'];
@@ -27,10 +27,9 @@ export function parseC2spTlogTrustProfile(bytes: Uint8Array): C2spTlogTrustProfi
     || typeof object.tlog_policy !== 'string' || !Array.isArray(object.bundle_verifier_keys)) {
     throw new C2spTlogParseError('invalid C2SP tlog trust profile');
   }
-  const reference = parseC2spTlogLr(`c2sp-tlog:${object.scope}:${object.log_prefix}#trust-profile`);
   const policyDocument = new TextEncoder().encode(object.tlog_policy);
-  if (object.bundle_verifier_keys.length === 0 || object.bundle_verifier_keys.some(key => typeof key !== 'string' || key.length === 0)) {
-    throw new C2spTlogParseError('C2SP tlog trust profile requires bundle verifier keys');
+  if (object.bundle_verifier_keys.some(key => typeof key !== 'string' || key.length === 0)) {
+    throw new C2spTlogParseError('invalid C2SP tlog trust profile bundle verifier key');
   }
   const keyStrings = object.bundle_verifier_keys as string[];
   if (new Set(keyStrings).size !== keyStrings.length) throw new C2spTlogParseError('C2SP tlog trust profile bundle verifier keys must be distinct');
@@ -42,8 +41,8 @@ export function parseC2spTlogTrustProfile(bytes: Uint8Array): C2spTlogTrustProfi
   });
   const profile = {
     version: 1 as const,
-    scope: reference.scope,
-    logPrefix: reference.logPrefix,
+    scope: object.scope as C2spTlogScope,
+    logPrefix: object.log_prefix,
     policyDocument,
     bundleVerifierKeys,
   };
@@ -52,18 +51,22 @@ export function parseC2spTlogTrustProfile(bytes: Uint8Array): C2spTlogTrustProfi
 }
 
 export function validateC2spTlogTrustProfile(profile: C2spTlogTrustProfile): void {
-  if (!profile || typeof profile !== 'object' || Array.isArray(profile) || profile.version !== 1
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile) || Object.keys(profile).length !== 5 || profile.version !== 1
     || typeof profile.scope !== 'string' || typeof profile.logPrefix !== 'string'
-    || !(profile.policyDocument instanceof Uint8Array) || !Array.isArray(profile.bundleVerifierKeys)
-    || profile.bundleVerifierKeys.length === 0) {
+    || !(profile.policyDocument instanceof Uint8Array) || !Array.isArray(profile.bundleVerifierKeys)) {
     throw new C2spTlogParseError('invalid C2SP tlog trust profile');
   }
   const reference = parseC2spTlogLr(`c2sp-tlog:${profile.scope}:${profile.logPrefix}#trust-profile`);
   const text = new TextDecoder('utf-8', { fatal: true }).decode(profile.policyDocument);
-  const checkpointKeys = normalizedOriginPolicy(parseC2spPolicyFile(text), reference.origin);
+  if (reference.scope !== profile.scope || reference.logPrefix !== profile.logPrefix) throw new C2spTlogParseError('invalid trust profile selector');
+  const policy = parseC2spPolicyFile(text);
+  const checkpointKeys = normalizedOriginPolicy(policy, reference.origin);
+  if (reference.scope === 'public' && (checkpointKeys.quorum === 0 || checkpointKeys.logKeys.some(k => k.signatureType?.[0] !== 1))) {
+    throw new C2spTlogParseError('public C2SP policy requires Ed25519 log keys and a witness quorum');
+  }
   validateC2spBundleVerifierKeys(
     profile.bundleVerifierKeys,
-    [...checkpointKeys.logKeys, ...checkpointKeys.witnessKeys],
+    policyKeys(policy),
     'dnsid-stream-bundle',
   );
 }
@@ -75,7 +78,7 @@ export function validateC2spBundleVerifierKeys(
   requiredName?: string,
 ): void {
   if (!Array.isArray(keys)) throw new C2spTlogParseError('C2SP tlog bundle verifier keys must be an array');
-  keys.forEach(key => validateBundleKey(key, requiredName));
+  for (const key of keys) validateBundleKey(key, requiredName);
   const ids = keys.map(key => `${key.name}+${bytesToHex(key.keyId!)}`);
   const publicKeys = keys.map(key => bytesToHex(key.keyBytes));
   if (new Set(ids).size !== ids.length || new Set(publicKeys).size !== publicKeys.length) {

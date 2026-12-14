@@ -19,6 +19,12 @@ interface SharedVerification {
   finished?: boolean;
 }
 
+class RequiresIsolatedVerification extends Error {}
+
+interface LogAdmission {
+  session?: Awaited<ReturnType<NonNullable<LogReader['beginLogVerification']>>>;
+}
+
 interface IdentityEvidence {
   jwks: JWKS;
   tlsCert: TLSCertificate | null;
@@ -347,6 +353,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
   private readonly browserManagedTls: boolean;
   private readonly inFlightVerifications = new Map<string, SharedVerification>();
   private readonly inFlightStatusRefreshes = new Map<string, SharedVerification>();
+  private readonly isolatedLookups = new Map<string, AbortSignal>();
   private readonly inFlightRefreshes = new Map<string, SharedVerification>();
 
   /**
@@ -656,12 +663,46 @@ export class IdentityManager implements RefreshingIdentityResolver {
       throw new ArgumentError(`domain is not a valid FQDN: ${(e as Error).message}`);
     }
 
-    // Shared/coalesced work ends here; everything below is per-invocation policy.
-    const result = await this.verifyReusableIdentity(domain, peerCert, signal, refresh, enforceAcceptance);
+    if (!this.logRegistry?.requiresIsolation || (!refresh && this.cache.get(domain))) {
+      try {
+        const result = await this.verifyReusableIdentity(domain, peerCert, signal, refresh, enforceAcceptance);
+        this.checkInvocation(result, domain, peerCert, enforceAcceptance);
+        return result;
+      } catch (cause) {
+        // A composed registry may not advertise isolation until it binds the reader.
+        if (!(cause instanceof RequiresIsolatedVerification)) throw cause;
+      }
+    }
+
+    const admission: LogAdmission = {};
+    this.isolatedLookups.set(domain, signal);
+    if (refresh) this.inFlightStatusRefreshes.delete(domain);
+    try {
+      const result = await this.verifyDomainUncached(domain, signal, refresh, undefined, admission);
+      const publish = () => {
+        if (!signal.aborted && this.isolatedLookups.get(domain) === signal) {
+          this.inFlightStatusRefreshes.delete(domain);
+          this.cache.put(domain, result);
+        }
+      };
+      const pending = admission.session?.pending();
+      if (!pending) publish();
+      this.checkInvocation(result, domain, peerCert, enforceAcceptance);
+      if (pending) {
+        await admission.session!.commit(signal);
+        this.requireFreshEvidence(result);
+        publish();
+      }
+      return result;
+    } finally {
+      if (this.isolatedLookups.get(domain) === signal) this.isolatedLookups.delete(domain);
+    }
+  }
+
+  private checkInvocation(result: VerifiedDomain, domain: string, peerCert: TLSCertificate | undefined, enforceAcceptance: boolean): void {
     if (enforceAcceptance) verifyMtlsPeer(result.record, domain, peerCert);
     if (enforceAcceptance) this.enforceCounterpartyAcceptance(result);
     this.requireFreshEvidence(result);
-    return result;
   }
 
   /** Static allowlist / key-pin check. No policy configured means no decision; `[]` denies all. */
@@ -768,7 +809,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
     }
   }
 
-  private async verifyDomainUncached(domain: string, signal: AbortSignal, revalidate = false, onInactive = () => this.evictDomain(domain)): Promise<VerifiedDomain> {
+  private async verifyDomainUncached(domain: string, signal: AbortSignal, revalidate = false, onInactive = () => this.evictDomain(domain), admission?: LogAdmission): Promise<VerifiedDomain> {
     const dnsAcquiredAt = Date.now(); // Lookup start is conservative even for injected resolvers.
     let txtRecords: TXTRecord[];
     let dnssecState: DNSSECState;
@@ -901,7 +942,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
     let statusCheck: PromiseSettledResult<AgentStatus>;
     try {
       [identity, statusCheck] = await Promise.allSettled([
-        this.verifyIdentityEvidence(domain, record, recordSigningJwks, recordSigningTlsCert, signingKey, fanout.signal, revalidate).catch((e: unknown) => {
+        this.verifyIdentityEvidence(domain, record, recordSigningJwks, recordSigningTlsCert, signingKey, fanout.signal, revalidate, admission).catch((e: unknown) => {
           if (!statusMayReplaceIdentityError(e)) fanout.abort();
           throw e;
         }),
@@ -961,6 +1002,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
     signingKey: DnsIdJWK,
     signal: AbortSignal,
     revalidate: boolean,
+    admission?: LogAdmission,
   ): Promise<IdentityEvidence> {
     let jwks = recordSigningJwks;
     let tlsCert = recordSigningTlsCert;
@@ -1003,7 +1045,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
       }
     }
 
-    let logReader;
+    let logReader: LogReader;
     try {
       logReader = this.logRegistry
         ? this.logRegistry.newReader(record.lr, { signal, revalidate })
@@ -1031,6 +1073,12 @@ export class IdentityManager implements RefreshingIdentityResolver {
     if (signingKeyThumbprint === operationalThumbprint) {
       throw new VerificationError('ek and ku keys must be distinct', { code: VerificationCode.RecordInvalid });
     }
+    const retained = logReader;
+    if (logReader.beginLogVerification) {
+      if (!admission) throw new RequiresIsolatedVerification();
+      admission.session = await logReader.beginLogVerification(signingKey, signal);
+      logReader = admission.session.reader;
+    }
     const binding = await waitForVerification(() => logReader.verifyBilateralBinding(record, signingKey, operationalKey), signal);
     await waitForVerification(() => logReader.verifyOperationalContinuity(domain, binding.initialOperationalThumbprint, operationalThumbprint), signal);
 
@@ -1043,7 +1091,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
         });
       }
     }
-    return { jwks, tlsCert, signingKeyThumbprint, logReader, keyBoundAt };
+    return { jwks, tlsCert, signingKeyThumbprint, logReader: retained, keyBoundAt };
   }
 
   /** Post-sg status branch: fetch su and require ACTIVE. */
@@ -1082,6 +1130,7 @@ export class IdentityManager implements RefreshingIdentityResolver {
     } catch (e) {
       throw new ArgumentError(`domain is not a valid FQDN: ${(e as Error).message}`);
     }
+    this.isolatedLookups.delete(normalized);
     this.inFlightRefreshes.delete(normalized);
     this.inFlightVerifications.delete(normalized);
     this.inFlightStatusRefreshes.delete(normalized);

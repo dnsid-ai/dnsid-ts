@@ -10,7 +10,7 @@ import { advanceTrustedC2spCheckpoint, type C2spConsistencyProofSource, type Tru
 import { C2spTlogParseError, C2spTlogVerificationError } from './errors.ts';
 import { parseC2spTlogLr, type ParsedC2spTlogLr } from './lr.ts';
 import { sha256, verifyInclusion } from './merkle.ts';
-import { enforceCheckpointPolicy, normalizedOriginPolicy, parseC2spPolicyFile } from './policy.ts';
+import { enforceCheckpointPolicy, policyKeys, parseC2spPolicyFile } from './policy.ts';
 import type { SignedNoteKey } from './signed-note.ts';
 import { stitchVerifiedMigrationHistory, stitchVerifiedMigrationReferences, verifyStreamLifecycle, type MigrationVerificationResult, type StreamVerifierOptions, type VerifiedLifecycleEvent } from './stream-verifier.ts';
 
@@ -203,7 +203,7 @@ export function parseC2spStreamBundle(bytes: Uint8Array, options: ParseC2spStrea
  */
 export async function verifyC2spStreamBundle(bytes: Uint8Array, options: VerifyC2spStreamBundleOptions): Promise<VerifiedC2spStreamBundle> {
   return withVerificationBudget(async signal => {
-    const verified = await verifyC2spStreamBundleContents(bytes, { ...options, signal });
+    const { acceptedWitnessTimestamps: _timestamps, ...verified } = await verifyC2spStreamBundleContents(bytes, { ...options, signal });
     await advanceTrustedC2spCheckpoint(options.trustedCheckpointStore, verified.bundle.reference, verified.bundle.checkpoint, verified.checkpointWitnessTime, {
       signal,
       consistencyProofSource: options.consistencyProofSource,
@@ -213,7 +213,7 @@ export async function verifyC2spStreamBundle(bytes: Uint8Array, options: VerifyC
 }
 
 /** @internal Fully verifies bundle contents without mutating trusted checkpoint state. */
-export async function verifyC2spStreamBundleContents(bytes: Uint8Array, options: VerifyC2spStreamBundleContentsOptions): Promise<VerifiedC2spStreamBundle> {
+export async function verifyC2spStreamBundleContents(bytes: Uint8Array, options: VerifyC2spStreamBundleContentsOptions): Promise<VerifiedC2spStreamBundle & { acceptedWitnessTimestamps: number[] }> {
   const bundle = parseC2spStreamBundle(bytes, options);
   const expectedFqdn = normalizeFQDN(options.expectedFqdn, true);
   const expectedReference = parseC2spTlogLr(options.expectedLogReference);
@@ -225,8 +225,7 @@ export async function verifyC2spStreamBundleContents(bytes: Uint8Array, options:
   if (!equalBytes(bundle.policyHash, sha256(options.policyBytes))) throw new C2spTlogVerificationError('stream bundle policy_hash mismatch');
   const policyText = new TextDecoder('utf-8', { fatal: true }).decode(options.policyBytes);
   const policy = parseC2spPolicyFile(policyText);
-  const checkpointKeys = normalizedOriginPolicy(policy, bundle.reference.origin);
-  verifyBundleSignature(bundle, options.bundleKeys, [...checkpointKeys.logKeys, ...checkpointKeys.witnessKeys]);
+  verifyBundleSignature(bundle, options.bundleKeys, policyKeys(policy));
   const nowMs = options.nowMs ?? Date.now();
   const maxClockSkewMs = nonNegativeInteger(options.maxClockSkewMs ?? 0, 'maxClockSkewMs');
   const policyResult = enforceCheckpointPolicy(bundle.checkpoint, bundle.reference.origin, policy, bundle.reference.scope, nowMs, maxClockSkewMs);
@@ -277,7 +276,7 @@ export async function verifyC2spStreamBundleContents(bytes: Uint8Array, options:
     lifecycle = await stitchVerifiedMigrationHistory(bundle.fqdn, lifecycle, migration);
   }
   const activeOperationalKeyThumbprint = activeOperationalThumbprint(lifecycle);
-  return { bundle, events: verified, lifecycle, historyReferences, activeOperationalKeyThumbprint, checkpointWitnessTime: witnessTime };
+  return { bundle, acceptedWitnessTimestamps: policyResult.acceptedWitnessTimestamps, events: verified, lifecycle, historyReferences, activeOperationalKeyThumbprint, checkpointWitnessTime: witnessTime };
 }
 
 function parseEvent(value: unknown, position: number, treeSize: number): C2spStreamBundleEvent {

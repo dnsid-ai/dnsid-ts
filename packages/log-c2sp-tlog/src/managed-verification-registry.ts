@@ -1,12 +1,7 @@
 import { ArgumentError, LogRegistry } from '@dnsid-ai/protocol';
-import { InMemoryTrustedC2spCheckpointStore, type TrustedC2spCheckpointStore } from './checkpoint-trust.ts';
-import { C2spTlogParseError } from './errors.ts';
-import { parseC2spTlogLr } from './lr.ts';
-import {
-  createDefaultC2spBoundedResourceFetcher,
-  type C2spBoundedResourceFetcher,
-} from './stream-source.ts';
-import { parseC2spTlogTrustProfile } from './trust-profile.ts';
+import type { TrustedC2spCheckpointStore } from './checkpoint-trust.ts';
+import type { C2spBoundedResourceFetcher } from './stream-source.ts';
+import { parseC2spTlogTrustProfile, type C2spTlogTrustProfile } from './trust-profile.ts';
 import type { C2spMigrationVerificationLimits } from './reader.ts';
 import { createC2spTlogVerificationRegistry } from './verification-registry.ts';
 
@@ -116,6 +111,8 @@ export const DNSID_MANAGED_LOG_ORIGINS: readonly string[] = Object.freeze(MANAGE
 
 /** Shared infrastructure for {@link createDnsidManagedVerificationRegistry}. */
 export interface DnsidManagedVerificationOptions {
+  /** Caller profiles cannot replace a managed selector or reuse its origin. */
+  additionalProfiles?: C2spTlogTrustProfile[];
   /** Cumulative predecessor limits; defaults to depth 8, 10,000 events, and 8 MiB. */
   migrationLimits?: C2spMigrationVerificationLimits;
   /** Bounded transport shared by every managed log reader. */
@@ -145,42 +142,24 @@ export async function createDnsidManagedVerificationRegistry(
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new ArgumentError('DNSid managed verification options must be an object');
   }
-  const resourceFetcher = options.resourceFetcher ?? createDefaultC2spBoundedResourceFetcher();
-  const trustedCheckpointStore = options.trustedCheckpointStore ?? new InMemoryTrustedC2spCheckpointStore();
-  const readers = new Map<string, LogRegistry>();
-  const registry = new LogRegistry();
-
-  for (const entry of MANAGED_CATALOG) {
-    const catalogReference = parseC2spTlogLr(`c2sp-tlog:${entry.scope}:${entry.logPrefix}#catalog`);
-    const key = selector(catalogReference.scope, catalogReference.logPrefix);
-    if (readers.has(key)) throw new C2spTlogParseError('duplicate DNSid managed trust selector');
-
-    const trustProfile = parseC2spTlogTrustProfile(entry.trustProfileDocument);
-    if (trustProfile.scope !== entry.scope || trustProfile.logPrefix !== entry.logPrefix) {
-      throw new C2spTlogParseError('DNSid managed trust profile selector mismatch');
-    }
-    readers.set(key, await createC2spTlogVerificationRegistry({
-      trustProfile,
-      resourceFetcher,
-      trustedCheckpointStore,
-      migrationReaderFactory: (previous, child) => registry.newReader(previous, child),
-      migrationLimits: options.migrationLimits,
-      checkpointMaxAge: TEN_MINUTES_MS,
-      maxBundleLifetimeMs: TEN_MINUTES_MS,
-      allowedClockSkew: 0,
-      signal: options.signal,
-    }));
+  if (options.additionalProfiles !== undefined && !Array.isArray(options.additionalProfiles)) {
+    throw new ArgumentError('additionalProfiles must be an array');
   }
-
-  registry.register('c2sp-tlog', (lr, invocation) => {
-    const reference = parseC2spTlogLr(lr);
-    const selected = readers.get(selector(reference.scope, reference.logPrefix));
-    if (!selected) throw new C2spTlogParseError('unknown DNSid managed trust selector');
-    return selected.newReader(lr, invocation);
+  const trustProfiles = MANAGED_CATALOG.map(entry => {
+    const profile = parseC2spTlogTrustProfile(entry.trustProfileDocument);
+    if (profile.scope !== entry.scope || profile.logPrefix !== entry.logPrefix) {
+      throw new ArgumentError('DNSid managed trust profile selector mismatch');
+    }
+    return profile;
   });
-  return registry;
-}
-
-function selector(scope: string, logPrefix: string): string {
-  return `${scope}\0${logPrefix}`;
+  return createC2spTlogVerificationRegistry({
+    trustProfiles: trustProfiles.concat(options.additionalProfiles ?? []),
+    resourceFetcher: options.resourceFetcher,
+    trustedCheckpointStore: options.trustedCheckpointStore,
+    migrationLimits: options.migrationLimits,
+    checkpointMaxAge: TEN_MINUTES_MS,
+    maxBundleLifetimeMs: TEN_MINUTES_MS,
+    allowedClockSkew: 0,
+    signal: options.signal,
+  });
 }
