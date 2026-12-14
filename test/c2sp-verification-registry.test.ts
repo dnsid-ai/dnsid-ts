@@ -186,6 +186,24 @@ describe('createC2spTlogVerificationRegistry', () => {
       .rejects.toMatchObject({ name: 'ArgumentError', message: expect.stringContaining('connectsToValidatedAddress') });
   });
 
+  it('validates discovery before I/O and requests only the bound HTTPS profile', async () => {
+    const fetchBounded = vi.fn(async (_url: string) => new TextEncoder().encode('{"version":1,"version":1}'));
+    const resourceFetcher = { fetchBounded, securityGuarantees: requiredC2spResourceFetchGuarantees };
+    const options = { resourceFetcher, discovery: true, maxBundleLifetimeMs: 60_000 };
+    for (const invalid of [
+      { discovery: false }, { policyDocument }, { policyUrl: '' }, { trustProfiles: [] }, { bundleVerifierKeys: [] },
+      { maxBundleLifetimeMs: undefined }, { scanLimits: { maxEntryBundleBytes: DEFAULT_C2SP_MAX_ENTRY_BUNDLE_BYTES + 1 } },
+    ]) {
+      await expect(createC2spTlogVerificationRegistry({ ...options, ...invalid })).rejects.toBeInstanceOf(ArgumentError);
+    }
+    const registry = await createC2spTlogVerificationRegistry(options);
+    expect(() => registry.newReader(firstLr.replace('https:', 'http:'))).toThrow();
+    const reader = registry.newReader('c2sp-tlog:testnet:https://log.example:8443/a/b#stream');
+    expect(fetchBounded).not.toHaveBeenCalled();
+    await expect(reader.rebuildHistory('agent.example')).rejects.toMatchObject({ transient: false });
+    expect(fetchBounded.mock.calls.map(([url]) => url)).toEqual(['https://log.example:8443/a/b/dnsid-trust-profile']);
+  });
+
   it('rejects redirects and oversized responses as non-transient and cancels oversized declared bodies', async () => {
     const redirected = safeFetcher(vi.fn(async () => new Response(null, {
       status: 302,

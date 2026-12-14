@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { DNSSECState, DnsIdTxtRecord, createIdentityVerifier, type DnsIdJWK } from '@dnsid-ai/sdk';
 import {
-  C2spTlogReader, canonicalBytes, checkpointPath, createC2spTlogVerificationRegistry,
+  C2spTlogReader, InMemoryTrustedC2spCheckpointStore, parseC2spTlogTrustProfile, canonicalBytes, checkpointPath, createC2spTlogVerificationRegistry,
   encodeEntryBundle, entryBundlePath, leafHash, merkleRootFromEntries, parseC2spPolicyFile,
   parseC2spTlogLr, parseCheckpoint, parseSignedNoteVerifierKey, requiredC2spResourceFetchGuarantees,
   signedC2spEntryBytes, type C2spMigrationVerificationLimits,
@@ -200,26 +200,37 @@ describe('recursive C2SP migration', () => {
     expect(verifyMigration).toHaveBeenCalledOnce();
   });
 
-  it('wires the convenience registry into IdentityManager without a custom migration callback', async () => {
+  it.each(['policy', 'catalog', 'discovery', 'denied'])('verifies two-hop migration with %s trust', async mode => {
     const testCase = caseFor('two-hop-keeps-key-age');
     testCase.logs = testCase.logs.map((log, index) => repackage(log, entryBytes(log), 10 + index));
     const resources = new Map<string, Uint8Array>();
-    for (const log of testCase.logs) {
-      const { logPrefix } = parseC2spTlogLr(log.lr);
+    const profiles = testCase.logs.map(log => {
+      const { scope, logPrefix } = parseC2spTlogLr(log.lr);
+      const profile = canonicalBytes({ version: 1, scope, log_prefix: logPrefix, tlog_policy: log.policy, bundle_verifier_keys: [] });
+      resources.set(`${logPrefix}/dnsid-trust-profile`, profile);
       resources.set(checkpointPath(logPrefix), Buffer.from(log.checkpoint));
       resources.set(entryBundlePath(logPrefix, 0, log.entries.length), encodeEntryBundle(entryBytes(log)));
-    }
+      return parseC2spTlogTrustProfile(profile);
+    });
     const policies = testCase.logs.map(log => log.policy.split('\n').find(line => line.startsWith('log '))).join('\n') + '\n' + testCase.logs[0]!.policy.split('\n').filter(line => !line.startsWith('log ')).join('\n');
+    const store = new InMemoryTrustedC2spCheckpointStore();
+    const fetchBounded = vi.fn(async (url: string) => {
+      const bytes = resources.get(url);
+      if (!bytes) throw new Error(`unexpected fixture URL: ${url}`);
+      return bytes;
+    });
+    const trust = mode === 'policy' ? { policyDocument: Buffer.from(policies) }
+      : mode === 'catalog' ? { trustProfiles: profiles } : { discovery: true, maxBundleLifetimeMs: 60_000 };
     const logRegistry = await createC2spTlogVerificationRegistry({
-      policyDocument: Buffer.from(policies), checkpointMaxAge: 10 ** 13,
-      resourceFetcher: { fetchBounded: async url => { const bytes = resources.get(url); if (!bytes) throw new Error(`unexpected fixture URL: ${url}`); return bytes; }, securityGuarantees: requiredC2spResourceFetchGuarantees },
+      ...trust, checkpointMaxAge: 10 ** 13, trustedCheckpointStore: store,
+      resourceFetcher: { fetchBounded, securityGuarantees: requiredC2spResourceFetchGuarantees },
     });
     const record = new DnsIdTxtRecord();
     Object.assign(record, { v: 'dnsid-draft-01', gi: 'example', ek: 'https://entity.example/jwks', ku: 'https://agent.example/jwks', su: 'https://agent.example/status', lr: testCase.logs[2]!.lr, agentFQDN: testCase.domain });
     record.sg = sign(null, Buffer.from(record.canonical()), privateKey(1)).toString('base64url');
     const operational = JSON.parse(entryBytes(testCase.logs[0]!)[0]!.toString()).ku;
     const tlsCert = { notAfter: new Date('2099-01-01'), san: [testCase.domain, 'entity.example'] };
-    const manager = createIdentityVerifier({}, {
+    const manager = createIdentityVerifier(mode === 'denied' ? { verification: { trustedEntities: [] } } : {}, {
       logRegistry,
       dnsResolver: { fetchTXT: async () => [[{ strings: [record.serialize()], ttl: 300 }], DNSSECState.UNSIGNED] },
       fetchJson: async url => {
@@ -229,8 +240,22 @@ describe('recursive C2SP migration', () => {
         throw new Error(`unexpected JSON URL: ${url}`);
       },
     });
+    const stored = () => Promise.all(testCase.logs.map(log => store.load(parseC2spTlogLr(log.lr).origin)));
+    const requests = () => fetchBounded.mock.calls.filter(([url]) => url.endsWith('/dnsid-trust-profile'));
+    expect(fetchBounded).not.toHaveBeenCalled();
+    if (mode === 'denied') {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        await expect(manager.verifyDomain(testCase.domain)).rejects.toMatchObject({ code: 'CounterpartyNotAccepted' });
+        expect(await stored()).toEqual([undefined, undefined, undefined]);
+        expect(requests()).toHaveLength(3 * attempt);
+      }
+      return;
+    }
     const verified = await manager.verifyDomain(testCase.domain);
+    expect(requests()).toHaveLength(mode === 'discovery' ? 3 : 0);
+    expect((await stored()).map(checkpoint => checkpoint!.discoveryScope)).toEqual(profiles.map(p => mode === 'discovery' ? p.scope : undefined));
     expect((await manager.loadDomainLog(verified)).events).toHaveLength(3);
+    expect(requests()).toHaveLength(mode === 'discovery' ? 6 : 0);
     await expect(verified.logReader.keyTimestamp(testCase.domain, testCase.operationalThumbprint)).resolves.toEqual(new Date((testCase.beforeGenesis + 1) * 1000));
   });
 });

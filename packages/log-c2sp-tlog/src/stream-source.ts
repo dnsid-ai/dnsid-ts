@@ -208,6 +208,7 @@ export class ScanStreamSource implements StreamSource {
     this.maxTreeSize = positiveInteger(options.maxTreeSize ?? DEFAULT_C2SP_MAX_TREE_SIZE, 'maxTreeSize');
     this.maxCheckpointBytes = positiveInteger(options.maxCheckpointBytes ?? DEFAULT_C2SP_MAX_CHECKPOINT_BYTES, 'maxCheckpointBytes');
     this.maxEntryBundleBytes = positiveInteger(options.maxEntryBundleBytes ?? DEFAULT_C2SP_MAX_ENTRY_BUNDLE_BYTES, 'maxEntryBundleBytes');
+    if (this.maxEntryBundleBytes > DEFAULT_C2SP_MAX_ENTRY_BUNDLE_BYTES) throw new C2spTlogVerificationError('maxEntryBundleBytes exceeds the fixed maximum');
     this.maxTotalEntryBytes = positiveInteger(options.maxTotalEntryBytes ?? DEFAULT_C2SP_MAX_TOTAL_ENTRY_BYTES, 'maxTotalEntryBytes');
     this.requestTimeoutMs = positiveInteger(options.requestTimeoutMs ?? DEFAULT_C2SP_REQUEST_TIMEOUT_MS, 'requestTimeoutMs');
   }

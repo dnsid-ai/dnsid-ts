@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   createC2spTlogVerificationRegistry,
+  createDnsidManagedVerificationRegistry,
+  parseC2spPolicyFile,
   parseC2spTlogTrustProfile,
   parseSignedNoteVerifierKey,
 } from '@dnsid-ai/log-c2sp-tlog';
@@ -60,7 +62,26 @@ describe('C2SP tlog trust profiles', () => {
     })).rejects.toThrow(/mutually exclusive/);
   });
 
+  it('adds an exact scanner-only profile without replacing managed trust', async () => {
+    const entry = parseC2spTlogTrustProfile(bytes(profile({ bundle_verifier_keys: [] })));
+    const registry = await createDnsidManagedVerificationRegistry({ additionalProfiles: [entry] });
+    registry.newReader('c2sp-tlog:public:https://log.example#stream');
+    registry.newReader('c2sp-tlog:public:https://log.dnsid.ai#stream');
+    expect(() => registry.newReader('c2sp-tlog:testnet:https://log.example#stream')).toThrow();
+    for (const other of [entry, { ...entry, scope: 'testnet' as const, logPrefix: 'http://log.example' }]) {
+      await expect(createC2spTlogVerificationRegistry({ trustProfiles: [entry, other] })).rejects.toThrow('duplicate');
+    }
+    await expect(createC2spTlogVerificationRegistry({ trustProfiles: [entry], requireStreamBundle: true })).rejects.toThrow('requireStreamBundle');
+  });
+
+  it('bounds policy groups before expanding reused subgroups', () => {
+    const groups = ['group g0 any primary', 'group g1 any primary g0'];
+    for (let i = 2; i < 20; i++) groups.push(`group g${i} any g${i - 1} g${i - 2}`);
+    expect(() => parseC2spPolicyFile(POLICY + groups.join('\n'))).toThrow('expansion limit');
+  });
+
   it.each([
+    ['public quorum none', bytes(profile({ tlog_policy: POLICY.replace('quorum primary', 'quorum none') }))],
     ['unknown member', bytes(profile({ extra: true }))],
     ['policy origin mismatch', bytes(profile({ log_prefix: 'https://other.example' }))],
     ['wrong signer name', bytes(profile({ bundle_verifier_keys: [KEYS[0]!.replace('dnsid-stream-bundle', 'other')] }))],

@@ -10,7 +10,7 @@ import { advanceTrustedC2spCheckpoint, type C2spConsistencyProofSource, type Tru
 import { C2spTlogParseError, C2spTlogVerificationError } from './errors.ts';
 import { parseC2spTlogLr, type ParsedC2spTlogLr } from './lr.ts';
 import { sha256, verifyInclusion } from './merkle.ts';
-import { enforceCheckpointPolicy, normalizedOriginPolicy, parseC2spPolicyFile } from './policy.ts';
+import { enforceCheckpointPolicy, policyKeys, parseC2spPolicyFile } from './policy.ts';
 import type { SignedNoteKey } from './signed-note.ts';
 import { stitchVerifiedMigrationHistory, stitchVerifiedMigrationReferences, verifyStreamLifecycle, type MigrationVerificationResult, type StreamVerifierOptions, type VerifiedLifecycleEvent } from './stream-verifier.ts';
 
@@ -225,8 +225,7 @@ export async function verifyC2spStreamBundleContents(bytes: Uint8Array, options:
   if (!equalBytes(bundle.policyHash, sha256(options.policyBytes))) throw new C2spTlogVerificationError('stream bundle policy_hash mismatch');
   const policyText = new TextDecoder('utf-8', { fatal: true }).decode(options.policyBytes);
   const policy = parseC2spPolicyFile(policyText);
-  const checkpointKeys = normalizedOriginPolicy(policy, bundle.reference.origin);
-  verifyBundleSignature(bundle, options.bundleKeys, [...checkpointKeys.logKeys, ...checkpointKeys.witnessKeys]);
+  verifyBundleSignature(bundle, options.bundleKeys, policyKeys(policy));
   const nowMs = options.nowMs ?? Date.now();
   const maxClockSkewMs = nonNegativeInteger(options.maxClockSkewMs ?? 0, 'maxClockSkewMs');
   const policyResult = enforceCheckpointPolicy(bundle.checkpoint, bundle.reference.origin, policy, bundle.reference.scope, nowMs, maxClockSkewMs);

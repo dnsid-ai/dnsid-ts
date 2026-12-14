@@ -5,7 +5,20 @@
 Both registry factories share one checkpoint store across their readers. The
 default `InMemoryTrustedC2spCheckpointStore` lasts only as long as that instance.
 Recreating it loses remembered trust. A genuinely unseen origin uses
-trust-on-first-use after independent checkpoint signature and witness checks.
+trust-on-first-use after checkpoint signature and witness checks.
+
+Discovery records include `discoveryScope`. Pinned and managed records omit it.
+Never share an origin between registries that use different policies. The reader
+rejects a scope mismatch, including a missing marker on a discovery record.
+Discovery does not pin endpoint keys.
+
+The default store admits at most 4,096 discovery origins. Existing origins
+remain usable at capacity. To recover, raise the limit in a custom store or
+migrate to larger storage with exclusive access. Preserve all checkpoints,
+scope markers and admission counts. Never evict records to reclaim capacity.
+For older stores, recover scope only from independently retained configuration.
+If provenance is missing, stop. A failed multi-origin publication can leave
+authorized checkpoints installed. Reconcile them before recovery.
 
 Checkpoint errors use `VerificationError.code === VerificationCode.LogError`
 and these non-transient `errorCategory` values:
@@ -55,8 +68,11 @@ An adapter must:
   32-byte `Uint8Array` root (SHA-256 of empty bytes for size zero), and valid
   `Date` witnessed time. Invalid caller input
   is `ArgumentError`; invalid stored state is `CHECKPOINT_STORE_ERROR`.
-- Return independent snapshots. Atomically compare all four fields, including
-  witnessed time. An absent expected state matches only an unseen origin; a
+- Return independent snapshots. Atomically compare all fields, including
+  witnessed time and optional `discoveryScope`. Never change or remove that
+  marker during advancement or re-baselining. Document a finite discovery
+  capacity and allocate a slot atomically with the first write. Preserve
+  ownership and counts across reopening. An absent expected state matches only an unseen origin; a
   failed comparison writes nothing. The verifier reloads and verifies continuity
   against the winner before another attempt.
 - Honor the supplied signal and remaining verification budget, including lock

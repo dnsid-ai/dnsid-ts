@@ -1,4 +1,4 @@
-import type { AgentStatusState, LogRef } from './types.ts';
+import type { AgentStatusState, DnsIdJWK, LogRef } from './types.ts';
 import type { LogEvent } from './log-events.ts';
 
 export type LogSignerRole = 'Entity' | 'Operational' | 'OperationalCountersignature' | 'PreviousOperational' | 'NewOperational';
@@ -55,6 +55,12 @@ export interface Log {
  * `canonical` only serializes an event; it does not verify log evidence.
  */
 export interface LogReader {
+  /** @internal Manager-owned verification; publish first checkpoints only after acceptance. */
+  beginLogVerification?(entity: DnsIdJWK, signal: AbortSignal): Promise<{
+    reader: LogReader;
+    pending(): boolean;
+    commit(signal: AbortSignal): Promise<void>;
+  }>;
   /**
    * Returns the canonical byte representation of the event for this log method.
    * Used to verify the signatures required by the log method on events read from the log.

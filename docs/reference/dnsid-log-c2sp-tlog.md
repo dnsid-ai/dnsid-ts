@@ -75,7 +75,7 @@ const registry = await createC2spTlogVerificationRegistry({
 });
 ```
 
-The factory fetches the policy with SSRF-safe destination checks, rejects redirects, requires HTTP 200, bounds decoded responses during reading, and uses the same bounded resource fetcher for log evidence. The example above supplies no bundle keys, so it uses a complete-log scan. With an independently distributed `trustProfile`, or `policyDocument`/`policyUrl` plus direct `bundleVerifierKeys`, set `maxBundleLifetimeMs` to enable bundle verification (and `checkpointMaxAge` for non-revocation); the default reader then prefers `{lr log-prefix}/streams/{fqdn}?format=bundle` and shares its verified lifecycle snapshot across binding, continuity, and key-age checks. A missing or temporarily unavailable endpoint falls back to the bounded complete-log scan. For growth from nonempty trusted state, the built-in reader verifies consistency from candidate-authenticated hash tiles. `requireStreamBundle` disables availability fallback, not tile reads. Tile or explicit proof-source failures never trigger a scan or another consistency source. Malformed, expired, invalid, rollback, or conflicting bundle evidence never falls back.
+The factory fetches the policy with SSRF-safe destination checks, rejects redirects, requires HTTP 200, bounds decoded responses during reading, and uses the same bounded resource fetcher for log evidence. The example above supplies no bundle keys, so it uses a complete-log scan. With independently distributed `trustProfiles` containing bundle keys, or `policyDocument`/`policyUrl` plus direct `bundleVerifierKeys`, set `maxBundleLifetimeMs` to enable bundle verification (and `checkpointMaxAge` for non-revocation); the default reader then prefers `{lr log-prefix}/streams/{fqdn}?format=bundle` and shares its verified lifecycle snapshot across binding, continuity, and key-age checks. A missing or temporarily unavailable endpoint falls back to the bounded complete-log scan. For growth from nonempty trusted state, the built-in reader verifies consistency from candidate-authenticated hash tiles. `requireStreamBundle` disables availability fallback, not tile reads. Tile or explicit proof-source failures never trigger a scan or another consistency source. Malformed, expired, invalid, rollback, or conflicting bundle evidence never falls back.
 
 For an explicit application decision to trust DNSid-managed DNSid logs, use the separately named managed factory:
 
@@ -88,6 +88,26 @@ const registry = await createDnsidManagedVerificationRegistry();
 It selects reviewed trust bundled with the SDK only for exact canonical `public` references to `https://log.dev.dnsid.ai`, `https://log.dnsid.ai`, `https://log.partners.dnsid.ai`, `https://log.stg.dnsid.ai`, `https://log.dev.knownsystems.ai`, `https://log.stg.knownsystems.ai`, or `https://log.knownsystems.ai`. Every one of them uses bundle-first verification with hash-tile checkpoint consistency and bounded raw-scan fallback only when bundle evidence is unavailable. Unknown scopes and prefixes fail closed. The generic factory never selects managed roots when trust is omitted.
 
 In a browser, pass `createBrowserC2spResourceFetcher(DNSID_MANAGED_LOG_ORIGINS)` as `resourceFetcher`. `DNSID_MANAGED_LOG_ORIGINS` lists the catalog's log origins.
+
+### Caller profiles and advertised logs
+
+Pass a nonempty `trustProfiles` array to the generic factory, or `additionalProfiles` to the managed factory. Parse each document with `parseC2spTlogTrustProfile`. Selection requires an exact scope and canonical prefix. Two profiles cannot share a checkpoint origin, even across schemes or scopes. An empty `bundle_verifier_keys` array selects the bounded scanner. `requireStreamBundle` requires keys in each profile.
+
+To let counterparties choose their own HTTPS logs:
+
+```ts
+const logRegistry = await createC2spTlogVerificationRegistry({
+  discovery: true,
+  checkpointMaxAge: 600_000,
+  maxBundleLifetimeMs: 600_000,
+});
+```
+
+Discovery is exclusive with configured trust. After authenticating the record, the manager fetches `{log-prefix}/dnsid-trust-profile` once per selector per uncached verification. The endpoint controls current log, witness and bundle keys. Compromise can misrepresent completeness. Public quorum checks still apply but cannot establish witness independence. Each refresh can change roots without resetting checkpoint continuity.
+
+The manager admits new origins only after verification and any configured `trustedEntities` checks. An empty list denies all. Without a list, any verified counterparty can consume checkpoint capacity. Private-host allowances apply to counterparty-selected paths and ports before acceptance. Direct reader calls approve the selected log and verified migration chain on success, without checking manager acceptance. Do not use them to bypass that policy.
+
+### Checkpoints and transport
 
 Set `checkpointMaxAge` when using `verifyNonRevocation`; omitting it makes that operation fail closed. Non-revocation reuses the reader's verified lifecycle snapshot while its checkpoint is within `checkpointMaxAge` and fetches new evidence otherwise. `allowedClockSkew` defaults to zero. The factory installs an in-memory trusted-checkpoint store by default; that protects against rollback only for the process lifetime. Inject a durable `trustedCheckpointStore` when protection must survive restarts. A custom `resourceFetcher` must implement the bounded fetch contract and truthfully report its network security guarantees. The default requires DNS/connection checks; the explicit browser model requires a trusted HTTPS-origin allowlist instead.
 
@@ -106,7 +126,7 @@ substitute empty trust; failed publication acknowledgment requires reconciliatio
 
 Never derive `policyUrl` from an unverified identity record, its `lr`, or a log prefix. Advanced deployments can compose `parseC2spPolicyFile`, `ScanStreamSource`, `registerC2spTlog`, and a custom checkpoint store directly for private transports, mirrors, archives, or portable bundles.
 
-Public verification needs a trusted local policy and complete stream evidence. A single inclusion proof proves historical inclusion only; it is not current lifecycle state or non-revocation evidence.
+Public verification needs an accepted policy and complete stream evidence. A single inclusion proof proves historical inclusion only; it is not current lifecycle state or non-revocation evidence.
 
 For self-managed new identity instances, generate and persist a stream ID with
 `generateC2spTlogStreamId()` (128 random bits, 22 unpadded base64url characters).
@@ -150,7 +170,7 @@ occurrence; an invalid-signature replay is not valid standalone evidence.
 Inbound migration is verified recursively by both verification-registry factories
 and `registerC2spTlog`. The generic registry resolves predecessors under its
 configured trust policy; the managed registry selects the predecessor's own
-managed trust profile. No trust is inferred from a migration event. A registry
+managed or caller-supplied profile. Discovery fetches the predecessor profile under the same HTTPS rules and verifies the signed cutoff. A registry
 restricted to one trust profile still rejects predecessors outside that profile.
 
 For directly constructed readers, set `migrationReaderFactory(lr, options)` to
@@ -462,7 +482,7 @@ DNSid method contract with signature-independent logical event identity.
 const DNSID_MANAGED_LOG_ORIGINS: readonly string[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:115](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L115)
+Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L110)
 
 HTTPS origins of every log in the DNSid-managed catalog, for browser allowlists:
 `createBrowserC2spResourceFetcher(DNSID_MANAGED_LOG_ORIGINS)`.

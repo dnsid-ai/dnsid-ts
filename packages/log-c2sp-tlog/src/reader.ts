@@ -9,7 +9,7 @@ import { leafHash, merkleRootFromEntries } from './merkle.ts';
 import { stitchVerifiedMigrationHistory, stitchVerifiedMigrationReferences, verifyStreamLifecycle, verifyLifecycle, type VerifiedLifecycleEvent, type MigrationVerificationResult, type StreamVerifierOptions } from './stream-verifier.ts';
 import { C2spTlogError, C2spTlogVerificationError, c2spLogError } from './errors.ts';
 import { verifyC2spTlogProof, type TlogProofV1 } from './proof.ts';
-import { advanceC2spCheckpoint, advanceTrustedC2spCheckpoint, InMemoryTrustedC2spCheckpointStore, MissingC2spConsistencyEvidenceError, type C2spConsistencyProofSource, type TrustedC2spCheckpointStore } from './checkpoint-trust.ts';
+import { advanceC2spCheckpoint, advanceTrustedC2spCheckpoint, DiscoveryCheckpoints, InMemoryTrustedC2spCheckpointStore, MissingC2spConsistencyEvidenceError, type C2spConsistencyProofSource, type TrustedC2spCheckpointStore } from './checkpoint-trust.ts';
 import { DEFAULT_C2SP_MAX_STREAM_BUNDLE_BYTES, DEFAULT_C2SP_MAX_STREAM_BUNDLE_EVENTS, verifyC2spStreamBundleContents } from './stream-bundle.ts';
 import type { SignedNoteKey } from './signed-note.ts';
 import { parseCheckpoint, type Checkpoint } from './checkpoint.ts';
@@ -87,7 +87,9 @@ export interface C2spTlogReaderOptions {
   /** Custom prior-history verifier; takes precedence over migrationReaderFactory. */
   verifyMigration?: StreamVerifierOptions['verifyMigration'];
   /** Resolves predecessor C2SP readers under independently trusted policy. The caller's signal, refresh request, and cumulative migration budget carry across hops. */
-  migrationReaderFactory?: LogRegistry['newReader'];
+  migrationReaderFactory?: (...args: Parameters<LogRegistry['newReader']>) => LogReader | Promise<LogReader>;
+  /** @internal Discovery response charged to the cumulative migration budget. */
+  profileBytes?: number;
   migrationLimits?: C2spMigrationVerificationLimits;
   trustedCheckpointStore?: TrustedC2spCheckpointStore;
   consistencyProofSource?: C2spConsistencyProofSource;
@@ -395,8 +397,25 @@ export class C2spTlogReader implements LogReader {
       if (event.newLog !== this.parsed.lr || context.depth >= context.limits.maxDepth || context.seen.has(event.previousLog)) {
         throw new C2spTlogVerificationError('MIGRATION cycle, discontinuity, or recursion depth exceeded', 'INVALID_MIGRATION');
       }
-      if (this.options.verifyMigration) {
-        const result = await waitForVerification(() => this.options.verifyMigration!(event, { signal }), signal);
+      const factory = this.options.migrationReaderFactory;
+      const reader = !this.options.verifyMigration && factory
+        ? await waitForVerification(() => Promise.resolve(factory(event.previousLog, { signal, revalidate: this.options.revalidate })), signal)
+        : undefined;
+      if (this.options.verifyMigration || !event.previousLog.startsWith('c2sp-tlog:')) {
+        const verify = this.options.verifyMigration;
+        let result: MigrationVerificationResult;
+        if (verify) {
+          result = await waitForVerification(() => verify(event, { signal }), signal);
+        } else {
+          const source = reader as (LogReader & Pick<C2spTlogReader, 'rebuildHistoryThrough'>) | undefined;
+          if (typeof source?.rebuildHistoryThrough !== 'function' || source.beginLogVerification) {
+            throw new C2spTlogVerificationError('MIGRATION requires exact-cutoff reconstruction', 'INVALID_MIGRATION');
+          }
+          result = await waitForVerification(() => source.rebuildHistoryThrough(event.domain, event.finalEntryRef), signal);
+          if (result.priorHistoryReferences?.at(-1) !== event.finalEntryRef) {
+            throw new C2spTlogVerificationError('MIGRATION requires the signed cutoff', 'INVALID_MIGRATION');
+          }
+        }
         const migrations = result.priorHistory.filter(item => item.type === 'MIGRATION');
         const seen = new Set(context.seen);
         let current = event.previousLog;
@@ -411,9 +430,6 @@ export class C2spTlogReader implements LogReader {
         enforceMigrationBudget(context);
         return result;
       }
-      const factory = this.options.migrationReaderFactory;
-      if (!factory) throw new C2spTlogVerificationError('MIGRATION requires verified prior-log history', 'INVALID_MIGRATION');
-      const reader = await waitForVerification(() => Promise.resolve(factory(event.previousLog, { signal, revalidate: this.options.revalidate })), signal);
       if (!(reader instanceof C2spTlogReader) || reader.parsed.lr !== event.previousLog) {
         throw new C2spTlogVerificationError('MIGRATION requires a matching C2SP previous-log reader', 'INVALID_MIGRATION');
       }
@@ -447,8 +463,24 @@ export class C2spTlogReader implements LogReader {
   }
 
   private async loadAndVerifyHistory(domain: string, trustedEntityKey: DnsIdJWK, signal: AbortSignal, context = this.migrationContext(), cutoffIndex?: number): Promise<VerifiedHistory> {
-    const bundled = await this.loadBundleHistory(domain, trustedEntityKey, signal, context, cutoffIndex);
-    if (bundled) return bundled;
+    context.budget.bytes += this.options.profileBytes ?? 0;
+    enforceMigrationBudget(context);
+    const history = await this.loadBundleHistory(domain, trustedEntityKey, signal, context, cutoffIndex)
+      ?? await this.loadScannedHistory(domain, trustedEntityKey, signal, context, cutoffIndex);
+    if (context.depth === 0 && this.checkpointStore instanceof DiscoveryCheckpoints) {
+      // A rejected genesis candidate can reference a valid predecessor. Admit only the selected signed chain.
+      const origins = new Set([this.parsed.origin]);
+      for (const event of history.events) {
+        if (event.type === 'MIGRATION' && event.previousLog.startsWith('c2sp-tlog:')) origins.add(parseC2spTlogLr(event.previousLog).origin);
+      }
+      for (const origin of this.checkpointStore.pending.keys()) {
+        if (!origins.has(origin)) this.checkpointStore.pending.delete(origin);
+      }
+    }
+    return history;
+  }
+
+  private async loadScannedHistory(domain: string, trustedEntityKey: DnsIdJWK, signal: AbortSignal, context: MigrationContext, cutoffIndex?: number): Promise<VerifiedHistory> {
     const evidence = await this.loadEvidence(this.parsed.logPrefix, signal, context);
     if (!evidence.complete) throw new VerificationError('C2SP stream source is incomplete for current-state verification', { code: VerificationCode.LogError, errorCategory: 'INCOMPLETE_STREAM' });
     const policyResult = enforceCheckpointPolicy(evidence.checkpoint, this.parsed.origin, this.options.policy, this.parsed.scope, Date.now(), this.allowedClockSkew());
@@ -631,7 +663,7 @@ export class C2spTlogReader implements LogReader {
   }
 }
 
-function migrationLimits(limits: C2spMigrationVerificationLimits = {}): Required<C2spMigrationVerificationLimits> {
+export function migrationLimits(limits: C2spMigrationVerificationLimits = {}): Required<C2spMigrationVerificationLimits> {
   const result = { maxDepth: limits.maxDepth ?? 8, maxHistoryEvents: limits.maxHistoryEvents ?? 10_000, maxResponseBytes: limits.maxResponseBytes ?? 8 * 1024 * 1024 };
   for (const [name, value] of Object.entries(result)) {
     if (!Number.isSafeInteger(value) || value < 1) throw new C2spTlogVerificationError(`${name} must be a positive safe integer`);

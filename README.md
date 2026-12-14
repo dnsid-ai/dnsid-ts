@@ -237,16 +237,18 @@ export DNSID_API_KEY=...   # console-issued owner key
 | `DNSID_PRIVATE_HOSTS` | `dnsid.transport.privateAddressHosts` | Comma-separated; entries trimmed, empties dropped. |
 | `DNSID_LOG_POLICY_URL` | `logTrust.policyUrl` | Trusted C2SP `tlog-policy` URL; `dnsid local env` exports one. |
 | `DNSID_LOG_POLICY_FILE` | `logTrust.policyDocument` | Path; the loader reads the bytes. |
-| `DNSID_LOG_TRUST_PROFILE_FILE` | `logTrust.profile` | Path to a `dnsid-c2sp-tlog-trust-profile@v1` document. |
+| `DNSID_LOG_TRUST_PROFILE_FILE` | `logTrust.profiles` | Path to one `dnsid-c2sp-tlog-trust-profile@v1` document. Replaces the whole trust section with a one-entry catalog. |
 | `DNSID_REGISTRY_URL` | `registry.registryUrl` | v1 defaults to `http://127.0.0.1:7755`; v2 requires an explicit URL. |
 | `DNSID_REGISTRY_API` | `registry.api` | `v1` (constructor default) or `v2`; other nonempty values are rejected. |
 | `DNSID_API_KEY` | `createRegistryClientFromEnvironment()` only | Owner API key for registry workflows; not loaded configuration. |
 | `DNSID_CONFIG_DIR` | `keySource.cliDirectory` | DNSid CLI identity directory; supplies the operational key provider. |
 | `DNSID_KEY_STORE` | `keySource.keyStorePath` | `LocalKeyProvider` store; used only when `DNSID_CONFIG_DIR` is absent. |
 
-Exactly one `logTrust` variant may be set. `DNSID_PUBLIC_URL`, `DNSID_AGENT_PORT`, `DNSID_AGENT_NAME`, and `DNSID_SERVER` are deployment-tooling variables, not SDK configuration; read them in your application.
+Select one `logTrust` source. Only `managed: true` can also include `profiles`. `DNSID_PUBLIC_URL`, `DNSID_AGENT_PORT`, `DNSID_AGENT_NAME`, and `DNSID_SERVER` are deployment-tooling variables, not SDK configuration; read them in your application.
 
-A deployment file (`loadFile`) is the JSON form of the same shape minus secrets and key sources: `{ "dnsid": {...}, "logTrust": { "managed": true } | { "policyUrl": "..." } | { "profile": {...} }, "registry": { "registryUrl": "..." } }`. Unknown members are rejected.
+A deployment file (`loadFile`) is the JSON form of the same shape minus secrets and key sources: `{ "dnsid": {...}, "logTrust": { "managed": true } | { "policyUrl": "..." } | { "profiles": [{...}] } | { "discovery": true }, "registry": { "registryUrl": "..." } }`. Replace a previous `profile` member with a one-element `profiles` array. Unknown members are rejected.
+
+`discovery: true` trusts the advertised HTTPS log to choose its current signing keys and witnesses. It does not establish witness independence. The SDK contacts the log after it verifies the record signature but before it checks `trustedEntities`. A private-host allowance permits counterparty-selected HTTPS paths and ports on matching hosts. Use [pinned profiles](packages/log-c2sp-tlog/README.md) if the log must not control its own trust roots.
 
 Minimal hosted-registry configuration (the local registry needs none of this — `dnsid local run` exports it):
 

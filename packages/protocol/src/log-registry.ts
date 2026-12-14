@@ -13,12 +13,15 @@ const METHOD_RE = /^[a-z][a-z0-9-]*$/;
  * Holds one factory per log method.
  */
 export class LogRegistry {
+  /** @internal Discovery admission cannot be shared across manager invocations. */
+  requiresIsolation = false;
   private readonly factories = new Map<string, LogReaderFactory>();
 
   /** Copies method selection for an immutable manager verification context. */
   snapshot(): LogRegistry {
     const registry = new LogRegistry();
     for (const [method, factory] of this.factories) registry.register(method, factory);
+    registry.requiresIsolation = this.requiresIsolation;
     return registry;
   }
 
@@ -26,12 +29,13 @@ export class LogRegistry {
    * Registers a factory for the given method name (e.g. "algorand", "ctlog", "scitt").
    * @throws ArgumentError if method does not match [a-z][a-z0-9-]*
    */
-  register(method: string, factory: LogReaderFactory): void {
+  register(method: string, factory: LogReaderFactory, options?: { isolated?: boolean }): void {
     // Anchored prefix plus a single character class; matching is linear.
     // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos
     if (!METHOD_RE.test(method)) {
       throw new ArgumentError(`log method must match [a-z][a-z0-9-]*: ${method}`);
     }
+    if (options?.isolated) this.requiresIsolation = true;
     this.factories.set(method, factory);
   }
 

@@ -126,7 +126,7 @@ describe('loadEnvironment()', () => {
       logTrust: { policyDocument: new TextEncoder().encode('log x\n') },
     });
     expect(await loadEnvironment({ DNSID_LOG_TRUST_PROFILE_FILE: join(root, 'profile.json') })).toEqual({
-      logTrust: { profile: TRUST_PROFILE },
+      logTrust: { profiles: [TRUST_PROFILE] },
     });
   }));
 });
@@ -162,7 +162,7 @@ describe('loadFile()', () => {
   it.each(['trustedCheckpointStore', 'checkpointStorePath', 'initializeCheckpointStore', 'checkpointRecovery'])
     ('rejects code-only checkpoint member %s for generic and managed trust', member => withTemp(async root => {
       const file = join(root, 'dnsid.json');
-      for (const trust of [{ managed: true }, { profile: TRUST_PROFILE }]) {
+      for (const trust of [{ managed: true }, { profiles: [TRUST_PROFILE] }]) {
         await writeFile(file, JSON.stringify({ logTrust: { ...trust, [member]: '/must-not-open' } }));
         await expect(loadFile(file)).rejects.toBeInstanceOf(ArgumentError);
       }

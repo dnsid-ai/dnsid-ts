@@ -116,7 +116,7 @@ Defined in: [packages/log-c2sp-tlog/src/writer.ts:33](https://github.com/dnsid-a
 
 ### C2spConsistencyProofSource
 
-Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L41)
+Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L45)
 
 Fetches RFC 6962 consistency proofs between two tree sizes of a log.
 
@@ -135,7 +135,7 @@ fetchConsistencyProof(
 ): Promise<Uint8Array<ArrayBufferLike>[]>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L42)
+Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L46)
 
 ###### Parameters
 
@@ -432,7 +432,7 @@ Finite timeout in milliseconds.
 
 ### C2spScanLimits
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L23)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L24)
 
 Resource limits for the complete standard tlog-tiles scan. Bundle geometry is fixed at 256 entries.
 
@@ -446,7 +446,7 @@ Resource limits for the complete standard tlog-tiles scan. Bundle geometry is fi
 optional maxCheckpointBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L27)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L28)
 
 Maximum checkpoint response size in bytes (default 1,048,576).
 
@@ -458,7 +458,7 @@ Maximum checkpoint response size in bytes (default 1,048,576).
 optional maxEntryBundleBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L29)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L30)
 
 Maximum size of one entry-bundle response (default exactly 16,777,472 bytes).
 
@@ -470,7 +470,7 @@ Maximum size of one entry-bundle response (default exactly 16,777,472 bytes).
 optional maxTotalEntryBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:31](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L31)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L32)
 
 Maximum combined size of all entry bundles (default 268,435,456 bytes).
 
@@ -482,7 +482,7 @@ Maximum combined size of all entry bundles (default 268,435,456 bytes).
 optional maxTreeSize?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L25)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L26)
 
 Maximum accepted checkpoint tree size (default 1,000,000).
 
@@ -1229,7 +1229,7 @@ Maximum checkpoint age in milliseconds; required by `verifyNonRevocation`.
 optional consistencyProofSource?: C2spConsistencyProofSource;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L93)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L95)
 
 <a id="entitykey-1"></a>
 
@@ -1291,46 +1291,32 @@ Defined in: [packages/log-c2sp-tlog/src/reader.ts:81](https://github.com/dnsid-a
 optional migrationLimits?: C2spMigrationVerificationLimits;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L91)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L93)
 
 <a id="migrationreaderfactory"></a>
 
 ##### migrationReaderFactory?
 
 ```ts
-optional migrationReaderFactory?: (lr, options?) => LogReader;
+optional migrationReaderFactory?: (...args) =>
+  | LogReader
+| Promise<LogReader>;
 ```
 
 Defined in: [packages/log-c2sp-tlog/src/reader.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L90)
 
 Resolves predecessor C2SP readers under independently trusted policy. The caller's signal, refresh request, and cumulative migration budget carry across hops.
 
-Creates a LogReader bound to the given lr string.
-Returns a NoopLogReader if no factory is registered for the method.
-
 ###### Parameters
 
-###### lr
+###### args
 
-`string`
-
-###### options?
-
-###### revalidate?
-
-`boolean`
-
-###### signal?
-
-`AbortSignal`
+...\[`string`, `object`\]
 
 ###### Returns
 
-[`LogReader`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#logreader-1)
-
-###### Throws
-
-ParseError if lr is malformed (no colon, empty method, or method violates pattern).
+  \| [`LogReader`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#logreader-1)
+  \| `Promise`\<[`LogReader`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#logreader-1)\>
 
 <a id="policy"></a>
 
@@ -1432,7 +1418,7 @@ Alternative raw evidence source; defaults to a complete tlog-tiles scan.
 optional trustedCheckpointStore?: TrustedC2spCheckpointStore;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/reader.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L92)
+Defined in: [packages/log-c2sp-tlog/src/reader.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/reader.ts#L94)
 
 <a id="unchained-1"></a>
 
@@ -1542,10 +1528,10 @@ Defined in: [packages/log-c2sp-tlog/src/trust-profile.ts:15](https://github.com/
 
 ### C2spTlogVerificationOptions
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:38](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L38)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L39)
 
 Options for [createC2spTlogVerificationRegistry](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-functions/#createc2sptlogverificationregistry). Exactly one of
-`trustProfile`, `policyDocument`, and `policyUrl` is required.
+discovery, a profile catalog, a policy document or a policy URL is required.
 
 #### Properties
 
@@ -1557,7 +1543,7 @@ Options for [createC2spTlogVerificationRegistry](https://docs.dnsid.ai/reference
 optional allowedClockSkew?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L75)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L80)
 
 Accepted timestamp clock skew in milliseconds (default zero).
 
@@ -1569,9 +1555,9 @@ Accepted timestamp clock skew in milliseconds (default zero).
 optional bundleVerifierKeys?: SignedNoteKey[];
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L60)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L65)
 
-Independently trusted stream-bundle signer keys. Mutually exclusive with `trustProfile`.
+Independently trusted bundle keys for policyDocument or policyUrl only.
 
 <a id="checkpointmaxage-1"></a>
 
@@ -1581,10 +1567,22 @@ Independently trusted stream-bundle signer keys. Mutually exclusive with `trustP
 optional checkpointMaxAge?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L73)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L78)
 
 Maximum accepted checkpoint age in milliseconds for fresh logged-state and
 non-revocation checks. Omission intentionally makes those operations fail closed.
+
+<a id="discovery"></a>
+
+##### discovery?
+
+```ts
+optional discovery?: boolean;
+```
+
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L41)
+
+Trust current HTTPS roots advertised by authenticated records, without independent witness assurance.
 
 <a id="maxbundlelifetimems-1"></a>
 
@@ -1594,9 +1592,9 @@ non-revocation checks. Omission intentionally makes those operations fail closed
 optional maxBundleLifetimeMs?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L62)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L67)
 
-Maximum bundle expiry distance from its witnessed checkpoint. Required with bundle verifier keys.
+Maximum bundle expiry distance from its witnessed checkpoint. Required with discovery or any bundle keys.
 
 <a id="maxpolicybytes"></a>
 
@@ -1606,7 +1604,7 @@ Maximum bundle expiry distance from its witnessed checkpoint. Required with bund
 optional maxPolicyBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L79)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L84)
 
 Maximum policy size in bytes (default 1,048,576).
 
@@ -1618,7 +1616,7 @@ Maximum policy size in bytes (default 1,048,576).
 optional maxStreamBundleBytes?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L64)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L69)
 
 Maximum decoded stream-bundle response size (default 8 MiB).
 
@@ -1630,7 +1628,7 @@ Maximum decoded stream-bundle response size (default 8 MiB).
 optional maxStreamBundleEvents?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L66)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L71)
 
 Maximum lifecycle events in one stream bundle (default 10,000).
 
@@ -1642,7 +1640,7 @@ Maximum lifecycle events in one stream bundle (default 10,000).
 optional migrationLimits?: C2spMigrationVerificationLimits;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L56)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L61)
 
 Recursive migration limits: depth 8, 10,000 stitched events, 8 MiB cumulative responses.
 
@@ -1651,39 +1649,25 @@ Recursive migration limits: depth 8, 10,000 stitched events, 8 MiB cumulative re
 ##### migrationReaderFactory?
 
 ```ts
-optional migrationReaderFactory?: (lr, options?) => LogReader;
+optional migrationReaderFactory?: (...args) =>
+  | LogReader
+| Promise<LogReader>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L58)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L63)
 
 Advanced predecessor dispatch; defaults to this registry's independently trusted readers.
 
-Creates a LogReader bound to the given lr string.
-Returns a NoopLogReader if no factory is registered for the method.
-
 ###### Parameters
 
-###### lr
+###### args
 
-`string`
-
-###### options?
-
-###### revalidate?
-
-`boolean`
-
-###### signal?
-
-`AbortSignal`
+...\[`string`, `object`\]
 
 ###### Returns
 
-[`LogReader`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#logreader-1)
-
-###### Throws
-
-ParseError if lr is malformed (no colon, empty method, or method violates pattern).
+  \| [`LogReader`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#logreader-1)
+  \| `Promise`\<[`LogReader`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#logreader-1)\>
 
 <a id="policydocument-2"></a>
 
@@ -1693,7 +1677,7 @@ ParseError if lr is malformed (no colon, empty method, or method violates patter
 optional policyDocument?: Uint8Array<ArrayBufferLike>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L42)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L47)
 
 Independently trusted C2SP `tlog-policy` bytes, parsed locally.
 
@@ -1705,7 +1689,7 @@ Independently trusted C2SP `tlog-policy` bytes, parsed locally.
 optional policyUrl?: string;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L44)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L49)
 
 Independently trusted absolute HTTPS URL of a C2SP `tlog-policy` document.
 
@@ -1717,7 +1701,7 @@ Independently trusted absolute HTTPS URL of a C2SP `tlog-policy` document.
 optional requestTimeoutMs?: number;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L81)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L86)
 
 Finite timeout for each policy/log resource request (default 10 seconds).
 
@@ -1729,7 +1713,7 @@ Finite timeout for each policy/log resource request (default 10 seconds).
 optional requireStreamBundle?: boolean;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L68)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L73)
 
 Fail instead of using the bounded raw scanner when the bundle endpoint is unavailable.
 
@@ -1741,7 +1725,7 @@ Fail instead of using the bounded raw scanner when the bundle endpoint is unavai
 optional resourceFetcher?: C2spBoundedResourceFetcher;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L46)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L51)
 
 Bounded transport used for both policy and standard log resources.
 
@@ -1753,7 +1737,7 @@ Bounded transport used for both policy and standard log resources.
 optional scanLimits?: C2spScanLimits;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L54)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L59)
 
 Optional overrides for the built-in complete scanner's secure limits.
 
@@ -1765,7 +1749,7 @@ Optional overrides for the built-in complete scanner's secure limits.
 optional signal?: AbortSignal;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L83)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L88)
 
 Cancels policy retrieval and later reads made by readers from this registry.
 
@@ -1777,7 +1761,7 @@ Cancels policy retrieval and later reads made by readers from this registry.
 optional transport?: TransportConfig;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L52)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L57)
 
 DNS server, CA bundle, and private-address exceptions for the default resource fetcher; pass
 the same `DnsidConfig.transport` given to the IdentityManager when verifying against a private
@@ -1791,21 +1775,35 @@ registry such as `dnsid local`. Mutually exclusive with `resourceFetcher`.
 optional trustedCheckpointStore?: TrustedC2spCheckpointStore;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L77)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L82)
 
 Persistence for accepted checkpoints. The default is process-lifetime only.
 
 <a id="trustprofile"></a>
 
-##### trustProfile?
+##### ~~trustProfile?~~
 
 ```ts
 optional trustProfile?: C2spTlogTrustProfile;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L40)
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L45)
 
-Independently distributed trust profile for one exact log.
+###### Deprecated
+
+Use trustProfiles with one entry.
+
+<a id="trustprofiles"></a>
+
+##### trustProfiles?
+
+```ts
+optional trustProfiles?: C2spTlogTrustProfile[];
+```
+
+Defined in: [packages/log-c2sp-tlog/src/verification-registry.ts:43](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/verification-registry.ts#L43)
+
+Independently distributed profiles selected by exact scope and prefix.
 
 ***
 
@@ -1911,11 +1909,23 @@ Earliest accepted witness timestamp; undefined when the quorum rule required no 
 
 ### DnsidManagedVerificationOptions
 
-Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:118](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L118)
+Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:113](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L113)
 
 Shared infrastructure for [createDnsidManagedVerificationRegistry](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-functions/#creatednsidmanagedverificationregistry).
 
 #### Properties
+
+<a id="additionalprofiles"></a>
+
+##### additionalProfiles?
+
+```ts
+optional additionalProfiles?: C2spTlogTrustProfile[];
+```
+
+Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:115](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L115)
+
+Caller profiles cannot replace a managed selector or reuse its origin.
 
 <a id="migrationlimits-2"></a>
 
@@ -1925,7 +1935,7 @@ Shared infrastructure for [createDnsidManagedVerificationRegistry](https://docs.
 optional migrationLimits?: C2spMigrationVerificationLimits;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:120](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L120)
+Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:117](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L117)
 
 Cumulative predecessor limits; defaults to depth 8, 10,000 events, and 8 MiB.
 
@@ -1937,7 +1947,7 @@ Cumulative predecessor limits; defaults to depth 8, 10,000 events, and 8 MiB.
 optional resourceFetcher?: C2spBoundedResourceFetcher;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:122](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L122)
+Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:119](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L119)
 
 Bounded transport shared by every managed log reader.
 
@@ -1949,7 +1959,7 @@ Bounded transport shared by every managed log reader.
 optional signal?: AbortSignal;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:126](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L126)
+Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:123](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L123)
 
 Cancels reads made by readers from this registry.
 
@@ -1961,7 +1971,7 @@ Cancels reads made by readers from this registry.
 optional trustedCheckpointStore?: TrustedC2spCheckpointStore;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:124](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L124)
+Defined in: [packages/log-c2sp-tlog/src/managed-verification-registry.ts:121](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/managed-verification-registry.ts#L121)
 
 Persistence shared by every managed log reader. The default is restart-ephemeral.
 
@@ -3039,6 +3049,18 @@ Latest policy-accepted checkpoint remembered for a log origin, with its witnesse
 
 #### Properties
 
+<a id="discoveryscope"></a>
+
+##### discoveryScope?
+
+```ts
+optional discoveryScope?: string;
+```
+
+Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:15](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L15)
+
+Present only for origins admitted by advertised HTTPS discovery.
+
 <a id="origin-3"></a>
 
 ##### origin
@@ -3085,10 +3107,12 @@ Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:13](https://github.c
 
 ### TrustedC2spCheckpointStore
 
-Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L24)
+Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:28](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L28)
 
-Persistence for per-origin trusted checkpoints. Compare all four fields, including
-witnessed time. Validate inputs, return independent snapshots, and fail closed on
+Persistence for per-origin trusted checkpoints. Compare all fields, including
+witnessed time and discoveryScope. Preserve scope ownership and enforce a
+finite discovery-origin limit atomically with the first write. Validate inputs,
+return independent snapshots, and fail closed on
 lost/corrupt storage; undefined means a genuinely unseen origin, not storage loss.
 Durable adapters must explicitly initialize namespaces and acknowledge durable
 commits. An error after publication requires read-back reconciliation, not retry
@@ -3109,7 +3133,7 @@ compareAndSwap(
 ): Promise<boolean>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:32](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L32)
+Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L36)
 
 Atomically replaces `expected` with `candidate`; returns false on a lost race.
 Implementations must honor cancellation at the commit boundary: an aborted
@@ -3145,7 +3169,7 @@ signal must prevent a pending write, not merely reject its returned promise.
 load(origin, signal?): Promise<TrustedC2spCheckpoint | undefined>;
 ```
 
-Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L26)
+Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/checkpoint-trust.ts#L30)
 
 Returns the currently trusted checkpoint for `origin`, if any.
 

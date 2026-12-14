@@ -11,7 +11,7 @@ import {
 import {
   loadEnvironment, type FoundryConfig, type LoadedConfig,
 } from '@dnsid-ai/sdk/node';
-import { logRegistryFromTrust, operationalKeyProvider, validateKeySource } from '../../sdk/src/config-loading.ts';
+import { logRegistryFromTrust, operationalKeyProvider, validateKeySource, validateLogTrust } from '../../sdk/src/config-loading.ts';
 import {
   DEFAULT_REGISTRY_URL, RegistryClient, RegistryRequestError, PreparedEventSubmissionError, assertRegistryBinding, validateRegistryApi,
   type AgentRegistration, type LiveAgentRegistrationInput,
@@ -558,8 +558,7 @@ async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline
   if (foundry.governanceId) normalizeFQDN(foundry.governanceId);
   if (!deps.logRegistry) {
     if (!config.logTrust) throw new ArgumentError('Foundry requires explicit logTrust or deps.logRegistry');
-    const variants = ['managed', 'profile', 'policyUrl', 'policyDocument'].filter(field => config.logTrust![field as keyof typeof config.logTrust] !== undefined);
-    if (variants.length !== 1 || config.logTrust.managed === false) throw new ArgumentError('logTrust requires exactly one variant; managed must be true');
+    validateLogTrust(config.logTrust);
   }
   if (!deps.keyProvider) await deadline.call(() => validateKeySource(config.keySource));
   let provider = deps.keyProvider;

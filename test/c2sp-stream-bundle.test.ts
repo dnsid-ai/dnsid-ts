@@ -292,14 +292,18 @@ async function migrationFixture(nested: boolean) {
   return { value, checkpointBytes, entryBytes, migration, priorHistoryReferences, verificationResult };
 }
 
-function trustProfile(value: Fixture) {
-  return parseC2spTlogTrustProfile(new TextEncoder().encode(JSON.stringify({
+function profileDocument(value: Fixture) {
+  return canonicalBytes({
     version: 1,
     scope: 'testnet',
     log_prefix: 'https://log.example/dnsid',
     tlog_policy: new TextDecoder().decode(value.options.policyBytes),
     bundle_verifier_keys: [value.bundleKeyText],
-  })));
+  });
+}
+
+function trustProfile(value: Fixture) {
+  return parseC2spTlogTrustProfile(profileDocument(value));
 }
 
 async function missingConsistencyReader(rawEntries: Uint8Array[], required = false) {
@@ -1205,6 +1209,27 @@ describe('C2SP stream bundles', () => {
       .verifyBilateralBinding({ agentFQDN: 'agent.example', gi: issuance.gi }, issuance.ek, issuance.ku))
       .rejects.toThrow('unavailable');
     expect(fetchBounded).toHaveBeenCalledOnce();
+  });
+
+  it('admits an advertised bundle only after direct verification and isolates pinned trust', async () => {
+    const value = fixture();
+    const store = value.options.trustedCheckpointStore;
+    const fetchBounded = vi.fn(async (url: string) =>
+      url === 'https://log.example/dnsid/dnsid-trust-profile' ? profileDocument(value) : value.bytes);
+    const options = {
+      resourceFetcher: { fetchBounded, securityGuarantees: requiredC2spResourceFetchGuarantees },
+      trustedCheckpointStore: store, maxBundleLifetimeMs: 60_000, requireStreamBundle: true,
+    };
+    const registry = await createC2spTlogVerificationRegistry({ ...options, discovery: true });
+    const reader = registry.newReader(LR);
+    const { ek, gi, ku } = JSON.parse(ISSUANCE_ENTRY);
+    await expect(reader.verifyBilateralBinding({ agentFQDN: 'agent.example', gi: 'wrong.example' }, ek, ku)).rejects.toThrow();
+    expect(await store.load(ORIGIN)).toBeUndefined();
+    await reader.verifyBilateralBinding({ agentFQDN: 'agent.example', gi }, ek, ku);
+    expect(await store.load(ORIGIN)).toMatchObject({ discoveryScope: 'testnet' });
+    const pinned = await createC2spTlogVerificationRegistry({ ...options, trustProfiles: [trustProfile(value)] });
+    await expect(pinned.newReader(LR).verifyBilateralBinding({ agentFQDN: 'agent.example', gi }, ek, ku))
+      .rejects.toMatchObject({ errorCategory: 'CHECKPOINT_STORE_ERROR' });
   });
 
   it('reads an event through the domain bundle without a complete scan', async () => {

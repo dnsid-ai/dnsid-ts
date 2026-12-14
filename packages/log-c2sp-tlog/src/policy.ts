@@ -146,10 +146,14 @@ export function parseC2spPolicyFile(text: string): C2spTlogPolicy {
   const rules = new Map<string, C2spTlogQuorumRule>();
   let quorumRule: C2spTlogQuorumRule | undefined;
   let quorumLines = 0;
+  let directives = 0;
+  let references = 0;
+  const groups = new Map<string, { depth: number; nodes: number }>();
 
   for (const [index, rawLine] of text.split('\n').entries()) {
-    const line = rawLine.replace(/^[\t ]+|[\t ]+$/g, '');
+    const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
+    if (++directives > 4096) throw new C2spTlogVerificationError('C2SP policy exceeds directive limit');
     const parts = line.split(/[\t ]+/);
     const directive = parts.shift();
     try {
@@ -166,14 +170,23 @@ export function parseC2spPolicyFile(text: string): C2spTlogPolicy {
         assertNewPolicyName(name, witnesses, rules);
         const thresholdText = parts.shift()!;
         const memberNames = parts;
+        references += memberNames.length;
+        if (references > 4096) throw new Error('group member limit exceeded');
+        let depth = 1;
+        let nodes = 1;
         if (new Set(memberNames).size !== memberNames.length) throw new Error('group members must be distinct');
         const members = memberNames.map((member) => {
           const rule = rules.get(member);
           if (!rule) throw new Error(`group references unknown preceding witness or group ${member}`);
+          const group = groups.get(member);
+          depth = Math.max(depth, 1 + (group?.depth ?? 0));
+          nodes += group?.nodes ?? 1;
+          if (depth > 32 || nodes > 4096) throw new Error('group expansion limit exceeded');
           return rule;
         });
         const threshold = thresholdText === 'any' ? 1 : thresholdText === 'all' ? members.length : parseDecimalThreshold(thresholdText);
         if (threshold < 1 || threshold > members.length) throw new Error('invalid group threshold');
+        groups.set(name, { depth, nodes });
         rules.set(name, { kind: 'threshold', threshold, members });
       } else if (directive === 'quorum' && parts.length === 1) {
         quorumLines++;
@@ -191,6 +204,7 @@ export function parseC2spPolicyFile(text: string): C2spTlogPolicy {
     }
   }
   if (quorumLines !== 1 || !quorumRule) throw new C2spTlogVerificationError('C2SP policy requires exactly one quorum directive');
+  if (!logs.length) throw new C2spTlogVerificationError('C2SP policy requires at least one log');
   if (logs.some(key => key.signatureType !== undefined && (key.signatureType.length !== 1 || key.signatureType[0] !== 0x01))) {
     throw new C2spTlogVerificationError('C2SP policy log keys must use the supported log signature type 0x01');
   }
@@ -206,7 +220,7 @@ export function parseC2spPolicyFile(text: string): C2spTlogPolicy {
 
   const witnessKeys = [...witnesses.values()];
   const quorum = legacyQuorum(quorumRule);
-  const origins: C2spTlogPolicy['origins'] = {};
+  const origins: C2spTlogPolicy['origins'] = Object.create(null);
   for (const log of logs) {
     const current = origins[log.name];
     if (current) current.logKeys.push(log);
@@ -215,17 +229,26 @@ export function parseC2spPolicyFile(text: string): C2spTlogPolicy {
   return { origins };
 }
 
+/** Parsed policy documents share one witness list across all log origins. */
+export function policyKeys(policy: C2spTlogPolicy): SignedNoteKey[] {
+  const origins = Object.values(policy.origins);
+  return [...origins.flatMap(p => p.logKeys), ...(origins[0]!.witnessKeys ?? [])].map(asKey);
+}
+
 function asKey(k: SignedNoteKey | string): SignedNoteKey {
   return typeof k === 'string' ? parseSignedNoteVerifierKey(k) : k;
 }
 
-function normalizeQuorumRule(rule: C2spTlogQuorumRule): NormalizedQuorumRule {
+function normalizeQuorumRule(rule: C2spTlogQuorumRule, depth = 0, budget = { nodes: 4096 }): NormalizedQuorumRule {
+  if (--budget.nodes < 0 || (rule.kind === 'threshold' && (depth >= 32 || rule.members.length > budget.nodes))) {
+    throw new C2spTlogVerificationError('checkpoint quorum group expansion limit exceeded');
+  }
   if (rule.kind === 'none') return rule;
   if (rule.kind === 'witness') return { kind: 'witness', key: asKey(rule.key) };
   if (!Number.isSafeInteger(rule.threshold) || rule.threshold < 1 || rule.threshold > rule.members.length) {
     throw new C2spTlogVerificationError('checkpoint quorum rule has an invalid threshold');
   }
-  return { kind: 'threshold', threshold: rule.threshold, members: rule.members.map(normalizeQuorumRule) };
+  return { kind: 'threshold', threshold: rule.threshold, members: rule.members.map(member => normalizeQuorumRule(member, depth + 1, budget)) };
 }
 
 function flatQuorumRule(witnessKeys: SignedNoteKey[], quorum: number): C2spTlogQuorumRule {

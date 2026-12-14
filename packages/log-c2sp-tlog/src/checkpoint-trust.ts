@@ -1,7 +1,7 @@
 import { ArgumentError, withVerificationBudget, waitForVerification, type VerificationOptions } from '@dnsid-ai/protocol';
 import type { Checkpoint } from './checkpoint.ts';
 import { C2spTlogVerificationError, c2spLogError } from './errors.ts';
-import type { ParsedC2spTlogLr } from './lr.ts';
+import { validateScope, type ParsedC2spTlogLr } from './lr.ts';
 import { merkleRootFromEntries, nodeHash } from './merkle.ts';
 import type { IndexedEntry } from './stream-source.ts';
 
@@ -11,11 +11,15 @@ export interface TrustedC2spCheckpoint {
   treeSize: number;
   rootHash: Uint8Array;
   witnessTime: Date;
+  /** Present only for origins admitted by advertised HTTPS discovery. */
+  discoveryScope?: string;
 }
 
 /**
- * Persistence for per-origin trusted checkpoints. Compare all four fields, including
- * witnessed time. Validate inputs, return independent snapshots, and fail closed on
+ * Persistence for per-origin trusted checkpoints. Compare all fields, including
+ * witnessed time and discoveryScope. Preserve scope ownership and enforce a
+ * finite discovery-origin limit atomically with the first write. Validate inputs,
+ * return independent snapshots, and fail closed on
  * lost/corrupt storage; undefined means a genuinely unseen origin, not storage loss.
  * Durable adapters must explicitly initialize namespaces and acknowledge durable
  * commits. An error after publication requires read-back reconciliation, not retry
@@ -74,6 +78,7 @@ export class C2spCheckpointStoreError extends C2spTlogVerificationError {
 
 /** Non-persistent, per-process trusted checkpoint store. */
 export class InMemoryTrustedC2spCheckpointStore implements TrustedC2spCheckpointStore {
+  private discoveryOrigins = 0;
   private readonly checkpoints = new Map<string, TrustedC2spCheckpoint>();
 
   async load(origin: string, signal?: AbortSignal): Promise<TrustedC2spCheckpoint | undefined> {
@@ -91,8 +96,36 @@ export class InMemoryTrustedC2spCheckpointStore implements TrustedC2spCheckpoint
     if (!sameCheckpoint(current, expected)) return false;
     const replacement = cloneCheckpoint(candidate)!;
     signal?.throwIfAborted();
+    if (current && current.discoveryScope !== candidate.discoveryScope) throw new C2spCheckpointStoreError('checkpoint scope cannot change');
+    if (!current && candidate.discoveryScope !== undefined) {
+      if (this.discoveryOrigins >= 4096) throw new C2spCheckpointStoreError('discovery origin limit reached');
+      this.discoveryOrigins++;
+    }
     this.checkpoints.set(origin, replacement);
     return true;
+  }
+}
+
+/** Invocation-local overlay. Replay the normal continuity and CAS loop at publication. */
+export class DiscoveryCheckpoints implements TrustedC2spCheckpointStore {
+  readonly pending = new Map<string, { checkpoint: TrustedC2spCheckpoint; publish: (signal: AbortSignal) => Promise<TrustedC2spCheckpoint> }>();
+
+  constructor(readonly retained: TrustedC2spCheckpointStore) {}
+
+  async load(origin: string, signal?: AbortSignal) {
+    return this.pending.get(origin)?.checkpoint ?? this.retained.load(origin, signal);
+  }
+
+  compareAndSwap(...args: Parameters<TrustedC2spCheckpointStore['compareAndSwap']>) {
+    return this.retained.compareAndSwap(...args);
+  }
+
+  async commit(signal: AbortSignal) {
+    for (const { publish } of this.pending.values()) {
+      signal.throwIfAborted();
+      await publish(signal);
+    }
+    this.pending.clear();
   }
 }
 
@@ -136,22 +169,29 @@ export async function advanceC2spCheckpoint(
   const input = { origin: checkpoint.origin, treeSize: checkpoint.treeSize, rootHash: checkpoint.rootHash, witnessTime };
   validateCheckpoint(input, reference.origin);
   const candidate = cloneCheckpoint(input)!;
+  if (store instanceof DiscoveryCheckpoints) candidate.discoveryScope = reference.scope;
   const completeEntries = options.completeEntries?.map(entry => ({ ...entry, bytes: new Uint8Array(entry.bytes) }));
-  return withVerificationBudget(async signal => {
+  async function advance(target: TrustedC2spCheckpointStore, signal: AbortSignal): Promise<TrustedC2spCheckpoint> {
     for (;;) {
       const previous = await storeOperation(async () => {
-        const loaded = await store.load(reference.origin, signal);
+        const loaded = await target.load(reference.origin, signal);
+        if (loaded && loaded.discoveryScope !== candidate.discoveryScope) throw new C2spCheckpointStoreError('checkpoint discovery scope mismatch');
         if (loaded !== undefined) validateCheckpoint(loaded, reference.origin);
         return cloneCheckpoint(loaded);
       }, signal);
       await waitForVerification(() => verifyCheckpointAdvance(previous, candidate, reference, { ...options, completeEntries, signal }, tilePrefixRoot), signal);
-      const swapped = await storeOperation(() => store.compareAndSwap(reference.origin, cloneCheckpoint(previous), cloneCheckpoint(candidate)!, signal), signal);
+      if (target instanceof DiscoveryCheckpoints && (!previous || target.pending.has(reference.origin))) {
+        target.pending.set(reference.origin, { checkpoint: candidate, publish: child => advance(target.retained, child) });
+        return cloneCheckpoint(candidate)!;
+      }
+      const swapped = await storeOperation(() => target.compareAndSwap(reference.origin, cloneCheckpoint(previous), cloneCheckpoint(candidate)!, signal), signal);
       if (typeof swapped !== 'boolean') throw new C2spCheckpointStoreError('checkpoint store returned an invalid CAS result');
       if (swapped) return cloneCheckpoint(candidate)!;
       // Immediately resolved CAS conflicts must not starve the deadline timer.
       await waitForVerification(() => new Promise<void>(resolve => setTimeout(resolve, 0)), signal);
     }
-  }, options);
+  }
+  return withVerificationBudget(signal => advance(store, signal), options);
 }
 
 /**
@@ -269,6 +309,7 @@ function verifyCompleteEntriesPrefix(entries: IndexedEntry[], checkpoint: Truste
 function sameCheckpoint(left: TrustedC2spCheckpoint | undefined, right: TrustedC2spCheckpoint | undefined): boolean {
   if (!left || !right) return left === right;
   return left.origin === right.origin
+    && left.discoveryScope === right.discoveryScope
     && left.treeSize === right.treeSize
     && left.witnessTime.getTime() === right.witnessTime.getTime()
     && equalBytes(left.rootHash, right.rootHash);
@@ -285,6 +326,11 @@ function validateOrigin(origin: string): void {
 function validateCheckpoint(value: TrustedC2spCheckpoint, origin: string): void {
   validateOrigin(origin);
   if (!value || value.origin !== origin) throw new ArgumentError('trusted checkpoint origin mismatch');
+  if (value.discoveryScope !== undefined) {
+    if (typeof value.discoveryScope !== 'string') throw new ArgumentError('invalid checkpoint discovery scope');
+    try { validateScope(value.discoveryScope); }
+    catch { throw new ArgumentError('invalid checkpoint discovery scope'); }
+  }
   if (!Number.isSafeInteger(value.treeSize) || value.treeSize < 0) throw new ArgumentError('trusted checkpoint tree size must be a non-negative safe integer');
   if (!(value.rootHash instanceof Uint8Array) || value.rootHash.length !== 32) throw new ArgumentError('trusted checkpoint root must be 32 bytes');
   if (value.treeSize === 0 && !equalBytes(value.rootHash, merkleRootFromEntries([]))) throw new ArgumentError('empty trusted checkpoint must have the empty-tree root');
