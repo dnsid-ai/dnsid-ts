@@ -11,8 +11,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@dnsid-ai/sdk": "^0.40.2",
-    "@dnsid-ai/log-c2sp-tlog": "^0.40.2"
+    "@dnsid-ai/sdk": "^0.41.0",
+    "@dnsid-ai/log-c2sp-tlog": "^0.41.0"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

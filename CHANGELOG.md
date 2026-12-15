@@ -1,4 +1,33 @@
 
+## [0.41.0] - 2026-12-15
+
+**[Upgrade guide](https://github.com/dnsid-ai/dnsid-ts/blob/main/UPGRADING-0.41.0.md)** — Check AWS key IDs and finish pending rotations before upgrading.
+
+### Bug Fixes
+
+- fix(key-aws)!: use RFC 7638 thumbprint kids and validate managed Live registration ([#202](https://github.com/dnsid-ai/dnsid-ts/pull/202))
+- fix(foundry): reopen AWS rotation state and preserve singleton trust bindings ([#205](https://github.com/dnsid-ai/dnsid-ts/pull/205))
+
+### Chores
+
+- chore(deps): update SDK and build dependencies and group Dependabot updates ([#203](https://github.com/dnsid-ai/dnsid-ts/pull/203))
+- chore(deps): update eight npm dependencies and separate major upgrades ([#204](https://github.com/dnsid-ai/dnsid-ts/pull/204))
+- chore: correct dependency notices and 0.41.0 release notes ([#207](https://github.com/dnsid-ai/dnsid-ts/pull/207))
+
+### Documentation
+
+- docs: document safe upgrades to v0.41.0 and key recovery precautions ([#206](https://github.com/dnsid-ai/dnsid-ts/pull/206))
+
+### Features
+
+- feat(foundry)!: retire the Live registration nonce/proof exchange ([#179](https://github.com/dnsid-ai/dnsid-ts/pull/179))
+- feat(foundry): add id.rotate() for E7 operational key rotation ([#184](https://github.com/dnsid-ai/dnsid-ts/pull/184))
+- feat!: support C2SP trust catalogs and opt-in advertised log discovery ([#197](https://github.com/dnsid-ai/dnsid-ts/pull/197))
+- feat(registry)!: support named Live convergence and create-time ISSUANCE ([#198](https://github.com/dnsid-ai/dnsid-ts/pull/198))
+- feat(oidc)!: add RFC 9449 DPoP proofs and opt-in OIDC token binding. `verifyOIDCToken` now rejects tokens with any `cnf` claim ([#199](https://github.com/dnsid-ai/dnsid-ts/pull/199))
+- feat(foundry): default to managed log trust when omitted ([#196](https://github.com/dnsid-ai/dnsid-ts/pull/196))
+
+
 ## [0.40.2] - 2026-12-09
 
 ### Bug Fixes
