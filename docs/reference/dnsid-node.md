@@ -991,7 +991,7 @@ function createNodeIdentityManagerFromDnsid(
 ): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:582](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L582)
+Defined in: [packages/sdk/src/config-loading.ts:584](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L584)
 
 #### Parameters
 
@@ -1025,7 +1025,7 @@ function createNodeIdentityManagerFromEnvironment(
 ): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:578](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L578)
+Defined in: [packages/sdk/src/config-loading.ts:580](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L580)
 
 #### Parameters
 
@@ -1059,7 +1059,7 @@ function createNodeIdentityManagerFromFile(
 ): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:586](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L586)
+Defined in: [packages/sdk/src/config-loading.ts:588](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L588)
 
 #### Parameters
 
@@ -1117,7 +1117,7 @@ Creates a verification-only IdentityManager with Node.js DNS and HTTPS defaults 
 function createRegistryClientFromEnvironment(env?, options?): Promise<RegistryClient>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:591](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L591)
+Defined in: [packages/sdk/src/config-loading.ts:593](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L593)
 
 `RegistryClient` from `DNSID_REGISTRY_URL`, `DNSID_REGISTRY_API` and `DNSID_API_KEY`; explicit options win, including transport overrides. v1 defaults to the local registry; v2 requires an explicit URL.
 
@@ -1313,7 +1313,11 @@ whole section when `overlay` sets any variant. Operational key-source fields rep
 ### operationalKeyProvider()
 
 ```ts
-function operationalKeyProvider(source, domain): Promise<
+function operationalKeyProvider(
+   source,
+   domain,
+   awsState?
+): Promise<
   | KeyProvider
 | undefined>;
 ```
@@ -1332,6 +1336,20 @@ Defined in: [packages/sdk/src/config-loading.ts:497](https://github.com/dnsid-ai
 
 `string`
 
+##### awsState?
+
+###### activeKeyId
+
+`string`
+
+###### pendingKeyIds
+
+`string`[]
+
+###### retainedKeyIds
+
+`string`[]
+
 #### Returns
 
 `Promise`\<
@@ -1348,7 +1366,7 @@ Defined in: [packages/sdk/src/config-loading.ts:497](https://github.com/dnsid-ai
 function validateKeySource(source?): Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:520](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L520)
+Defined in: [packages/sdk/src/config-loading.ts:522](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L522)
 
 Validate selected-only availability before discovery or mutation; injected providers bypass this.
 

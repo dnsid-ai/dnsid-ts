@@ -63,6 +63,7 @@ interface Context {
   registry: FoundryRegistry;
   store: FoundryStore;
   provider: KeyProvider;
+  awsSnapshot?: () => unknown;
   providerReference: Record<string, unknown>;
   logRegistry: LogRegistry;
   dnsResolver: NonNullable<IdentityManagerDependencies['dnsResolver']>;
@@ -79,16 +80,17 @@ export async function create(name: string, options: CreateOptions = {}): Promise
     validateName(name);
     const env = options.config === undefined ? { ...process.env } : undefined;
     const config = options.config ?? await deadline.call(() => loadEnvironment(env));
-    const context = await compose(config, { ...options, credential: options.credential ?? env?.DNSID_API_KEY?.trim() }, deadline);
-    const account = await onboarding(context);
-    return await context.store.withLock({ registryUrl: context.registryUrl, organizationId: account.organizationId, name }, deadline, async transaction => {
+    const setup = await compose(config, { ...options, credential: options.credential ?? env?.DNSID_API_KEY?.trim() }, deadline);
+    const account = await onboarding(setup);
+    return await setup.store.withLock({ registryUrl: setup.registryUrl, organizationId: account.organizationId, name }, deadline, async transaction => {
       operation = await transaction.load();
       if (operation) {
         operation = parseFoundryOperation(canonicalBytes(operation));
-        assertBindings(context, operation, account.organizationId, account.governanceId!);
+        assertBindings(setup, operation, account.organizationId, account.governanceId!);
         await validateSavedOperation(operation);
         registryOutcome(operation);
       }
+      const context = await openProvider(setup, operation);
       const key = await signingKey(context);
       if (operation) await assertReopenedKey(operation, key);
       else {
@@ -180,6 +182,10 @@ export class FoundryIdentity {
         assertBindings(context, operation, account.organizationId, account.governanceId!);
         await validateSavedOperation(operation);
         registryOutcome(operation);
+        if (operation.providerState !== undefined && (!context.awsSnapshot
+          || canonicalJson(context.awsSnapshot()) !== canonicalJson(operation.providerState))) {
+          throw failure('binding', operation, 'AWS provider state changed; reopen the identity before rotating');
+        }
         if (!context.registry.prepareKeyRotation) throw failure('unsupported-contract', operation, 'registry does not support key rotation');
         let rotation = operation.rotation as Record<string, unknown> | undefined;
         if (!rotation) await assertKey(operation.currentPublicKey ?? operation.initialPublicKey, await signingKey(context), operation);
@@ -202,6 +208,7 @@ export class FoundryIdentity {
           },
           persistRotation: async (state: ManagedKeyRotationResult) => {
             operation.rotation = rotation = portable(state) as Record<string, unknown>;
+            if (context.awsSnapshot) operation.providerState = context.awsSnapshot();
             await transaction.save(operation);
           },
           setApplicationSigner: async (_provider: KeyProvider, kid: string) => { selected = publicKey(await provider.jwk(kid)); },
@@ -220,6 +227,7 @@ export class FoundryIdentity {
           ? async (algorithm: string) => {
             if (!intent.kid) {
               intent.kid = await target.generateKey(algorithm);
+              if (context.awsSnapshot) operation.providerState = context.awsSnapshot();
               await transaction.save(operation);
             }
             return intent.kid;
@@ -546,7 +554,40 @@ class ApplicationSigner implements KeyProvider {
   async supersede(): Promise<void> { this.pause(); throw new SigningPaused(); }
 }
 
-async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline: Deadline): Promise<Context> {
+type Setup = Omit<Context, 'provider'> & { provider?: KeyProvider };
+
+async function openProvider(setup: Setup, operation?: FoundryOperation): Promise<Context> {
+  const raw = operation?.providerState;
+  if (setup.provider) {
+    if (operation && raw !== undefined) throw failure('binding', operation, 'saved state requires the configured AWS provider');
+    return { ...setup, provider: setup.provider };
+  }
+  // Open configured AWS under the store lock, using the saved active key rather than the original keyRef.
+  let state: Parameters<typeof operationalKeyProvider>[2];
+  if (operation && raw !== undefined) {
+    if (canonicalJson(operation.keySource) !== canonicalJson(setup.providerReference)) {
+      throw failure('binding', operation, 'AWS key source differs from the saved operation');
+    }
+    const { activeKeyId, retainedKeyIds, pendingKeyIds } = (raw ?? {}) as Record<string, unknown>;
+    const valid = (id: unknown): id is string => typeof id === 'string' && !!id.trim();
+    if (!valid(activeKeyId) || !Array.isArray(retainedKeyIds) || !Array.isArray(pendingKeyIds)
+      || !retainedKeyIds.every(valid) || !pendingKeyIds.every(valid) || Object.keys(raw ?? {}).length !== 3) {
+      throw failure('storage', operation, 'invalid saved AWS provider state');
+    }
+    state = { activeKeyId, retainedKeyIds, pendingKeyIds };
+  }
+  const provider = await setup.deadline.call(() => operationalKeyProvider(setup.config.keySource!, '', state));
+  if (!provider || !('stateSnapshot' in provider) || typeof provider.stateSnapshot !== 'function') {
+    throw new ArgumentError('AWS KMS provider does not support lifecycle snapshots');
+  }
+  const awsSnapshot = provider.stateSnapshot.bind(provider);
+  if (operation && state && canonicalJson(awsSnapshot()) !== canonicalJson(raw)) {
+    throw failure('binding', operation, 'AWS key references changed on reopen');
+  }
+  return { ...setup, provider, awsSnapshot };
+}
+
+async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline: Deadline): Promise<Setup> {
   const api = validateRegistryApi(config.registry?.api ?? 'v1');
   if (api === 'v2' || deps.registryClient?.api === 'v2') throw new UnsupportedRegistry({ api: 'v2', operation: 'Foundry' });
   const registryUrl = new URL(config.registry?.registryUrl ?? deps.registryClient?.registryUrl ?? DEFAULT_REGISTRY_URL).toString().replace(/\/$/, '');
@@ -572,14 +613,15 @@ async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline
   }
   if (!deps.keyProvider) await deadline.call(() => validateKeySource(effectiveConfig.keySource));
   let provider = deps.keyProvider;
-  if (!provider) {
+  const deferredAws = !provider && effectiveConfig.keySource?.provider === 'aws-kms';
+  if (!provider && !deferredAws) {
     try { provider = await deadline.call(() => operationalKeyProvider(effectiveConfig.keySource ?? {}, '')); }
     catch (cause) {
       if ((cause as NodeJS.ErrnoException).code === 'ENOENT') throw new FoundryError('KEY_MISSING', 'configured signing key does not exist; create the key first, for example through explicit KMS-first creation', { resumable: true, cause });
       throw cause;
     }
   }
-  if (!provider) {
+  if (!provider && !deferredAws) {
     console.warn('Local private-key files are unsuitable for production. Configure a cloud key provider.');
     throw new FoundryError('KEY_MISSING', 'no signing key provider is configured; create the key first and configure its provider', { resumable: true });
   }
@@ -596,7 +638,7 @@ async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline
   return {
     config: effectiveConfig, registryUrl, registry, provider, logRegistry,
     store: deps.store ?? new FileFoundryStore(),
-    providerReference: deps.providerReference ?? portable(deps.keyProvider ? { provider: 'injected' } : effectiveConfig.keySource ?? { provider: 'file' }) as Record<string, unknown>,
+    providerReference: (deps.keyProvider && deps.providerReference) ?? portable(deps.keyProvider ? { provider: 'injected' } : effectiveConfig.keySource ?? { provider: 'file' }) as Record<string, unknown>,
     dnsResolver: deps.dnsResolver ?? createDefaultDnsResolver(transport),
     fetchJson: deps.fetchJson ?? ((url, options) => fetchJson(url, { ...options, ...transport })),
     deadline,
@@ -635,7 +677,7 @@ function registryFetch(base: string, transport: NonNullable<LoadedConfig['dnsid'
   };
 }
 
-async function onboarding(context: Context) {
+async function onboarding(context: Setup) {
   let account;
   try { account = await retry(context, () => context.registry.getOrganizationOnboarding({ signal: context.deadline.signal })); }
   catch (cause) {
@@ -654,13 +696,15 @@ async function onboarding(context: Context) {
   return { ...account, governanceId: normalizeFQDN(account.governanceId) };
 }
 
-function assertBindings(context: Context, operation: FoundryOperation, organizationId: string, governanceId: string): void {
+function assertBindings(context: Setup, operation: FoundryOperation, organizationId: string, governanceId: string): void {
   assertRegistryBinding(operation, context.registry);
   if (operation.registryUrl !== context.registryUrl || operation.organizationId !== organizationId || normalizeFQDN(operation.governanceId) !== governanceId) throw failure('binding', operation, 'saved account bindings do not match onboarding');
   const { logTrust } = context.config;
   if (logTrust === undefined) return;
   const saved = operation.logTrust === undefined ? undefined : canonicalJson(operation.logTrust);
   if (saved === canonicalJson(portable(logTrust))) return;
+  if (logTrust.profiles?.length === 1 && !logTrust.managed
+    && saved === canonicalJson({ profile: portable(logTrust.profiles[0]) })) return;
   // Older recovery documents stored Buffer.toJSON() before the base64url replacer ran.
   if (logTrust.policyDocument && saved === canonicalJson({ policyDocument: Buffer.from(logTrust.policyDocument).toJSON() })) return;
   throw failure('binding', operation, 'saved log trust does not match configuration');
@@ -779,7 +823,7 @@ function transient(cause: unknown): boolean {
   if (cause instanceof RegistryRequestError) return [408, 425, 429].includes(cause.httpStatus) || cause.httpStatus >= 500;
   return cause instanceof Error && ('code' in cause && ['ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED'].includes(String(cause.code)) || cause instanceof TypeError && cause.cause !== undefined);
 }
-async function retry<T>(context: Context, call: () => Promise<T>): Promise<T> {
+async function retry<T>(context: Setup, call: () => Promise<T>): Promise<T> {
   for (let delay = 1000; ; delay = Math.min(delay * 2, 15_000)) {
     try { return await context.deadline.call(call); }
     catch (cause) { context.deadline.check(); if (!transient(cause)) throw cause; await context.deadline.wait(delay); }

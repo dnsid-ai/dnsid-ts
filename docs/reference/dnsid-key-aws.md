@@ -1305,12 +1305,16 @@ Defined in: [index.ts:128](https://github.com/dnsid-ai/dnsid-ts/blob/main/packag
 ### createAwsKmsKeyProvider()
 
 ```ts
-function createAwsKmsKeyProvider(keyRef, settings?): Promise<AwsKmsKeyProvider>;
+function createAwsKmsKeyProvider(
+   keyRef,
+   settings?,
+   state?
+): Promise<AwsKmsKeyProvider>;
 ```
 
 Defined in: [index.ts:33](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L33)
 
-Opens an existing KMS key, without generation or private-key import.
+Opens an existing KMS key. A saved lifecycle snapshot takes precedence over the initial keyRef.
 
 #### Parameters
 
@@ -1321,6 +1325,10 @@ Opens an existing KMS key, without generation or private-key import.
 ##### settings?
 
 `Record`\<`string`, `unknown`\> = `{}`
+
+##### state?
+
+[`AwsKmsKeyState`](#awskmskeystate)
 
 #### Returns
 

@@ -60,5 +60,15 @@ immediately rather than being retried until the deadline.
 The pause/drain guard covers this handle and its manager, not other handles or
 processes. Quiesce other signers before rotation and reopen them after confirmation.
 Preserve the provider's key state as well as the Foundry recovery store.
+For configured AWS KMS, Foundry saves the active, pending and retained KMS
+references with the rotation. Reopen with the original configuration and keep
+all referenced keys accessible. An injected provider must persist and restore
+its own lifecycle state. If KMS created a key but the process stopped before
+the store committed its reference, reconcile the KMS inventory before retrying.
+Never infer a KMS ID from a public thumbprint.
+
+When upgrading from a single pinned profile, set `logTrust.profiles` to an
+array containing the exact original profile. Foundry accepts a saved
+`logTrust.profile` for that configuration without rewriting the binding.
 
 CLI, hosted cross-SDK scenarios, key-provider provisioning internals, and retirement/revocation workflows are not implemented here. Same-name replacement is disabled and returns a terminal error.

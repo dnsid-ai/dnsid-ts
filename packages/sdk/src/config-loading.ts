@@ -494,12 +494,14 @@ export async function logRegistryFromTrust(trust: LogTrust, transport: Transport
 }
 
 /** `cliDirectory` wins over `keyStorePath`; neither leaves `deps.keyProvider` absent for the constructor to reject. */
-export async function operationalKeyProvider(source: KeySource, domain: string): Promise<KeyProvider | undefined> {
+export async function operationalKeyProvider(source: KeySource, domain: string,
+  awsState?: { activeKeyId: string; retainedKeyIds: string[]; pendingKeyIds: string[] }): Promise<KeyProvider | undefined> {
   await validateKeySource(source);
+  if (awsState !== undefined && source.provider !== 'aws-kms') throw new ArgumentError('AWS lifecycle state requires aws-kms');
   if (source.generation) throw new ArgumentError('identity-manager construction opens existing keys only; use managed setup for generation');
   if (source.provider === 'aws-kms') {
     const { createAwsKmsKeyProvider } = await import('@dnsid-ai/key-aws');
-    return createAwsKmsKeyProvider(source.keyRef!, source.settings);
+    return createAwsKmsKeyProvider(source.keyRef!, source.settings, awsState);
   }
   if (source.provider === 'google-kms') {
     const { GcpCloudKmsKeyProvider } = await import('@dnsid-ai/key-gcp');
