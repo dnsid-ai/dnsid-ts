@@ -33,6 +33,9 @@ conventional_commits = false
 filter_unconventional = false
 split_commits = false
 commit_preprocessors = [
+  # #178 was the issue number in the title of PR #179.
+  { pattern = 'feat: retire Live registration nonce/proof exchange \(#178\)', replace = "feat(foundry)!: retire the Live registration nonce/proof exchange" },
+  { pattern = '\Afeat: add RFC 9449 DPoP proofs and opt-in OIDC token binding \(#199\)', replace = "feat(oidc)!: add RFC 9449 DPoP proofs and opt-in OIDC token binding. `verifyOIDCToken` now rejects tokens with any `cnf` claim (#199)" },
   # This breaking PR was merged as fix: without the ! marker.
   { pattern = "\\Afix: enforce checkpoint continuity and trusted storage contracts \\(#98\\)(\\n|\\z)", replace = "fix!: enforce checkpoint continuity and trusted storage contracts (#98)${1}" },
   # #125 raised the default content bound for request-only verification too.
@@ -46,6 +49,8 @@ commit_preprocessors = [
   { pattern = "\\A([^\\n]+) \\(#(\\d+)\\)(\\n|\\z)", replace = "${1} ([#${2}](https://github.com/dnsid-ai/dnsid-ts/pull/${2}))${3}" },
 ]
 commit_parsers = [
+  # Keep the #179 merge entry instead of its branch commit.
+  { sha = "3c9b8b7cd5179526e8b7b9afcaa7fcbbfd4051d4", skip = true },
   { message = "^chore: update changelog and version$|^Release v[0-9]", skip = true },
   # These #163 branch commits reference Foundry issue #61, not this repo's PR #61.
   { sha = "5ebb8b171f04064fe3529f0d74329989109b51ea", skip = true },
