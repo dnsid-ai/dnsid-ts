@@ -85,8 +85,8 @@ function gcpCloud() {
   return { client, f };
 }
 function publicIdentity(actual: DnsIdJWK, f: ReturnType<typeof fixture>, kid: string, expectedKid = f.kid) {
-  // AWS preserves canonical KMS-reference kids; GCP uses RFC7638 kids. Neither
-  // substitutes kid equality for independently checking public-key identity.
+  // Both AWS and GCP use RFC 7638 thumbprints as JWK kids; never substitute
+  // kid equality for independently checking public-key identity.
   expect(kid).toBe(expectedKid); expect(kid).not.toContain('#');
   expect(actual).toMatchObject({ ...f.jwk, kid, alg: 'EdDSA' }); expect(actual).not.toHaveProperty('d');
   const thumbprint = createHash('sha256').update(JSON.stringify({ crv: actual.crv, kty: actual.kty, x: actual.x })).digest('base64url');
@@ -188,17 +188,17 @@ describe('#58 AWS native first key', () => {
   it('Given zero keys, When create then activate and reopen, Then immutable identity and independently verified raw signatures persist [Mode: real-capable]', async () => {
     const { client, f } = awsCloud(); const config = { ...AWS_CONFIG };
     const { provider, kid, keyRef } = await AwsKmsKeyProvider.create(client, config);
-    expect(provider).toBeInstanceOf(AwsKmsKeyProvider); expect(keyRef).toBe(ARN);
+    expect(provider).toBeInstanceOf(AwsKmsKeyProvider); expect(keyRef).toBe(ARN); expect(kid).toBe(f.kid);
     expect(client.createSigningKey).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ keySpec: 'ECC_NIST_EDWARDS25519' }));
     expect(await provider.listKeyIds()).toEqual([]);
     await expect(provider.sign(MESSAGE)).rejects.toThrow(); await expect(provider.signingKey()).rejects.toThrow();
-    publicIdentity(await provider.jwk(kid), f, kid, ARN); verified(await provider.signKey(kid, MESSAGE), f);
+    publicIdentity(await provider.jwk(kid), f, kid); verified(await provider.signKey(kid, MESSAGE), f);
     expect(provider.stateSnapshot()).toMatchObject({ pendingKeyIds: [keyRef] }); expect(provider.stateSnapshot().activeKeyId).toBeFalsy();
     await provider.activate(kid); expect(await provider.listKeyIds()).toEqual([kid]);
-    publicIdentity(await provider.signingKey(), f, kid, ARN); verified(await provider.sign(MESSAGE), f);
+    publicIdentity(await provider.signingKey(), f, kid); verified(await provider.sign(MESSAGE), f);
     expect(provider.stateSnapshot().activeKeyId).toBe(keyRef);
     const reopened = await AwsKmsKeyProvider.load(client, { ...AWS_CONFIG, activeKeyId: keyRef });
-    publicIdentity(await reopened.signingKey(), f, kid, ARN); verified(await reopened.sign(MESSAGE), f);
+    publicIdentity(await reopened.signingKey(), f, kid); verified(await reopened.sign(MESSAGE), f);
     expect(client.createSigningKey).toHaveBeenCalledTimes(1); expect(config).toEqual(AWS_CONFIG); noAwsMutation(client);
     expect(client.getPublicKey.mock.calls.every(([input]) => input.keyId === ARN)).toBe(true);
   });
@@ -286,10 +286,10 @@ describe('#58 AWS initial creation resource binding', () => {
     return { f, facade, send, destroy, commands, uuid };
   }
 
-  it('F2 Given native CreateKey bare UUID fallback, When public response has matching ARN, Then succeed with canonical ARN kid and immutable reopen [Mode: fake-only]', async () => {
+  it('F2 Given native CreateKey bare UUID fallback, When public response has matching ARN, Then succeed with RFC 7638 thumbprint kid, canonical ARN keyRef, and immutable reopen [Mode: fake-only]', async () => {
     const { f, facade, send, destroy, commands, uuid } = nativeUuidCloud(ARN);
     const creation = AwsKmsKeyProvider.create(facade, { ...AWS_CONFIG });
-    await expect(creation).resolves.toMatchObject({ kid: ARN, keyRef: ARN });
+    await expect(creation).resolves.toMatchObject({ kid: f.kid, keyRef: ARN });
     const { provider, kid, keyRef } = await creation;
     expect(commands().slice(0, 2)).toEqual(['CreateKeyCommand', 'GetPublicKeyCommand']);
     expect(send.mock.calls[1]![0].input).toEqual({ KeyId: uuid });
@@ -297,11 +297,11 @@ describe('#58 AWS initial creation resource binding', () => {
     expect(provider.stateSnapshot().activeKeyId).toBeFalsy();
     expect(await provider.listKeyIds()).toEqual([]);
     await expect(provider.sign(MESSAGE)).rejects.toThrow();
-    publicIdentity(await provider.jwk(kid), f, kid, ARN); verified(await provider.signKey(kid, MESSAGE), f);
+    publicIdentity(await provider.jwk(kid), f, kid); verified(await provider.signKey(kid, MESSAGE), f);
     await provider.activate(kid);
-    publicIdentity(await provider.signingKey(), f, kid, ARN); verified(await provider.sign(MESSAGE), f);
+    publicIdentity(await provider.signingKey(), f, kid); verified(await provider.sign(MESSAGE), f);
     const reopened = await AwsKmsKeyProvider.load(facade, { ...AWS_CONFIG, activeKeyId: keyRef });
-    publicIdentity(await reopened.signingKey(), f, kid, ARN); verified(await reopened.sign(MESSAGE), f);
+    publicIdentity(await reopened.signingKey(), f, kid); verified(await reopened.sign(MESSAGE), f);
     expect(commands().filter(name => name === 'CreateKeyCommand')).toHaveLength(1);
     expect(commands().every(name => ['CreateKeyCommand', 'GetPublicKeyCommand', 'SignCommand'].includes(name))).toBe(true);
     expect(destroy).not.toHaveBeenCalled();
@@ -701,7 +701,7 @@ for (const vendor of ['AWS', 'GCP'] as const) {
     const created = vendor === 'AWS'
       ? await AwsKmsKeyProvider.create(aws.client, { ...AWS_CONFIG })
       : await GcpCloudKmsKeyProvider.create(gcp.client, { ...GCP_CONFIG });
-    const expectedKid = vendor === 'AWS' ? ARN : f.kid;
+    const expectedKid = f.kid;
     const expectedRef = vendor === 'AWS' ? ARN : VERSION;
     expect(created.keyRef).toBe(expectedRef);
     publicIdentity(await created.provider.jwk(created.kid), f, created.kid, expectedKid);
@@ -848,6 +848,7 @@ describe('#58 firstcreate gap closure', () => {
     const ecPrivate = createPrivateKey({ key: { ...ecJwk, d: scalar.toString('base64url') }, format: 'jwk' });
     const publicKey = algorithm === 'EdDSA' ? ed.publicKey : createPublicKey(ecPrivate);
     const jwk = algorithm === 'EdDSA' ? ed.jwk : ecJwk;
+    const expectedKid = createHash('sha256').update(JSON.stringify(jwk)).digest('base64url');
     const keySpec = algorithm === 'EdDSA' ? 'ECC_NIST_EDWARDS25519' as const : 'ECC_NIST_P256' as const;
     const signingAlgorithm = algorithm === 'EdDSA' ? 'ED25519_SHA_512' as const : 'ECDSA_SHA_256' as const;
     const allocated: string[] = [];
@@ -869,7 +870,7 @@ describe('#58 firstcreate gap closure', () => {
     });
     const destroy = vi.fn();
     const facade = () => new AwsSdkKmsFacade({ send, destroy } as unknown as AwsSdkKmsClient);
-    return { allocated, send, destroy, facade, publicKey, jwk, config: { algorithm: signingAlgorithm, keySpec },
+    return { allocated, send, destroy, facade, publicKey, jwk, expectedKid, config: { algorithm: signingAlgorithm, keySpec },
       commands: () => send.mock.calls.map(([command]) => command.constructor.name) };
   }
 
@@ -921,9 +922,9 @@ describe('#58 firstcreate gap closure', () => {
       const fetchTXT = vi.fn(async () => { throw new Error('no DNS expected'); });
       await withoutLocalCustody(async () => {
         const { provider: original, kid, keyRef } = await AwsKmsKeyProvider.create(cloud.facade(), cloud.config);
-        expect(keyRef).toBe(ARN); expect(kid).toBe(ARN);
+        expect(keyRef).toBe(ARN); expect(kid).toBe(cloud.expectedKid);
         const pendingJwk = await original.jwk(kid);
-        expect(pendingJwk).toMatchObject({ ...cloud.jwk, kid: ARN, alg: algorithm });
+        expect(pendingJwk).toMatchObject({ ...cloud.jwk, kid: cloud.expectedKid, alg: algorithm });
         expect(pendingJwk).not.toHaveProperty('d');
         expect(await original.listKeyIds()).toEqual([]);
         await expect(original.signingKey()).rejects.toThrow(); await expect(original.sign(MESSAGE)).rejects.toThrow();

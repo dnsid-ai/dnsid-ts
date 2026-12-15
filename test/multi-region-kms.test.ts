@@ -76,9 +76,10 @@ for (const topology of ['aws', 'us', 'global']) {
       const key = await provider.signingKey();
       expect(key).toMatchObject({ kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', x }); expect(key).not.toHaveProperty('d');
       expect(thumbprint(key.x!)).toBe(thumb);
-      const kid = topology === 'aws' ? ref : thumb;
+      const kid = thumb;
       expect(key.kid).toBe(kid); expect(await provider.listKeyIds()).toEqual([kid]);
       expect(await provider.jwk(kid)).toMatchObject({ kid, x });
+      if (topology === 'aws') expect((provider as AwsKmsKeyProvider).stateSnapshot().activeKeyId).toBe(ref);
       publics.push(createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: key.x }, format: 'jwk' }));
       signatures.push(await provider.sign(payload));
       signatures.push(await provider.signKey(kid, payload));
@@ -114,7 +115,8 @@ it('Given explicit regional ARN/region/EdDSA config, When freshly opened, Then o
   try {
     for (let reopen = 0; reopen < 2; reopen++) for (const ref of arns) {
       const provider = await createAwsKmsKeyProvider(ref, { region: ref.split(':')[3], algorithm: 'EdDSA' });
-      expect(await provider.signingKey()).toMatchObject({ kid: ref, x });
+      expect(await provider.signingKey()).toMatchObject({ kid: thumb, x });
+      expect(provider.stateSnapshot().activeKeyId).toBe(ref);
       expect(verify(null, Buffer.from('config'), publicKey, await provider.sign(Buffer.from('config')))).toBe(true);
     }
     expect(seen).toEqual(Array.from({ length: 2 }, () => arns.flatMap(ref => [
@@ -146,7 +148,7 @@ it('Given explicit regional ARN/region/EdDSA config, When freshly opened, Then o
 
 // Mode: fake-only (native AWS responses and fixed verified-publication evidence).
 // Real identity-bound configuration path: do not inject an operational provider.
-it('Given region A publication, When configuration selects region B with the same public material, Then reject the different regional kid', async () => {
+it('Given thumbprint publication, When configuration selects either MRK region with the same public material, Then bind both while rejecting legacy ARN-kid publication', async () => {
   const { vi } = await import('vitest');
   const { KMSClient, GetPublicKeyCommand } = await import('@aws-sdk/client-kms');
   const { IdentityManager, JWKS } = await import('@dnsid-ai/sdk');
@@ -162,8 +164,9 @@ it('Given region A publication, When configuration selects region B with the sam
       KeySpec: 'ECC_NIST_EDWARDS25519', KeyUsage: 'SIGN_VERIFY', SigningAlgorithms: ['ED25519_SHA_512'] };
   });
   // Independently fixed publication: never derive this evidence from the manager
-  // under construction (which would hide a region-B/region-A mismatch).
-  const published = { kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', kid: arns[0], x };
+  // under construction.
+  const published = { kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', kid: thumb, x };
+  const legacyPublished = { kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', kid: arns[0], x };
   const publication = vi.spyOn(IdentityManager.prototype, 'verifyPublicationEvidence')
     .mockResolvedValue({ jwks: new JWKS([published]) } as never);
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -173,18 +176,23 @@ it('Given region A publication, When configuration selects region B with the sam
     const configured = (ref: string) => mergeLoadedConfig(base, {
       keySource: { provider: 'aws-kms', keyRef: ref, settings: { region: ref.split(':')[3], algorithm: 'EdDSA' } },
     });
-    // Given region A's fixed publication, its matching constructor succeeds.
-    const manager = await constructIdentityManager(configured(arns[0]));
-    const selectedA = await manager.getKeyProvider().signingKey();
-    expect(selectedA).toMatchObject(published);
-    expect(thumbprint(selectedA.x!)).toBe(thumb);
-    // When only the selected regional ARN/region changes, public material and
-    // algorithm still match, but the published kid does not: binding must fail.
-    await expect(constructIdentityManager(configured(arns[1]))).rejects.toThrow(/authorized key rotation/);
-    expect(publication).toHaveBeenCalledTimes(2);
+    // Both regional MRK replicas report the same RFC 7638 thumbprint kid while
+    // retaining their own regional ARN in provider state.
+    for (const ref of arns) {
+      const manager = await constructIdentityManager(configured(ref));
+      const selected = await manager.getKeyProvider().signingKey();
+      expect(selected).toMatchObject(published);
+      expect(thumbprint(selected.x!)).toBe(thumb);
+      expect((manager.getKeyProvider() as AwsKmsKeyProvider).stateSnapshot().activeKeyId).toBe(ref);
+    }
+    // A legacy publication whose kid is a raw KMS ARN must still be rejected.
+    publication.mockResolvedValueOnce({ jwks: new JWKS([legacyPublished]) } as never);
+    await expect(constructIdentityManager(configured(arns[0]))).rejects.toThrow(/authorized key rotation/);
+    expect(publication).toHaveBeenCalledTimes(3);
     expect(publication).toHaveBeenNthCalledWith(1, 'alice.example.com', { refresh: true });
     expect(publication).toHaveBeenNthCalledWith(2, 'alice.example.com', { refresh: true });
-    expect(seen).toEqual(arns);
+    expect(publication).toHaveBeenNthCalledWith(3, 'alice.example.com', { refresh: true });
+    expect(seen).toEqual([...arns, arns[0]]);
     expect(warn).not.toHaveBeenCalled();
   } finally { rpc.mockRestore(); publication.mockRestore(); warn.mockRestore(); }
 });
@@ -195,9 +203,11 @@ for (const size of [4096, 4097]) it(`AWS RAW size boundary: Given ${size} bytes,
   let creates = 0;
   fixture.client.createSigningKey = async () => { creates++; throw new Error('unexpected generation'); };
   const provider = await AwsKmsKeyProvider.load(fixture.client, { activeKeyId: arns[0], algorithm: 'ED25519_SHA_512' });
+  const kid = (await provider.signingKey()).kid;
+  expect(kid).toBe(thumb);
   const payload = Buffer.alloc(size, 0x61);
   // The fake signs either size, so rejection must come before native Sign.
-  for (const action of [() => provider.sign(payload), () => provider.signKey(arns[0], payload)]) {
+  for (const action of [() => provider.sign(payload), () => provider.signKey(kid, payload)]) {
     const before = fixture.calls.filter(call => call === 'sign').length;
     const result = await action().then(signature => ({ signature, error: undefined }), error => ({ signature: undefined, error }));
     const nativeCalls = fixture.calls.filter(call => call === 'sign').length - before;
@@ -245,10 +255,11 @@ for (const referenceMode of ['omitted-KeyId', 'alias-name', 'alias-ARN'] as cons
     };
     const provider = await AwsKmsKeyProvider.load(new AwsSdkKmsFacade(client), { activeKeyId: requested, algorithm: 'ED25519_SHA_512' });
     const key = await provider.signingKey();
-    expect(key).toMatchObject({ kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', kid: canonical, x });
+    expect(key).toMatchObject({ kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', kid: thumb, x });
     expect(key).not.toHaveProperty('d'); expect(thumbprint(key.x!)).toBe(thumb);
-    expect(await provider.listKeyIds()).toEqual([canonical]);
-    expect(await provider.jwk(canonical)).toMatchObject({ kid: canonical, x });
+    expect(await provider.listKeyIds()).toEqual([thumb]);
+    expect(await provider.jwk(thumb)).toMatchObject({ kid: thumb, x });
+    expect(provider.stateSnapshot().activeKeyId).toBe(canonical);
     const payload = Buffer.from('COV-1 unchanged compatibility');
     expect(verify(null, payload, publicKey, await provider.sign(payload))).toBe(true);
     expect(calls).toEqual(['GetPublicKeyCommand', 'SignCommand']);

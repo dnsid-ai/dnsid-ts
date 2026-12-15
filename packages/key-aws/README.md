@@ -35,6 +35,24 @@ const signature = await provider.sign(new TextEncoder().encode('payload'));
 const jwk = await provider.signingKey();
 ```
 
+`load()` resolves aliases to canonical KMS key IDs and warms the JWK cache.
+Public JWK `kid` values and the IDs accepted or returned by `jwk()`,
+`listKeyIds()`, `signKey()`, `generateKey()`, `activate()`, `supersede()`, and
+`purge()` are RFC 7638 SHA-256 public-key thumbprints. The provider maps them
+to KMS references internally; configuration, `create()`'s `keyRef`, and saved
+`AwsKmsKeyState` still contain canonical KMS key IDs/ARNs, not thumbprints.
+Duplicate canonical KMS keys in `AwsKmsKeyState` and distinct KMS keys that
+expose the same public key material are rejected on `load()` and
+`generateKey()`.
+
+**Upgrade note:** older versions published KMS references as JWK `kid` values
+and accepted raw KMS key IDs/ARNs in `jwk()`, `signKey()`, `activate()`,
+`supersede()`, and `purge()`. Callers invoking those methods directly must now
+pass RFC 7638 thumbprint `kid`s. The same KMS key now publishes its RFC 7638
+thumbprint as `kid`. For an existing identity that published the old value,
+arrange approved key-binding continuity before upgrading its signer; do not
+silently replace the published identifier.
+
 For an existing active provider, persist `provider.stateSnapshot()` after
 `generateKey()`, `activate()`, or `supersede()`. The package mutates the supplied
 `state` object, but persistence is the caller's job.
@@ -133,29 +151,14 @@ replacing an established signer.
 payloads fail. Do not hash them and substitute Ed25519ph/DIGEST: that is not the
 same signature scheme. See [AWS Sign limits](https://docs.aws.amazon.com/kms/latest/APIReference/API_Sign.html).
 
-Go and TypeScript AWS providers retain canonical native KMS identifiers as
-JWK `kid` values. The two regional ARNs above therefore produce **different
-kids even when their public key material and RFC 7638 thumbprints are identical**.
-Python AWS instead uses public-key thumbprint kids while retaining native
-references separately; do not assume the same identity-binding behavior across SDKs.
-
-**Identity-bound configuration limitation:** `constructIdentityManager` checks the
-configuration-selected signing key against the verified publication by **kid,
-algorithm and thumbprint**, not public material alone. A publication made with
-region A's ARN cannot be reused by configuration selecting region B's ARN:
-construction rejects the different kid. Each identity-bound setup needs a
-verified publication matching its selected regional kid; these fragments do not
-provide two regional signers for one unchanged published identity. Any change to
-an established signer must follow authorized publication/key-rotation procedures,
-not just a regional configuration switch.
-
-Standalone provider opens and raw signature cross-verification remain supported
-for the two regional references, independently of identity-manager construction.
-They demonstrate cryptographic key equality, not shared published-identity
-compatibility or automatic failover. Injecting a provider is not a documented
-workaround: the owning workflow still has identity-binding responsibilities, and
-signature `kid` values must match the published identity's expectations. This
-setup does not normalize regional kids or solve that shared-identity limitation.
+AWS KMS providers publish RFC 7638 SHA-256 public-key
+thumbprints as JWK `kid` values while retaining canonical regional KMS
+references in configuration and `AwsKmsKeyState`. Related multi-Region keys
+that share public key material therefore produce the same `kid`, while each
+client remains bound to its own regional ARN and region. Saved references
+remain regional; there is no automatic regional failover, and changing an
+established signer to a different key still requires authorized publication
+and key-rotation procedures.
 
 For cryptographic equality, require public JWK `kty=OKP`, `crv=Ed25519`,
 `alg=EdDSA`, equal `x`, and no private `d`. Independently compute RFC 7638 SHA-256
@@ -216,14 +219,15 @@ reconciliation and cleanup. Response `keyId` remains optional when opening an
 existing key with `load()`.
 
 ```ts
+const oldKid = (await provider.signingKey()).kid;
 const nextKid = await provider.generateKey();
 await provider.activate(nextKid);
-await provider.supersede('old-key-id');
+await provider.supersede(oldKid);
 
 await saveState(provider.stateSnapshot());
 ```
 
-Pending keys are not published by `listKeyIds()` or `jwk()`. Activating a pending key moves the previous active key to retained.
+Pending keys are not published by `listKeyIds()` (`jwk()` still exposes them for inspection and rotation proof). Activating a pending key moves the previous active key to retained.
 
 ## Large payloads
 

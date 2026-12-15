@@ -102,7 +102,10 @@ it.each(['existing A', 'selected B', 'read denied'] as const)('AWS config-open: 
   try {
     // Expected publication is independent of the selected provider and its reads.
     const raw = createPublicKey(keys.get(a)!).export({ format: 'jwk' });
-    const published = { kty: 'OKP', crv: 'Ed25519', x: raw.x!, alg: 'EdDSA', use: 'sig', kid: a };
+    const thumbprintA = createHash('sha256')
+      .update(JSON.stringify({ crv: 'Ed25519', kty: 'OKP', x: raw.x! }))
+      .digest('base64url');
+    const published = { kty: 'OKP', crv: 'Ed25519', x: raw.x!, alg: 'EdDSA', use: 'sig', kid: thumbprintA };
     const fixture = await publicationFixture('agent.example.com', published);
     const selected = mode === 'selected B' ? b : a;
     const denied = Object.assign(new Error('fixture AWS public read denied'), { name: 'AccessDeniedException' });

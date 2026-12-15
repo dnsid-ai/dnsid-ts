@@ -143,7 +143,7 @@ awsDeployment.keySource.keyRef = 'arn:aws:kms:us-east-1:123456789012:key/0000000
 await writeFile(path.join(consumerDir, 'aws-deployment.json'), JSON.stringify(awsDeployment));
 await writeFile(path.join(consumerDir, 'aws-loading.mjs'), `
 import assert from 'node:assert/strict';
-import { generateKeyPairSync } from 'node:crypto';
+import { createHash, generateKeyPairSync } from 'node:crypto';
 import { KMSClient, GetPublicKeyCommand } from '@aws-sdk/client-kms';
 import { IdentityManager, JWKS, jwkThumbprint } from '@dnsid-ai/sdk';
 import { constructIdentityManager, loadFile } from '@dnsid-ai/sdk/node';
@@ -151,7 +151,11 @@ import { constructIdentityManager, loadFile } from '@dnsid-ai/sdk/node';
 const loaded = await loadFile('./aws-deployment.json');
 const keyRef = loaded.keySource.keyRef;
 const { publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-const publishedKey = { ...publicKey.export({ format: 'jwk' }), kid: keyRef, alg: 'ES256', use: 'sig' };
+const exported = publicKey.export({ format: 'jwk' });
+const expectedKid = createHash('sha256')
+  .update(JSON.stringify({ crv: 'P-256', kty: 'EC', x: exported.x, y: exported.y }))
+  .digest('base64url');
+const publishedKey = { ...exported, kid: expectedKid, alg: 'ES256', use: 'sig' };
 const originalSend = KMSClient.prototype.send;
 const originalVerify = IdentityManager.prototype.verifyPublicationEvidence;
 let kmsReads = 0;
@@ -176,9 +180,11 @@ try {
   };
   const idm = await constructIdentityManager(loaded);
   const selected = await idm.getKeyProvider().signingKey();
-  assert.equal(selected.kid, keyRef);
+  assert.equal(selected.kid, expectedKid);
+  assert.notEqual(selected.kid, keyRef);
+  assert.equal(idm.getKeyProvider().stateSnapshot().activeKeyId, keyRef);
   assert.equal(selected.alg, 'ES256');
-  assert.equal(await jwkThumbprint(selected), await jwkThumbprint(publishedKey));
+  assert.equal(await jwkThumbprint(selected), expectedKid);
   assert.equal(kmsReads, 1);
   assert.equal(publicationChecks, 1);
   console.log('packed AWS deployment loading passed (real provider, mocked KMS network)');

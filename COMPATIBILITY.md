@@ -34,6 +34,12 @@ optional low-level v2 idempotency behavior are unchanged. Validated inactive sta
 precedence over all transient identity failures as well as runtime JWKS HTTP errors; observed
 permanent integrity or policy failures retain precedence.
 
+## AWS KMS RFC 7638 thumbprint key IDs
+
+`@dnsid-ai/key-aws` now reports the RFC 7638 SHA-256 JWK thumbprint as `kid` on public JWKs (`signingKey()`, `jwk()`), `listKeyIds()`, `generateKey()`, and `AwsKmsKeyProvider.create().kid` — matching `@dnsid-ai/key-gcp` and `LocalKeyProvider`. `AwsKmsKeyState` (`activeKeyId`, `retainedKeyIds`, `pendingKeyIds`), `stateSnapshot()`, `AwsKmsKeyProvider.create().keyRef`, and `keySource.keyRef` continue to hold canonical AWS KMS key IDs/ARNs, so persisted `AwsKmsKeyState` snapshots reload unchanged across restarts. `KeyProvider` lookup and lifecycle methods (`jwk()`, `signKey()`, `activate()`, `supersede()`, `purge()`) accept RFC 7638 thumbprint `kid` values and fail closed on raw KMS key IDs or untracked aliases. Loading duplicate canonical KMS keys in `AwsKmsKeyState` and loading or generating distinct KMS keys with duplicate public key material also fail closed. `load()` pre-validates `algorithm`/`keySpec` compatibility before calling AWS KMS. On post-creation validation failure, `generateKey()` rejects without modifying local state and includes the created AWS KMS key ID in the error message for operator reconciliation.
+
+**Caller migration:** older versions of `@dnsid-ai/key-aws` published AWS KMS key ARNs/IDs as JWK `kid` values and accepted raw KMS IDs/ARNs in `jwk()`, `signKey()`, `activate()`, `supersede()`, and `purge()`. Callers invoking those methods directly must now pass the RFC 7638 thumbprint `kid` values returned by `signingKey()`, `listKeyIds()`, `generateKey()`, or `create().kid`. The same KMS key now publishes its RFC 7638 thumbprint instead of its ARN, and `constructIdentityManager` rejects a mismatch between the provider's `kid` and the verified `ku` JWKS. For an existing identity that published an ARN/key-ID `kid`, arrange approved key-binding continuity or key rotation before upgrading its signer rather than silently replacing the published identifier.
+
 ## Caller migrations
 
 - Managed issuance/rotation options and saved states retain the existing `idempotencyKey` on both APIs. V2 uses it only as a local recovery identifier and sends no idempotency header. Existing states need no additional operation-identifier field or migration.

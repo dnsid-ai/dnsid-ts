@@ -27,9 +27,9 @@ export const publication: PublicationConfig = {
  * the configured expected gi, the publication config (with the ek endpoint at https://<gi>/ek),
  * the published record and the ISSUANCE event.
  */
-export async function foundryFixture(directory: string, gi = GI) {
+export async function foundryFixture(directory: string, gi = GI, customProvider?: KeyProvider) {
   const pub: PublicationConfig = gi === GI ? publication : { ...publication, governanceId: gi, ekUrl: `https://${gi}/ek` };
-  const provider = await LocalKeyProvider.generate();
+  const provider = customProvider ?? await LocalKeyProvider.generate();
   const entity = await LocalKeyProvider.generate('ES256');
   const operationalKey = await provider.signingKey();
   const entityKey = await entity.signingKey();
