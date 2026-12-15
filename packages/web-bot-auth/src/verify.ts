@@ -1,5 +1,5 @@
 import type { RefreshingIdentityResolver, TLSCertificate, VerificationOptions, VerifiedDomain, DnsIdJWK } from '@dnsid-ai/protocol';
-import { ArgumentError, VerificationError, VerificationCode, normalizeFQDN, jwkThumbprint, fromBase64Url, toBase64Url, parseJsonNoDuplicateMembers, verifyWithKey, withVerificationBudget, waitForVerification } from '@dnsid-ai/protocol';
+import { ArgumentError, VerificationError, VerificationCode, normalizeHttpTarget, normalizeFQDN, jwkThumbprint, fromBase64Url, toBase64Url, parseJsonNoDuplicateMembers, verifyWithKey, withVerificationBudget, waitForVerification } from '@dnsid-ai/protocol';
 import type { SignatureParams, HttpMessage, ComponentIdentifier } from '@dnsid-ai/http-signatures';
 import { parseSignatureInput, parseSignature, sameComponent, buildSignatureInput, readBoundedBody, hasComponentNamed, parseSha256ContentDigest, constantTimeEqual, parseDictionaryField, validateComponentIdentifier } from '@dnsid-ai/http-signatures';
 
@@ -97,17 +97,6 @@ async function digest(message: Request | Response, params: SignatureParams, sign
   const actual = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   if (!constantTimeEqual(expected, actual)) invalid('WBA Content-Digest mismatch');
   return bytes;
-}
-
-/** WBA section 5.5: URL normalization, excluding query and fragment. */
-export function normalizedWbaIdentifier(uri: string): string {
-  const url = new URL(uri);
-  url.search = '';
-  url.hash = '';
-  return new URL(url.href.replace(/%[0-9a-f]{2}/gi, encoded => {
-    const char = String.fromCharCode(parseInt(encoded.slice(1), 16));
-    return /^[A-Za-z0-9._~-]$/.test(char) ? char : encoded.toUpperCase();
-  })).href;
 }
 
 export function isDirectHttpsUri(uri: string): boolean {
@@ -230,7 +219,7 @@ export async function verifyWebBotAuthRequest(req: Request, resolver: Refreshing
       const bound = async () => {
         fresh();
         if (verified.domain !== domain) invalid('DNSid signer domain mismatch');
-        if (verified.record.runtimeKeyURI() && normalizedWbaIdentifier(url.href) === normalizedWbaIdentifier(verified.record.runtimeKeyURI())) invalid('WBA discovery must be separate from the authenticated ku endpoint');
+        if (verified.record.runtimeKeyURI() && normalizeHttpTarget(url.href) === normalizeHttpTarget(verified.record.runtimeKeyURI())) invalid('WBA discovery must be separate from the authenticated ku endpoint');
         let operationalKey: DnsIdJWK;
         try { operationalKey = verified.jwks.currentOperationalSigningKey(); }
         catch { invalid('DNSid current operational signing key is unavailable'); }

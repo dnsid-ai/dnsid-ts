@@ -25,7 +25,7 @@ export {
 } from './identity-manager.ts';
 export { sha256 as sha256Bytes } from '@noble/hashes/sha2.js';
 export { withVerificationBudget, waitForVerification, type VerificationOptions } from './verification-budget.ts';
-export { parseJsonNoDuplicateMembers, parseCompactJose, parseJoseObject } from './strict-json.ts';
+export { parseJsonNoDuplicateMembers, parseCompactJose, parseCompactJws, parseJoseObject } from './strict-json.ts';
 export { isTransientVerificationError, retryTransientVerification } from './retry.ts';
 export type { RetryBackoffOptions } from './retry.ts';
 export type {
@@ -82,6 +82,7 @@ export type { LifecycleErrorCategory, VerificationErrorInit } from './errors.ts'
 export { classifyVerificationFetchError } from './fetch-errors.ts';
 export {
   normalizeFQDN,
+  normalizeHttpTarget,
   isDomainName,
   parseKeyId,
   toBase64Url,

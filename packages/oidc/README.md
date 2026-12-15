@@ -58,6 +58,32 @@ Configure either:
 
 `scope` accepts the CLI-style space-separated string. `scopes` accepts an array and joins it with spaces. Empty scope values are omitted so the DNSid server default applies.
 
+## DPoP-bound tokens
+
+Pass `dpop` to `mintOIDCToken`, `mintToken`, `exchangeOIDCToken`, or `getOIDCToken`.
+With `dpop`, the token endpoint must use HTTPS even when `allowHttpLoopbackIssuer` is enabled.
+The issuer must return a DPoP token. Without `dpop`, only Bearer tokens are accepted.
+
+```ts
+import { attachDPoPProof, readDPoPResourceResponse } from '@dnsid-ai/jose';
+
+const token = await minter.mintToken({
+  audience, dpop: { keyProvider: proofKey, nonce: issuerNonce, signal },
+});
+const request = await attachDPoPProof(new Request(resourceUrl), {
+  keyProvider: proofKey, accessToken: token.accessToken, expectedJkt: token.dpopJkt!,
+  state: resourceState, signal,
+});
+const response = await fetch(request);
+resourceState = readDPoPResourceResponse(request, response, resourceState);
+```
+
+Persist the proof key and thumbprint with the credential. Keep the latest
+`token.dpopNonce` or `OAuthError.dpopNonce` separately for each issuer and token
+endpoint. Keep resource state separately for each resource server. Update both
+on success as well as on `use_dpop_nonce`. A retry needs a new proof, a replayable
+request and the remaining deadline. The SDK does not retry or follow redirects.
+
 ## Private JWK input
 
 Applications with private JWK material can use `privateJwk` directly:
@@ -76,6 +102,10 @@ const token = await mintOIDCToken({
 If the JWK has no `kid`, the SDK computes the RFC 7638 JWK thumbprint and uses that as the JWT header `kid`.
 
 ## Verification boundaries
+
+`verifyOIDCToken()` rejects any token with a `cnf` claim, including `cnf.jkt`.
+For DPoP-bound access tokens, use `verifyDPoPProof()` with a `validateToken`
+callback that validates the token and returns its verified key thumbprint and expiration.
 
 `verifyOIDCToken(token, { issuer, audience, peerCert, timeoutMs, signal })`
 uses a 30-second overall default across discovery, JWKS and DNSid subject

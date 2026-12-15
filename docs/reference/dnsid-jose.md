@@ -27,6 +27,43 @@ const joseProfile = createJoseProfile({
 });
 ```
 
+## DPoP (RFC 9449)
+
+Proof creation and verification require an absolute HTTPS URI, including for loopback requests.
+
+```ts
+import { createDPoPProof, verifyDPoPProof } from '@dnsid-ai/jose';
+
+const proof = await createDPoPProof({
+  purpose: 'standalone', keyProvider, method: 'GET', uri: 'https://api.example/jobs',
+});
+
+// On the server, use the actual method, trusted external URI and uncombined field lines.
+const verified = await verifyDPoPProof({
+  purpose: 'standalone', method, uri, headers: fieldLines,
+  policy: { afterSignature: ({ jkt }) => trustedThumbprints.has(jkt) },
+  checkAndRecord: (key, retainUntil, signal) => store.insertIfAbsent(key, retainUntil, signal),
+});
+```
+
+The store must atomically reject duplicates across replicas and retain entries through
+`retainUntil` (Unix seconds). Pass `expectedNonce` once you issue a nonce. A nonce can
+cover several fresh proofs. The defaults allow 120 seconds of age, 30 seconds of future
+skew, five seconds of replay grace, and an 8 KiB proof. Set `policy.rawPath` on both
+sides to preserve original escapes and dot segments. Use the original URI string
+before a URL parser normalizes it.
+
+A standalone proof establishes key possession only. Use separate targets for
+`standalone` and `token-endpoint`. For `protected-resource`, supply `validateToken(token, signal)`.
+Validate the exact access token, issuer, audience, activity and permissions before
+returning `{ jkt: authenticatedCnf.jkt, validUntil: expiryInUnixSeconds }`. Reject bound
+tokens on any Bearer path. The SDK checks the token hash and key binding.
+
+Use `allowedHeaders` and `allowedClaims` to permit signing extensions. Use
+`beforeSignature` for structural checks on untrusted data and `afterSignature` for
+trust and content checks before replay storage. Return `true` or `{ validUntil }`
+on success. The proof alone does not protect the query or body.
+
 ## Verification
 
 A verification-only profile may omit `domain` and `keyProvider`:
@@ -67,7 +104,7 @@ from a signing IdentityManager via [JoseProfile.fromIdentityManager](#fromidenti
 
 ### JoseProfile
 
-Defined in: [jose/src/index.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L110)
+Defined in: [jose/src/index.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L112)
 
 JOSE JWT/JWS helpers built on narrow DNSid core contracts.
 
@@ -85,7 +122,7 @@ verifies inbound tokens by resolving the issuer's DNSid identity (via its
 new JoseProfile(opts): JoseProfile;
 ```
 
-Defined in: [jose/src/index.ts:134](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L134)
+Defined in: [jose/src/index.ts:136](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L136)
 
 ###### Parameters
 
@@ -111,7 +148,7 @@ ArgumentError if `opts.domain` is not a valid agent FQDN.
 createJWS(payload): Promise<string>;
 ```
 
-Defined in: [jose/src/index.ts:343](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L343)
+Defined in: [jose/src/index.ts:345](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L345)
 
 Signs an arbitrary byte payload as a compact JWS with `typ: "jose"`.
 The header `kid` is the compound form `<domain>#<kid>` so verifiers can
@@ -141,7 +178,7 @@ ArgumentError if the operational signing key's kid contains `#`.
 createJWT(opts): Promise<string>;
 ```
 
-Defined in: [jose/src/index.ts:157](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L157)
+Defined in: [jose/src/index.ts:159](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L159)
 
 Creates a signed compact JWT with `iss`/`sub` set to the local domain,
 `aud` set to the normalized audience, and a fresh `jti`. The header carries
@@ -173,7 +210,7 @@ ArgumentError if the audience is missing or not a valid FQDN, if
 verifyJWS(jws, options?): Promise<VerifyJWSResult>;
 ```
 
-Defined in: [jose/src/index.ts:381](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L381)
+Defined in: [jose/src/index.ts:383](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L383)
 
 Verifies a compact JWS whose header `kid` is the compound
 `<domain>#<kid>` form produced by [createJWS](#createjws).
@@ -215,7 +252,7 @@ VerificationError with `VerificationCode.RecordInvalid` for a
 verifyJWT(jwt, options?): Promise<VerifiedDomain>;
 ```
 
-Defined in: [jose/src/index.ts:217](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L217)
+Defined in: [jose/src/index.ts:219](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L219)
 
 Verifies an inbound compact JWT issued by a remote DNSid agent.
 
@@ -258,7 +295,7 @@ VerificationError with `VerificationCode.RecordInvalid` for
 static fromIdentityManager(identityManager, jose?): JoseProfile;
 ```
 
-Defined in: [jose/src/index.ts:116](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L116)
+Defined in: [jose/src/index.ts:118](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L118)
 
 Builds a profile from a signing IdentityManager, reusing its domain,
 key provider, and identity resolution.
@@ -285,7 +322,7 @@ Optional JOSE-specific limits (max lifetime, clock skew).
 
 ### CreateJWTInput
 
-Defined in: [jose/src/index.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L93)
+Defined in: [jose/src/index.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L95)
 
 Input to [JoseProfile.createJWT](#createjwt). Alias of [JWTOptions](#jwtoptions).
 
@@ -347,11 +384,488 @@ Default: [DEFAULT\_JWT\_EXPIRY\_SECONDS](#default_jwt_expiry_seconds). Must not 
 
 ***
 
+<a id="dpoppolicy"></a>
+
+### DPoPPolicy
+
+Defined in: [jose/src/dpop.ts:35](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L35)
+
+#### Properties
+
+<a id="aftersignature"></a>
+
+##### afterSignature?
+
+```ts
+optional afterSignature?: (proof, signal) =>
+  | DPoPCheckResult
+| Promise<DPoPCheckResult>;
+```
+
+Defined in: [jose/src/dpop.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L47)
+
+###### Parameters
+
+###### proof
+
+###### claims
+
+`Readonly`\<`Record`\<`string`, `unknown`\>\> & `Readonly`\<\{
+  `htm`: `string`;
+  `htu`: `string`;
+  `iat`: `number`;
+  `jti`: `string`;
+\}\>
+
+###### header
+
+\{
+\[`key`: `string`\]: `unknown`;
+\}
+
+###### headers
+
+readonly readonly \[`string`, `string`\][]
+
+###### jkt
+
+`string`
+
+###### jwk
+
+\{
+\[`key`: `string`\]: `unknown`;
+\}
+
+###### method
+
+`string`
+
+###### purpose
+
+`"standalone"` \| `"token-endpoint"` \| `"protected-resource"`
+
+###### uri
+
+`string`
+
+###### signal
+
+`AbortSignal`
+
+###### Returns
+
+  \| [`DPoPCheckResult`](#dpopcheckresult)
+  \| `Promise`\<[`DPoPCheckResult`](#dpopcheckresult)\>
+
+<a id="algorithms"></a>
+
+##### algorithms?
+
+```ts
+optional algorithms?: readonly ("EdDSA" | "ES256")[];
+```
+
+Defined in: [jose/src/dpop.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L36)
+
+<a id="allowedclaims"></a>
+
+##### allowedClaims?
+
+```ts
+optional allowedClaims?: readonly string[];
+```
+
+Defined in: [jose/src/dpop.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L45)
+
+<a id="allowedheaders"></a>
+
+##### allowedHeaders?
+
+```ts
+optional allowedHeaders?: readonly string[];
+```
+
+Defined in: [jose/src/dpop.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L44)
+
+<a id="beforesignature"></a>
+
+##### beforeSignature?
+
+```ts
+optional beforeSignature?: (proof, signal) =>
+  | DPoPCheckResult
+| Promise<DPoPCheckResult>;
+```
+
+Defined in: [jose/src/dpop.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L46)
+
+###### Parameters
+
+###### proof
+
+[`DPoPProof`](#dpopproof)
+
+###### signal
+
+`AbortSignal`
+
+###### Returns
+
+  \| [`DPoPCheckResult`](#dpopcheckresult)
+  \| `Promise`\<[`DPoPCheckResult`](#dpopcheckresult)\>
+
+<a id="futureskewseconds"></a>
+
+##### futureSkewSeconds?
+
+```ts
+optional futureSkewSeconds?: number;
+```
+
+Defined in: [jose/src/dpop.ts:38](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L38)
+
+<a id="maxageseconds"></a>
+
+##### maxAgeSeconds?
+
+```ts
+optional maxAgeSeconds?: number;
+```
+
+Defined in: [jose/src/dpop.ts:37](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L37)
+
+<a id="maxjtibytes"></a>
+
+##### maxJtiBytes?
+
+```ts
+optional maxJtiBytes?: number;
+```
+
+Defined in: [jose/src/dpop.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L41)
+
+<a id="maxproofbytes"></a>
+
+##### maxProofBytes?
+
+```ts
+optional maxProofBytes?: number;
+```
+
+Defined in: [jose/src/dpop.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L40)
+
+<a id="rawpath"></a>
+
+##### rawPath?
+
+```ts
+optional rawPath?: boolean;
+```
+
+Defined in: [jose/src/dpop.ts:43](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L43)
+
+Preserve original path bytes, including dot segments and escape case.
+
+<a id="replaygraceseconds"></a>
+
+##### replayGraceSeconds?
+
+```ts
+optional replayGraceSeconds?: number;
+```
+
+Defined in: [jose/src/dpop.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L39)
+
+<a id="replaykey"></a>
+
+##### replayKey?
+
+```ts
+optional replayKey?: (proof) => string | Promise<string>;
+```
+
+Defined in: [jose/src/dpop.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L49)
+
+Default: [jkt, jti]. Scope the store to this verifier's protection space.
+
+###### Parameters
+
+###### proof
+
+###### claims
+
+`Readonly`\<`Record`\<`string`, `unknown`\>\> & `Readonly`\<\{
+  `htm`: `string`;
+  `htu`: `string`;
+  `iat`: `number`;
+  `jti`: `string`;
+\}\>
+
+###### header
+
+\{
+\[`key`: `string`\]: `unknown`;
+\}
+
+###### headers
+
+readonly readonly \[`string`, `string`\][]
+
+###### jkt
+
+`string`
+
+###### jwk
+
+\{
+\[`key`: `string`\]: `unknown`;
+\}
+
+###### method
+
+`string`
+
+###### purpose
+
+`"standalone"` \| `"token-endpoint"` \| `"protected-resource"`
+
+###### uri
+
+`string`
+
+###### Returns
+
+`string` \| `Promise`\<`string`\>
+
+***
+
+<a id="dpopproof"></a>
+
+### DPoPProof
+
+Defined in: [jose/src/dpop.ts:17](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L17)
+
+#### Extended by
+
+- [`VerifiedDPoPProof`](#verifieddpopproof)
+
+#### Properties
+
+<a id="claims"></a>
+
+##### claims
+
+```ts
+readonly claims: Readonly<Record<string, unknown>> & Readonly<{
+  htm: string;
+  htu: string;
+  iat: number;
+  jti: string;
+}>;
+```
+
+Defined in: [jose/src/dpop.ts:19](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L19)
+
+<a id="header"></a>
+
+##### header
+
+```ts
+readonly header: object;
+```
+
+Defined in: [jose/src/dpop.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L18)
+
+###### Index Signature
+
+```ts
+[key: string]: unknown
+```
+
+<a id="jwk"></a>
+
+##### jwk
+
+```ts
+readonly jwk: object;
+```
+
+Defined in: [jose/src/dpop.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L20)
+
+###### Index Signature
+
+```ts
+[key: string]: unknown
+```
+
+***
+
+<a id="dpopresourcestate"></a>
+
+### DPoPResourceState
+
+Defined in: [jose/src/dpop.ts:254](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L254)
+
+Keep one state per resource server. Only the caller decides whether to retry.
+
+#### Properties
+
+<a id="algorithms-1"></a>
+
+##### algorithms?
+
+```ts
+readonly optional algorithms?: readonly string[];
+```
+
+Defined in: [jose/src/dpop.ts:257](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L257)
+
+<a id="error"></a>
+
+##### error?
+
+```ts
+readonly optional error?: string;
+```
+
+Defined in: [jose/src/dpop.ts:258](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L258)
+
+<a id="nonce"></a>
+
+##### nonce?
+
+```ts
+readonly optional nonce?: string;
+```
+
+Defined in: [jose/src/dpop.ts:256](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L256)
+
+<a id="origin"></a>
+
+##### origin
+
+```ts
+readonly origin: string;
+```
+
+Defined in: [jose/src/dpop.ts:255](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L255)
+
+***
+
+<a id="dpopsigner"></a>
+
+### DPoPSigner
+
+Defined in: [jose/src/dpop.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L60)
+
+#### Properties
+
+<a id="advertisedalgorithms"></a>
+
+##### advertisedAlgorithms?
+
+```ts
+optional advertisedAlgorithms?: readonly string[];
+```
+
+Defined in: [jose/src/dpop.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L66)
+
+Advertised by this recipient. Can only narrow the local policy.
+
+<a id="expectedjkt"></a>
+
+##### expectedJkt?
+
+```ts
+optional expectedJkt?: string;
+```
+
+Defined in: [jose/src/dpop.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L63)
+
+Pin to the thumbprint persisted alongside a bound credential.
+
+<a id="extraclaims"></a>
+
+##### extraClaims?
+
+```ts
+optional extraClaims?: Readonly<Record<string, unknown>>;
+```
+
+Defined in: [jose/src/dpop.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L68)
+
+<a id="extraheaders"></a>
+
+##### extraHeaders?
+
+```ts
+optional extraHeaders?: Readonly<Record<string, unknown>>;
+```
+
+Defined in: [jose/src/dpop.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L67)
+
+<a id="keyprovider"></a>
+
+##### keyProvider
+
+```ts
+keyProvider: Pick<KeyProvider, "signingKey" | "sign">;
+```
+
+Defined in: [jose/src/dpop.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L61)
+
+<a id="nonce-1"></a>
+
+##### nonce?
+
+```ts
+optional nonce?: string;
+```
+
+Defined in: [jose/src/dpop.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L64)
+
+***
+
+<a id="dpoptokenevidence"></a>
+
+### DPoPTokenEvidence
+
+Defined in: [jose/src/dpop.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L76)
+
+#### Properties
+
+<a id="jkt"></a>
+
+##### jkt
+
+```ts
+jkt: string;
+```
+
+Defined in: [jose/src/dpop.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L78)
+
+Return only after validating issuer, audience, activity and permissions for this exact token.
+
+<a id="validuntil"></a>
+
+##### validUntil
+
+```ts
+validUntil: number;
+```
+
+Defined in: [jose/src/dpop.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L80)
+
+Exclusive Unix-seconds expiration.
+
+***
+
 <a id="joseprofileconfig"></a>
 
 ### JoseProfileConfig
 
-Defined in: [jose/src/index.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L73)
+Defined in: [jose/src/index.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L75)
 
 Tunable verification and issuance limits for a [JoseProfile](#joseprofile).
 
@@ -365,7 +879,7 @@ Tunable verification and issuance limits for a [JoseProfile](#joseprofile).
 optional clockSkew?: number;
 ```
 
-Defined in: [jose/src/index.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L77)
+Defined in: [jose/src/index.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L79)
 
 Allowed clock skew in seconds when checking JWT `iat` and `nbf`. Default: 60.
 
@@ -377,7 +891,7 @@ Allowed clock skew in seconds when checking JWT `iat` and `nbf`. Default: 60.
 optional maxLifetime?: number;
 ```
 
-Defined in: [jose/src/index.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L75)
+Defined in: [jose/src/index.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L77)
 
 Maximum accepted JWT lifetime (`exp - iat`) in seconds. Default: 900.
 
@@ -387,7 +901,7 @@ Maximum accepted JWT lifetime (`exp - iat`) in seconds. Default: 900.
 
 ### JoseProfileOptions
 
-Defined in: [jose/src/index.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L81)
+Defined in: [jose/src/index.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L83)
 
 Construction options for [JoseProfile](#joseprofile) / [createJoseProfile](#createjoseprofile).
 
@@ -401,7 +915,7 @@ Construction options for [JoseProfile](#joseprofile) / [createJoseProfile](#crea
 optional domain?: string;
 ```
 
-Defined in: [jose/src/index.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L83)
+Defined in: [jose/src/index.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L85)
 
 Local DNSid identity FQDN.
 
@@ -413,7 +927,7 @@ Local DNSid identity FQDN.
 identityResolver: IdentityResolver;
 ```
 
-Defined in: [jose/src/index.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L87)
+Defined in: [jose/src/index.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L89)
 
 Resolves and verifies remote DNSid identities when verifying inbound JWTs/JWS.
 
@@ -425,11 +939,11 @@ Resolves and verifies remote DNSid identities when verifying inbound JWTs/JWS.
 optional jose?: JoseProfileConfig;
 ```
 
-Defined in: [jose/src/index.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L89)
+Defined in: [jose/src/index.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L91)
 
 Optional JOSE-specific limits. Defaults: 900s max lifetime, 60s clock skew.
 
-<a id="keyprovider"></a>
+<a id="keyprovider-1"></a>
 
 ##### keyProvider?
 
@@ -437,7 +951,7 @@ Optional JOSE-specific limits. Defaults: 900s max lifetime, 60s clock skew.
 optional keyProvider?: KeyProvider;
 ```
 
-Defined in: [jose/src/index.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L85)
+Defined in: [jose/src/index.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L87)
 
 Signs outgoing JWTs/JWS. Omit for a verification-only profile.
 
@@ -497,11 +1011,94 @@ Default: [DEFAULT\_JWT\_EXPIRY\_SECONDS](#default_jwt_expiry_seconds). Must not 
 
 ***
 
+<a id="verifieddpopproof"></a>
+
+### VerifiedDPoPProof
+
+Defined in: [jose/src/dpop.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L23)
+
+#### Extends
+
+- [`DPoPProof`](#dpopproof)
+
+#### Properties
+
+<a id="claims-1"></a>
+
+##### claims
+
+```ts
+readonly claims: Readonly<Record<string, unknown>> & Readonly<{
+  htm: string;
+  htu: string;
+  iat: number;
+  jti: string;
+}>;
+```
+
+Defined in: [jose/src/dpop.ts:19](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L19)
+
+###### Inherited from
+
+[`DPoPProof`](#dpopproof).[`claims`](#claims)
+
+<a id="header-1"></a>
+
+##### header
+
+```ts
+readonly header: object;
+```
+
+Defined in: [jose/src/dpop.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L18)
+
+###### Index Signature
+
+```ts
+[key: string]: unknown
+```
+
+###### Inherited from
+
+[`DPoPProof`](#dpopproof).[`header`](#header)
+
+<a id="jkt-1"></a>
+
+##### jkt
+
+```ts
+readonly jkt: string;
+```
+
+Defined in: [jose/src/dpop.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L24)
+
+<a id="jwk-1"></a>
+
+##### jwk
+
+```ts
+readonly jwk: object;
+```
+
+Defined in: [jose/src/dpop.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L20)
+
+###### Index Signature
+
+```ts
+[key: string]: unknown
+```
+
+###### Inherited from
+
+[`DPoPProof`](#dpopproof).[`jwk`](#jwk)
+
+***
+
 <a id="verifyjwsresult"></a>
 
 ### VerifyJWSResult
 
-Defined in: [jose/src/index.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L96)
+Defined in: [jose/src/index.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L98)
 
 Result of a successful [JoseProfile.verifyJWS](#verifyjws) call.
 
@@ -515,7 +1112,7 @@ Result of a successful [JoseProfile.verifyJWS](#verifyjws) call.
 payload: Uint8Array;
 ```
 
-Defined in: [jose/src/index.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L98)
+Defined in: [jose/src/index.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L100)
 
 The decoded (base64url) JWS payload bytes, exactly as signed.
 
@@ -527,7 +1124,7 @@ The decoded (base64url) JWS payload bytes, exactly as signed.
 verifiedDomain: VerifiedDomain;
 ```
 
-Defined in: [jose/src/index.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L100)
+Defined in: [jose/src/index.ts:102](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L102)
 
 The signer's verified DNSid identity, resolved from the `kid` header's domain.
 
@@ -544,6 +1141,186 @@ type ApplicationJoseAlg = typeof APPLICATION_JOSE_ALGS[number];
 Defined in: [jose/src/index.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L62)
 
 Union of the algorithm identifiers in [APPLICATION\_JOSE\_ALGS](#application_jose_algs).
+
+***
+
+<a id="createdpopproofoptions"></a>
+
+### CreateDPoPProofOptions
+
+```ts
+type CreateDPoPProofOptions = object & DPoPSigner &
+  | {
+  accessToken: string;
+  purpose: "protected-resource";
+}
+  | {
+  accessToken?: never;
+  purpose: "standalone" | "token-endpoint";
+};
+```
+
+Defined in: [jose/src/dpop.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L71)
+
+#### Type Declaration
+
+##### method
+
+```ts
+method: string;
+```
+
+##### policy?
+
+```ts
+optional policy?: DPoPPolicy;
+```
+
+##### signal?
+
+```ts
+optional signal?: AbortSignal;
+```
+
+##### timeoutMs?
+
+```ts
+optional timeoutMs?: number;
+```
+
+Overall invocation budget, including all discovery and evidence. Default: 30 seconds.
+
+##### uri
+
+```ts
+uri: string;
+```
+
+Trusted external HTTPS URI including the original request path.
+
+***
+
+<a id="dpopcheckresult"></a>
+
+### DPoPCheckResult
+
+```ts
+type DPoPCheckResult =
+  | boolean
+  | {
+  validUntil: number;
+};
+```
+
+Defined in: [jose/src/dpop.ts:15](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L15)
+
+Return true on success, or supply an exclusive Unix-seconds evidence deadline.
+
+***
+
+<a id="verifydpopproofoptions"></a>
+
+### VerifyDPoPProofOptions
+
+```ts
+type VerifyDPoPProofOptions = object & object &
+  | {
+  purpose: "protected-resource";
+  validateToken: (token, signal) =>
+     | DPoPTokenEvidence
+    | Promise<DPoPTokenEvidence>;
+}
+  | {
+  purpose: "standalone" | "token-endpoint";
+  validateToken?: never;
+};
+```
+
+Defined in: [jose/src/dpop.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L83)
+
+#### Type Declaration
+
+##### method
+
+```ts
+method: string;
+```
+
+##### policy?
+
+```ts
+optional policy?: DPoPPolicy;
+```
+
+##### signal?
+
+```ts
+optional signal?: AbortSignal;
+```
+
+##### timeoutMs?
+
+```ts
+optional timeoutMs?: number;
+```
+
+Overall invocation budget, including all discovery and evidence. Default: 30 seconds.
+
+##### uri
+
+```ts
+uri: string;
+```
+
+Trusted external HTTPS URI including the original request path.
+
+#### Type Declaration
+
+##### checkAndRecord
+
+```ts
+checkAndRecord: (key, retainUntil, signal) => boolean | Promise<boolean>;
+```
+
+Atomically insert if absent until the Unix-seconds deadline. Return false on conflict or capacity.
+
+###### Parameters
+
+###### key
+
+`string`
+
+###### retainUntil
+
+`number`
+
+###### signal
+
+`AbortSignal`
+
+###### Returns
+
+`boolean` \| `Promise`\<`boolean`\>
+
+##### expectedNonce?
+
+```ts
+optional expectedNonce?:
+  | string
+  | ((nonce, signal) =>
+  | DPoPCheckResult
+  | Promise<DPoPCheckResult>);
+```
+
+Supply once a nonce has been issued. Rejects unsolicited nonces by default.
+
+##### headers
+
+```ts
+headers: Iterable<readonly [string, string]>;
+```
+
+Supply uncombined field lines, not a map that discards duplicates.
 
 ## Variables
 
@@ -577,6 +1354,58 @@ Default JWT lifetime in seconds (15 minutes) when [JWTOptions.expiry](#expiry-1)
 
 ## Functions
 
+<a id="attachdpopproof"></a>
+
+### attachDPoPProof()
+
+```ts
+function attachDPoPProof(request, options): Promise<Request>;
+```
+
+Defined in: [jose/src/dpop.ts:295](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L295)
+
+Attach one resource proof to a request after client defaults have been applied.
+
+#### Parameters
+
+##### request
+
+`Request`
+
+##### options
+
+`Omit`\<[`DPoPSigner`](#dpopsigner), `"nonce"` \| `"advertisedAlgorithms"`\> & [`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions) & `object`
+
+#### Returns
+
+`Promise`\<`Request`\>
+
+***
+
+<a id="createdpopproof"></a>
+
+### createDPoPProof()
+
+```ts
+function createDPoPProof(options): Promise<string>;
+```
+
+Defined in: [jose/src/dpop.ts:221](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L221)
+
+Create a fresh RFC 9449 compact proof with an explicitly selected signing provider.
+
+#### Parameters
+
+##### options
+
+[`CreateDPoPProofOptions`](#createdpopproofoptions)
+
+#### Returns
+
+`Promise`\<`string`\>
+
+***
+
 <a id="createjoseprofile"></a>
 
 ### createJoseProfile()
@@ -585,7 +1414,7 @@ Default JWT lifetime in seconds (15 minutes) when [JWTOptions.expiry](#expiry-1)
 function createJoseProfile(opts): JoseProfile;
 ```
 
-Defined in: [jose/src/index.ts:458](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L458)
+Defined in: [jose/src/index.ts:460](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/index.ts#L460)
 
 Creates a [JoseProfile](#joseprofile) for DNSid JWT/JWS workflows.
 
@@ -633,7 +1462,7 @@ console.log(verifiedDomain.domain); // 'agent.example'
 function fromBase64Url(b64): Uint8Array;
 ```
 
-Defined in: [protocol/src/utils.ts:156](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L156)
+Defined in: [protocol/src/utils.ts:167](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L167)
 
 Decodes a base64url string (accepts both padded and unpadded forms) to Uint8Array.
 
@@ -657,7 +1486,7 @@ Decodes a base64url string (accepts both padded and unpadded forms) to Uint8Arra
 function parseKeyId(keyId): object;
 ```
 
-Defined in: [protocol/src/utils.ts:116](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L116)
+Defined in: [protocol/src/utils.ts:127](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L127)
 
 Parses the DNSid SDK's cross-profile compound key ID convention: "{domain}#{kid}".
 
@@ -697,6 +1526,66 @@ ArgumentError if the key ID is malformed.
 
 ***
 
+<a id="readdpopnonce"></a>
+
+### readDPoPNonce()
+
+```ts
+function readDPoPNonce(headers): string | undefined;
+```
+
+Defined in: [jose/src/dpop.ts:162](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L162)
+
+Read a single challenge or success nonce. Fetch combines repeated fields with a comma.
+
+#### Parameters
+
+##### headers
+
+`Headers`
+
+#### Returns
+
+`string` \| `undefined`
+
+***
+
+<a id="readdpopresourceresponse"></a>
+
+### readDPoPResourceResponse()
+
+```ts
+function readDPoPResourceResponse(
+   request,
+   response,
+   previous?
+): DPoPResourceState;
+```
+
+Defined in: [jose/src/dpop.ts:262](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L262)
+
+Parse the DPoP challenge separately from any Bearer or other challenges.
+
+#### Parameters
+
+##### request
+
+`Request`
+
+##### response
+
+`Response`
+
+##### previous?
+
+[`DPoPResourceState`](#dpopresourcestate)
+
+#### Returns
+
+[`DPoPResourceState`](#dpopresourcestate)
+
+***
+
 <a id="tobase64url"></a>
 
 ### toBase64Url()
@@ -705,7 +1594,7 @@ ArgumentError if the key ID is malformed.
 function toBase64Url(bytes): string;
 ```
 
-Defined in: [protocol/src/utils.ts:144](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L144)
+Defined in: [protocol/src/utils.ts:155](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/utils.ts#L155)
 
 Encodes a Uint8Array to unpadded base64url (RFC 7515 §2).
 
@@ -718,3 +1607,27 @@ Encodes a Uint8Array to unpadded base64url (RFC 7515 §2).
 #### Returns
 
 `string`
+
+***
+
+<a id="verifydpopproof"></a>
+
+### verifyDPoPProof()
+
+```ts
+function verifyDPoPProof(options): Promise<VerifiedDPoPProof>;
+```
+
+Defined in: [jose/src/dpop.ts:317](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L317)
+
+Verify possession and commit replay state only after local and caller checks succeed.
+
+#### Parameters
+
+##### options
+
+[`VerifyDPoPProofOptions`](#verifydpopproofoptions)
+
+#### Returns
+
+`Promise`\<[`VerifiedDPoPProof`](#verifieddpopproof)\>

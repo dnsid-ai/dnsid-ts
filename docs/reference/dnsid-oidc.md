@@ -63,6 +63,32 @@ Configure either:
 
 `scope` accepts the CLI-style space-separated string. `scopes` accepts an array and joins it with spaces. Empty scope values are omitted so the DNSid server default applies.
 
+## DPoP-bound tokens
+
+Pass `dpop` to `mintOIDCToken`, `mintToken`, `exchangeOIDCToken`, or `getOIDCToken`.
+With `dpop`, the token endpoint must use HTTPS even when `allowHttpLoopbackIssuer` is enabled.
+The issuer must return a DPoP token. Without `dpop`, only Bearer tokens are accepted.
+
+```ts
+import { attachDPoPProof, readDPoPResourceResponse } from '@dnsid-ai/jose';
+
+const token = await minter.mintToken({
+  audience, dpop: { keyProvider: proofKey, nonce: issuerNonce, signal },
+});
+const request = await attachDPoPProof(new Request(resourceUrl), {
+  keyProvider: proofKey, accessToken: token.accessToken, expectedJkt: token.dpopJkt!,
+  state: resourceState, signal,
+});
+const response = await fetch(request);
+resourceState = readDPoPResourceResponse(request, response, resourceState);
+```
+
+Persist the proof key and thumbprint with the credential. Keep the latest
+`token.dpopNonce` or `OAuthError.dpopNonce` separately for each issuer and token
+endpoint. Keep resource state separately for each resource server. Update both
+on success as well as on `use_dpop_nonce`. A retry needs a new proof, a replayable
+request and the remaining deadline. The SDK does not retry or follow redirects.
+
 ## Private JWK input
 
 Applications with private JWK material can use `privateJwk` directly:
@@ -81,6 +107,10 @@ const token = await mintOIDCToken({
 If the JWK has no `kid`, the SDK computes the RFC 7638 JWK thumbprint and uses that as the JWT header `kid`.
 
 ## Verification boundaries
+
+`verifyOIDCToken()` rejects any token with a `cnf` claim, including `cnf.jkt`.
+For DPoP-bound access tokens, use `verifyDPoPProof()` with a `validateToken`
+callback that validates the token and returns its verified key thumbprint and expiration.
 
 `verifyOIDCToken(token, { issuer, audience, peerCert, timeoutMs, signal })`
 uses a 30-second overall default across discovery, JWKS and DNSid subject
@@ -119,7 +149,7 @@ Security notes:
 
 ### OAuthError
 
-Defined in: [packages/oidc/src/index.ts:236](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L236)
+Defined in: [packages/oidc/src/index.ts:249](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L249)
 
 OAuth 2.0 error returned by a token endpoint (e.g. invalid_grant), carrying
 the raw `error` and `error_description` members from the response body.
@@ -135,10 +165,14 @@ the raw `error` and `error_description` members from the response body.
 ##### Constructor
 
 ```ts
-new OAuthError(error?, errorDescription?): OAuthError;
+new OAuthError(
+   error?,
+   errorDescription?,
+   dpopNonce?
+): OAuthError;
 ```
 
-Defined in: [packages/oidc/src/index.ts:242](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L242)
+Defined in: [packages/oidc/src/index.ts:255](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L255)
 
 ###### Parameters
 
@@ -147,6 +181,10 @@ Defined in: [packages/oidc/src/index.ts:242](https://github.com/dnsid-ai/dnsid-t
 `string`
 
 ###### errorDescription?
+
+`string`
+
+###### dpopNonce?
 
 `string`
 
@@ -178,6 +216,16 @@ Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
 Error.cause
 ```
 
+<a id="dpopnonce"></a>
+
+##### dpopNonce?
+
+```ts
+readonly optional dpopNonce?: string;
+```
+
+Defined in: [packages/oidc/src/index.ts:255](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L255)
+
 <a id="error"></a>
 
 ##### error?
@@ -186,7 +234,7 @@ Error.cause
 readonly optional error?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:238](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L238)
+Defined in: [packages/oidc/src/index.ts:251](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L251)
 
 The RFC 6749 error code, when the endpoint provided one.
 
@@ -198,7 +246,7 @@ The RFC 6749 error code, when the endpoint provided one.
 readonly optional errorDescription?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:240](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L240)
+Defined in: [packages/oidc/src/index.ts:253](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L253)
 
 Human-readable error description, when the endpoint provided one.
 
@@ -392,7 +440,7 @@ Error.prepareStackTrace
 
 ### OIDCProfile
 
-Defined in: [packages/oidc/src/index.ts:443](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L443)
+Defined in: [packages/oidc/src/index.ts:466](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L466)
 
 DNSid OIDC federation profile for a single agent: mints client assertions,
 exchanges them for access tokens, and verifies inbound OIDC tokens back to
@@ -411,7 +459,7 @@ server-side; never construct a profile in browser/client code.
 new OIDCProfile(opts): OIDCProfile;
 ```
 
-Defined in: [packages/oidc/src/index.ts:461](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L461)
+Defined in: [packages/oidc/src/index.ts:484](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L484)
 
 ###### Parameters
 
@@ -437,7 +485,7 @@ ArgumentError if domain is not a valid agent FQDN.
 createOIDCAssertion(opts): Promise<string>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:485](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L485)
+Defined in: [packages/oidc/src/index.ts:508](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L508)
 
 Mints a signed JWT bearer client assertion for the given issuer
 (iss/sub/fqdn = agent domain, aud = issuer, fresh jti).
@@ -475,7 +523,7 @@ VerificationError (SignatureInvalid) if the produced signature does
 discoverOIDCIssuer(issuer, options?): Promise<OIDCDiscoveryDocument>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:502](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L502)
+Defined in: [packages/oidc/src/index.ts:525](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L525)
 
 Fetches and validates the issuer's discovery document. The document's
 issuer must match exactly, and token_endpoint/jwks_uri must share the
@@ -511,7 +559,7 @@ VerificationError if the fetch fails, redirects, or the document is invalid.
 exchangeOIDCToken(opts): Promise<OIDCTokenResponse>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:521](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L521)
+Defined in: [packages/oidc/src/index.ts:544](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L544)
 
 Discovers the issuer and performs the RFC 7523 JWT bearer exchange. When
 `assertion` is supplied it is presented as-is (its aud must exactly match
@@ -550,7 +598,7 @@ OAuthError if the token endpoint returns an OAuth error response.
 getOIDCToken(opts): Promise<OIDCTokenResponse>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:552](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L552)
+Defined in: [packages/oidc/src/index.ts:584](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L584)
 
 Like [OIDCProfile.exchangeOIDCToken](#exchangeoidctoken) but always mints a fresh assertion, ignoring any supplied one.
 
@@ -572,9 +620,10 @@ Like [OIDCProfile.exchangeOIDCToken](#exchangeoidctoken) but always mints a fres
 verifyOIDCToken(token, opts): Promise<VerifiedOIDCSubject>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:573](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L573)
+Defined in: [packages/oidc/src/index.ts:606](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L606)
 
-Verifies an OIDC token end-to-end: issuer allow-list, exact audience
+Rejects tokens with a `cnf` claim because this method cannot verify proof of possession.
+Verifies an OIDC bearer token end-to-end: issuer allow-list, exact audience
 match, header and claim hygiene, signature against the issuer's published
 JWKS (restricted to allowedTokenAlgorithms), and timestamp checks with the
 configured clock skew. Unless `verifyDnsidSubject` is false, the token
@@ -617,7 +666,7 @@ VerificationError with a VerificationCode (RecordInvalid,
 static fromIdentityManager(identityManager, oidc?): OIDCProfile;
 ```
 
-Defined in: [packages/oidc/src/index.ts:445](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L445)
+Defined in: [packages/oidc/src/index.ts:468](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L468)
 
 Builds a profile sharing an identity manager's domain, operational key provider, and identity resolver.
 
@@ -641,7 +690,7 @@ Builds a profile sharing an identity manager's domain, operational key provider,
 
 ### OIDCTokenMinter
 
-Defined in: [packages/oidc/src/index.ts:293](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L293)
+Defined in: [packages/oidc/src/index.ts:306](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L306)
 
 Mints OIDC access tokens for a DNSid agent via the RFC 7523 JWT bearer
 grant: signs a client assertion with the agent's operational key, then
@@ -661,7 +710,7 @@ more than once against the same issuer.
 new OIDCTokenMinter(opts): OIDCTokenMinter;
 ```
 
-Defined in: [packages/oidc/src/index.ts:309](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L309)
+Defined in: [packages/oidc/src/index.ts:322](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L322)
 
 ###### Parameters
 
@@ -689,7 +738,7 @@ ArgumentError if domain is not a valid agent FQDN, the endpoint
 createAssertion(opts): Promise<string>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:342](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L342)
+Defined in: [packages/oidc/src/index.ts:355](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L355)
 
 Mints a signed JWT bearer client assertion for the given issuer
 (iss/sub/fqdn = agent domain, aud = issuer, fresh jti).
@@ -727,7 +776,7 @@ VerificationError (SignatureInvalid) if the produced signature does
 mintToken(opts): Promise<OIDCTokenResponse>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:360](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L360)
+Defined in: [packages/oidc/src/index.ts:373](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L373)
 
 Resolves the token endpoint (per the configured or per-call endpoint mode),
 mints a fresh assertion, and performs the JWT bearer token exchange.
@@ -763,7 +812,7 @@ OAuthError if the token endpoint returns an OAuth error response.
 
 ### CreateOIDCTokenMinterOptions
 
-Defined in: [packages/oidc/src/index.ts:185](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L185)
+Defined in: [packages/oidc/src/index.ts:196](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L196)
 
 Options for [createOIDCTokenMinter](#createoidctokenminter): provide exactly one of keyProvider or privateJwk.
 
@@ -781,7 +830,7 @@ Options for [createOIDCTokenMinter](#createoidctokenminter): provide exactly one
 optional allowHttpLoopbackIssuer?: boolean;
 ```
 
-Defined in: [packages/oidc/src/index.ts:181](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L181)
+Defined in: [packages/oidc/src/index.ts:192](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L192)
 
 Permit plain-HTTP loopback issuers (localhost, 127.x, ::1) for local testing. Defaults to false.
 
@@ -797,7 +846,7 @@ Permit plain-HTTP loopback issuers (localhost, 127.x, ::1) for local testing. De
 optional assertionLifetime?: number;
 ```
 
-Defined in: [packages/oidc/src/index.ts:175](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L175)
+Defined in: [packages/oidc/src/index.ts:186](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L186)
 
 Lifetime of minted client assertions, in seconds. Defaults to 300.
 
@@ -813,7 +862,7 @@ Lifetime of minted client assertions, in seconds. Defaults to 300.
 optional defaultScope?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:173](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L173)
+Defined in: [packages/oidc/src/index.ts:184](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L184)
 
 Scope used when a mint call does not specify one. Defaults to 'openid'.
 
@@ -829,7 +878,7 @@ Scope used when a mint call does not specify one. Defaults to 'openid'.
 optional discoveryUrl?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:159](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L159)
+Defined in: [packages/oidc/src/index.ts:170](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L170)
 
 Explicit discovery document URL; only valid alongside issuer or serverUrl.
 
@@ -845,7 +894,7 @@ Explicit discovery document URL; only valid alongside issuer or serverUrl.
 domain: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:167](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L167)
+Defined in: [packages/oidc/src/index.ts:178](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L178)
 
 Agent FQDN; becomes the iss/sub/fqdn claims of minted assertions.
 
@@ -864,7 +913,7 @@ optional fetch?: {
 };
 ```
 
-Defined in: [packages/oidc/src/index.ts:171](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L171)
+Defined in: [packages/oidc/src/index.ts:182](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L182)
 
 Custom fetch replaces the SSRF-safe Node default; inject only trusted/test transports with equivalent DNS safety.
 
@@ -924,7 +973,7 @@ Custom fetch replaces the SSRF-safe Node default; inject only trusted/test trans
 optional issuer?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:155](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L155)
+Defined in: [packages/oidc/src/index.ts:166](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L166)
 
 Exact HTTPS issuer root URL — no path, query, fragment, or trailing slash. Mutually exclusive with serverUrl.
 
@@ -940,7 +989,7 @@ Exact HTTPS issuer root URL — no path, query, fragment, or trailing slash. Mut
 optional keyProvider?: KeyProvider;
 ```
 
-Defined in: [packages/oidc/src/index.ts:187](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L187)
+Defined in: [packages/oidc/src/index.ts:198](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L198)
 
 Provider of the agent's operational key. Mutually exclusive with privateJwk.
 
@@ -952,7 +1001,7 @@ Provider of the agent's operational key. Mutually exclusive with privateJwk.
 optional maxAssertionLifetime?: number;
 ```
 
-Defined in: [packages/oidc/src/index.ts:177](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L177)
+Defined in: [packages/oidc/src/index.ts:188](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L188)
 
 Upper bound on any requested assertion lifetime, in seconds. Defaults to 900.
 
@@ -968,7 +1017,7 @@ Upper bound on any requested assertion lifetime, in seconds. Defaults to 900.
 optional privateJwk?: OIDCPrivateJWK;
 ```
 
-Defined in: [packages/oidc/src/index.ts:189](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L189)
+Defined in: [packages/oidc/src/index.ts:200](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L200)
 
 Raw private JWK to sign with, wrapped in an in-memory provider. Mutually exclusive with keyProvider.
 
@@ -980,7 +1029,7 @@ Raw private JWK to sign with, wrapped in an in-memory provider. Mutually exclusi
 optional serverUrl?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:157](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L157)
+Defined in: [packages/oidc/src/index.ts:168](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L168)
 
 Base server URL used to derive the discovery document and token endpoint. Mutually exclusive with issuer.
 
@@ -996,13 +1045,13 @@ Base server URL used to derive the discovery document and token endpoint. Mutual
 optional timeoutMs?: number;
 ```
 
-Defined in: [packages/oidc/src/index.ts:179](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L179)
+Defined in: [packages/oidc/src/index.ts:190](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L190)
 
 Timeout for discovery and token-endpoint requests, in milliseconds. Defaults to 10000.
 
 ###### Inherited from
 
-[`OIDCTokenMinterOptions`](#oidctokenminteroptions).[`timeoutMs`](#timeoutms-1)
+[`OIDCTokenMinterOptions`](#oidctokenminteroptions).[`timeoutMs`](#timeoutms-2)
 
 <a id="tokenendpoint"></a>
 
@@ -1012,7 +1061,7 @@ Timeout for discovery and token-endpoint requests, in milliseconds. Defaults to 
 optional tokenEndpoint?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:161](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L161)
+Defined in: [packages/oidc/src/index.ts:172](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L172)
 
 Explicit token endpoint URL; requires issuer, must share its origin, and bypasses discovery.
 
@@ -1026,7 +1075,7 @@ Explicit token endpoint URL; requires issuer, must share its origin, and bypasse
 
 ### OIDCAssertionOptions
 
-Defined in: [packages/oidc/src/index.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L83)
+Defined in: [packages/oidc/src/index.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L84)
 
 Options for minting a JWT bearer client assertion.
 
@@ -1040,7 +1089,7 @@ Options for minting a JWT bearer client assertion.
 optional additionalClaims?: Record<string, unknown>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L89)
+Defined in: [packages/oidc/src/index.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L90)
 
 Extra claims to embed. Must not override reserved claims (iss, sub, aud, iat, exp, jti, fqdn).
 
@@ -1052,7 +1101,7 @@ Extra claims to embed. Must not override reserved claims (iss, sub, aud, iat, ex
 optional expiry?: number;
 ```
 
-Defined in: [packages/oidc/src/index.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L87)
+Defined in: [packages/oidc/src/index.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L88)
 
 Assertion lifetime in seconds; overrides the configured default, capped by maxAssertionLifetime.
 
@@ -1064,7 +1113,7 @@ Assertion lifetime in seconds; overrides the configured default, capped by maxAs
 issuer: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L85)
+Defined in: [packages/oidc/src/index.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L86)
 
 OIDC issuer the assertion is addressed to; becomes the aud claim.
 
@@ -1074,7 +1123,7 @@ OIDC issuer the assertion is addressed to; becomes the aud claim.
 
 ### OIDCDiscoveryDocument
 
-Defined in: [packages/oidc/src/index.ts:96](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L96)
+Defined in: [packages/oidc/src/index.ts:97](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L97)
 
 The subset of an OIDC discovery document (`.well-known/openid-configuration`)
 this package relies on. Additional members are preserved as-is.
@@ -1095,7 +1144,7 @@ this package relies on. Additional members are preserved as-is.
 issuer: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:97](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L97)
+Defined in: [packages/oidc/src/index.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L98)
 
 <a id="jwks_uri"></a>
 
@@ -1105,7 +1154,7 @@ Defined in: [packages/oidc/src/index.ts:97](https://github.com/dnsid-ai/dnsid-ts
 jwks_uri: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L99)
+Defined in: [packages/oidc/src/index.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L100)
 
 <a id="token_endpoint"></a>
 
@@ -1115,7 +1164,143 @@ Defined in: [packages/oidc/src/index.ts:99](https://github.com/dnsid-ai/dnsid-ts
 token_endpoint: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L98)
+Defined in: [packages/oidc/src/index.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L99)
+
+***
+
+<a id="oidcdpopoptions"></a>
+
+### OIDCDPoPOptions
+
+Defined in: [packages/oidc/src/index.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L104)
+
+#### Extends
+
+- `Omit`\<[`DPoPSigner`](https://docs.dnsid.ai/reference/ts/dnsid-jose/#dpopsigner), `"advertisedAlgorithms"`\>.[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions)
+
+#### Properties
+
+<a id="expectedjkt"></a>
+
+##### expectedJkt?
+
+```ts
+optional expectedJkt?: string;
+```
+
+Defined in: [packages/jose/src/dpop.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L63)
+
+Pin to the thumbprint persisted alongside a bound credential.
+
+###### Inherited from
+
+```ts
+Omit.expectedJkt
+```
+
+<a id="extraclaims"></a>
+
+##### extraClaims?
+
+```ts
+optional extraClaims?: Readonly<Record<string, unknown>>;
+```
+
+Defined in: [packages/jose/src/dpop.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L68)
+
+###### Inherited from
+
+```ts
+Omit.extraClaims
+```
+
+<a id="extraheaders"></a>
+
+##### extraHeaders?
+
+```ts
+optional extraHeaders?: Readonly<Record<string, unknown>>;
+```
+
+Defined in: [packages/jose/src/dpop.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L67)
+
+###### Inherited from
+
+```ts
+Omit.extraHeaders
+```
+
+<a id="keyprovider-1"></a>
+
+##### keyProvider
+
+```ts
+keyProvider: Pick<KeyProvider, "signingKey" | "sign">;
+```
+
+Defined in: [packages/jose/src/dpop.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L61)
+
+###### Inherited from
+
+```ts
+Omit.keyProvider
+```
+
+<a id="nonce"></a>
+
+##### nonce?
+
+```ts
+optional nonce?: string;
+```
+
+Defined in: [packages/jose/src/dpop.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/jose/src/dpop.ts#L64)
+
+###### Inherited from
+
+```ts
+Omit.nonce
+```
+
+<a id="policy"></a>
+
+##### policy?
+
+```ts
+optional policy?: DPoPPolicy;
+```
+
+Defined in: [packages/oidc/src/index.ts:105](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L105)
+
+<a id="signal"></a>
+
+##### signal?
+
+```ts
+optional signal?: AbortSignal;
+```
+
+Defined in: [packages/protocol/src/verification-budget.ts:6](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verification-budget.ts#L6)
+
+###### Inherited from
+
+[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`signal`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#signal-6)
+
+<a id="timeoutms-1"></a>
+
+##### timeoutMs?
+
+```ts
+optional timeoutMs?: number;
+```
+
+Defined in: [packages/protocol/src/verification-budget.ts:5](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verification-budget.ts#L5)
+
+Overall invocation budget, including all discovery and evidence. Default: 30 seconds.
+
+###### Inherited from
+
+[`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`timeoutMs`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#timeoutms)
 
 ***
 
@@ -1123,7 +1308,7 @@ Defined in: [packages/oidc/src/index.ts:98](https://github.com/dnsid-ai/dnsid-ts
 
 ### OIDCPrivateJWK
 
-Defined in: [packages/oidc/src/index.ts:139](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L139)
+Defined in: [packages/oidc/src/index.ts:150](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L150)
 
 A private JWK used to sign client assertions without a full key provider.
 Must carry the private `d` member; keep it server-side only.
@@ -1152,7 +1337,7 @@ Must carry the private `d` member; keep it server-side only.
 d: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:142](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L142)
+Defined in: [packages/oidc/src/index.ts:153](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L153)
 
 Private key material (base64url).
 
@@ -1164,7 +1349,7 @@ Private key material (base64url).
 optional kid?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:144](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L144)
+Defined in: [packages/oidc/src/index.ts:155](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L155)
 
 Key id published on the derived public key; defaults to the RFC 7638 thumbprint.
 
@@ -1176,7 +1361,7 @@ Key id published on the derived public key; defaults to the RFC 7638 thumbprint.
 kty: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:140](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L140)
+Defined in: [packages/oidc/src/index.ts:151](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L151)
 
 ***
 
@@ -1184,7 +1369,7 @@ Defined in: [packages/oidc/src/index.ts:140](https://github.com/dnsid-ai/dnsid-t
 
 ### OIDCProfileConfig
 
-Defined in: [packages/oidc/src/index.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L49)
+Defined in: [packages/oidc/src/index.ts:50](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L50)
 
 Tunable OIDC policy for an [OIDCProfile](#oidcprofile). All members are optional; defaults noted per member.
 
@@ -1198,7 +1383,7 @@ Tunable OIDC policy for an [OIDCProfile](#oidcprofile). All members are optional
 optional allowedIssuers?: string[];
 ```
 
-Defined in: [packages/oidc/src/index.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L61)
+Defined in: [packages/oidc/src/index.ts:62](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L62)
 
 Exact issuer URLs `verifyOIDCToken()` accepts. When absent or empty, verification always fails.
 
@@ -1210,7 +1395,7 @@ Exact issuer URLs `verifyOIDCToken()` accepts. When absent or empty, verificatio
 optional allowedTokenAlgorithms?: string[];
 ```
 
-Defined in: [packages/oidc/src/index.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L63)
+Defined in: [packages/oidc/src/index.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L64)
 
 JWS algorithms accepted on inbound OIDC tokens. Defaults to ['RS256'].
 
@@ -1222,7 +1407,7 @@ JWS algorithms accepted on inbound OIDC tokens. Defaults to ['RS256'].
 optional allowHttpLoopbackIssuer?: boolean;
 ```
 
-Defined in: [packages/oidc/src/index.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L65)
+Defined in: [packages/oidc/src/index.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L66)
 
 Permit plain-HTTP loopback issuers (localhost, 127.x, ::1) for local testing. Defaults to false.
 
@@ -1234,7 +1419,7 @@ Permit plain-HTTP loopback issuers (localhost, 127.x, ::1) for local testing. De
 optional assertionLifetime?: number;
 ```
 
-Defined in: [packages/oidc/src/index.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L53)
+Defined in: [packages/oidc/src/index.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L54)
 
 Lifetime of minted client assertions, in seconds. Defaults to 300.
 
@@ -1246,7 +1431,7 @@ Lifetime of minted client assertions, in seconds. Defaults to 300.
 optional clockSkew?: number;
 ```
 
-Defined in: [packages/oidc/src/index.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L57)
+Defined in: [packages/oidc/src/index.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L58)
 
 Clock skew tolerated when validating token timestamps, in seconds. Defaults to 30.
 
@@ -1258,7 +1443,7 @@ Clock skew tolerated when validating token timestamps, in seconds. Defaults to 3
 optional defaultScope?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L51)
+Defined in: [packages/oidc/src/index.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L52)
 
 Scope requested when a token exchange does not specify one. Defaults to 'openid'.
 
@@ -1270,7 +1455,7 @@ Scope requested when a token exchange does not specify one. Defaults to 'openid'
 optional fetchTimeoutMs?: number;
 ```
 
-Defined in: [packages/oidc/src/index.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L59)
+Defined in: [packages/oidc/src/index.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L60)
 
 Timeout for discovery, JWKS, and token-endpoint requests, in milliseconds. Defaults to 10000.
 
@@ -1282,7 +1467,7 @@ Timeout for discovery, JWKS, and token-endpoint requests, in milliseconds. Defau
 optional maxAssertionLifetime?: number;
 ```
 
-Defined in: [packages/oidc/src/index.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L55)
+Defined in: [packages/oidc/src/index.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L56)
 
 Upper bound on any requested assertion lifetime, in seconds. Defaults to 900.
 
@@ -1292,7 +1477,7 @@ Upper bound on any requested assertion lifetime, in seconds. Defaults to 900.
 
 ### OIDCProfileOptions
 
-Defined in: [packages/oidc/src/index.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L69)
+Defined in: [packages/oidc/src/index.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L70)
 
 Constructor options for [OIDCProfile](#oidcprofile).
 
@@ -1306,7 +1491,7 @@ Constructor options for [OIDCProfile](#oidcprofile).
 domain: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L71)
+Defined in: [packages/oidc/src/index.ts:72](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L72)
 
 Agent FQDN; becomes the iss/sub/fqdn claims of minted assertions.
 
@@ -1321,7 +1506,7 @@ optional fetch?: {
 };
 ```
 
-Defined in: [packages/oidc/src/index.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L77)
+Defined in: [packages/oidc/src/index.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L78)
 
 Custom fetch replaces the SSRF-safe Node default; inject only trusted/test transports with equivalent DNS safety.
 
@@ -1377,11 +1562,11 @@ Custom fetch replaces the SSRF-safe Node default; inject only trusted/test trans
 optional identityResolver?: IdentityResolver;
 ```
 
-Defined in: [packages/oidc/src/index.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L75)
+Defined in: [packages/oidc/src/index.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L76)
 
 Resolver used by `verifyOIDCToken()` to verify token subjects as DNSid identity records.
 
-<a id="keyprovider-1"></a>
+<a id="keyprovider-2"></a>
 
 ##### keyProvider?
 
@@ -1389,7 +1574,7 @@ Resolver used by `verifyOIDCToken()` to verify token subjects as DNSid identity 
 optional keyProvider?: KeyProvider;
 ```
 
-Defined in: [packages/oidc/src/index.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L73)
+Defined in: [packages/oidc/src/index.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L74)
 
 Provider used to sign client assertions. Omit for a verification-only profile.
 
@@ -1401,7 +1586,7 @@ Provider used to sign client assertions. Omit for a verification-only profile.
 optional oidc?: OIDCProfileConfig;
 ```
 
-Defined in: [packages/oidc/src/index.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L79)
+Defined in: [packages/oidc/src/index.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L80)
 
 OIDC policy overrides; see [OIDCProfileConfig](#oidcprofileconfig).
 
@@ -1411,7 +1596,7 @@ OIDC policy overrides; see [OIDCProfileConfig](#oidcprofileconfig).
 
 ### OIDCTokenEndpointOptions
 
-Defined in: [packages/oidc/src/index.ts:153](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L153)
+Defined in: [packages/oidc/src/index.ts:164](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L164)
 
 Selects how the token endpoint is located. Exactly one mode applies:
 `issuer` (discovery at the issuer root), `serverUrl` (discovery relative to a
@@ -1433,7 +1618,7 @@ base URL, token endpoint at `serverUrl` + '/token'), or `tokenEndpoint`
 optional discoveryUrl?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:159](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L159)
+Defined in: [packages/oidc/src/index.ts:170](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L170)
 
 Explicit discovery document URL; only valid alongside issuer or serverUrl.
 
@@ -1445,7 +1630,7 @@ Explicit discovery document URL; only valid alongside issuer or serverUrl.
 optional issuer?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:155](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L155)
+Defined in: [packages/oidc/src/index.ts:166](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L166)
 
 Exact HTTPS issuer root URL — no path, query, fragment, or trailing slash. Mutually exclusive with serverUrl.
 
@@ -1457,7 +1642,7 @@ Exact HTTPS issuer root URL — no path, query, fragment, or trailing slash. Mut
 optional serverUrl?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:157](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L157)
+Defined in: [packages/oidc/src/index.ts:168](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L168)
 
 Base server URL used to derive the discovery document and token endpoint. Mutually exclusive with issuer.
 
@@ -1469,7 +1654,7 @@ Base server URL used to derive the discovery document and token endpoint. Mutual
 optional tokenEndpoint?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:161](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L161)
+Defined in: [packages/oidc/src/index.ts:172](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L172)
 
 Explicit token endpoint URL; requires issuer, must share its origin, and bypasses discovery.
 
@@ -1479,7 +1664,7 @@ Explicit token endpoint URL; requires issuer, must share its origin, and bypasse
 
 ### OIDCTokenExchangeOptions
 
-Defined in: [packages/oidc/src/index.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L104)
+Defined in: [packages/oidc/src/index.ts:109](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L109)
 
 Options for `OIDCProfile.exchangeOIDCToken()` and `getOIDCToken()`.
 
@@ -1493,7 +1678,7 @@ Options for `OIDCProfile.exchangeOIDCToken()` and `getOIDCToken()`.
 optional assertion?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L112)
+Defined in: [packages/oidc/src/index.ts:119](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L119)
 
 Pre-minted client assertion to present; its aud must exactly match the issuer. Minted fresh when absent.
 
@@ -1505,9 +1690,21 @@ Pre-minted client assertion to present; its aud must exactly match the issuer. M
 audience: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L108)
+Defined in: [packages/oidc/src/index.ts:115](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L115)
 
 Audience (aud) requested for the access token.
+
+<a id="dpop"></a>
+
+##### dpop?
+
+```ts
+optional dpop?: OIDCDPoPOptions;
+```
+
+Defined in: [packages/oidc/src/index.ts:111](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L111)
+
+Opt in to sender-constrained tokens. Use a separate persistent proof key.
 
 <a id="issuer-4"></a>
 
@@ -1517,7 +1714,7 @@ Audience (aud) requested for the access token.
 issuer: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L106)
+Defined in: [packages/oidc/src/index.ts:113](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L113)
 
 Exact OIDC issuer URL to exchange against.
 
@@ -1529,7 +1726,7 @@ Exact OIDC issuer URL to exchange against.
 optional scope?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L110)
+Defined in: [packages/oidc/src/index.ts:117](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L117)
 
 Space-delimited scope; defaults to the configured defaultScope, then 'openid'.
 
@@ -1539,7 +1736,7 @@ Space-delimited scope; defaults to the configured defaultScope, then 'openid'.
 
 ### OIDCTokenMinterOptions
 
-Defined in: [packages/oidc/src/index.ts:165](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L165)
+Defined in: [packages/oidc/src/index.ts:176](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L176)
 
 Constructor options for [OIDCTokenMinter](#oidctokenminter).
 
@@ -1557,7 +1754,7 @@ Constructor options for [OIDCTokenMinter](#oidctokenminter).
 optional allowHttpLoopbackIssuer?: boolean;
 ```
 
-Defined in: [packages/oidc/src/index.ts:181](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L181)
+Defined in: [packages/oidc/src/index.ts:192](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L192)
 
 Permit plain-HTTP loopback issuers (localhost, 127.x, ::1) for local testing. Defaults to false.
 
@@ -1569,7 +1766,7 @@ Permit plain-HTTP loopback issuers (localhost, 127.x, ::1) for local testing. De
 optional assertionLifetime?: number;
 ```
 
-Defined in: [packages/oidc/src/index.ts:175](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L175)
+Defined in: [packages/oidc/src/index.ts:186](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L186)
 
 Lifetime of minted client assertions, in seconds. Defaults to 300.
 
@@ -1581,7 +1778,7 @@ Lifetime of minted client assertions, in seconds. Defaults to 300.
 optional defaultScope?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:173](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L173)
+Defined in: [packages/oidc/src/index.ts:184](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L184)
 
 Scope used when a mint call does not specify one. Defaults to 'openid'.
 
@@ -1593,7 +1790,7 @@ Scope used when a mint call does not specify one. Defaults to 'openid'.
 optional discoveryUrl?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:159](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L159)
+Defined in: [packages/oidc/src/index.ts:170](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L170)
 
 Explicit discovery document URL; only valid alongside issuer or serverUrl.
 
@@ -1609,7 +1806,7 @@ Explicit discovery document URL; only valid alongside issuer or serverUrl.
 domain: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:167](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L167)
+Defined in: [packages/oidc/src/index.ts:178](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L178)
 
 Agent FQDN; becomes the iss/sub/fqdn claims of minted assertions.
 
@@ -1624,7 +1821,7 @@ optional fetch?: {
 };
 ```
 
-Defined in: [packages/oidc/src/index.ts:171](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L171)
+Defined in: [packages/oidc/src/index.ts:182](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L182)
 
 Custom fetch replaces the SSRF-safe Node default; inject only trusted/test transports with equivalent DNS safety.
 
@@ -1680,7 +1877,7 @@ Custom fetch replaces the SSRF-safe Node default; inject only trusted/test trans
 optional issuer?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:155](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L155)
+Defined in: [packages/oidc/src/index.ts:166](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L166)
 
 Exact HTTPS issuer root URL — no path, query, fragment, or trailing slash. Mutually exclusive with serverUrl.
 
@@ -1688,7 +1885,7 @@ Exact HTTPS issuer root URL — no path, query, fragment, or trailing slash. Mut
 
 [`OIDCTokenEndpointOptions`](#oidctokenendpointoptions).[`issuer`](#issuer-3)
 
-<a id="keyprovider-2"></a>
+<a id="keyprovider-3"></a>
 
 ##### keyProvider
 
@@ -1696,7 +1893,7 @@ Exact HTTPS issuer root URL — no path, query, fragment, or trailing slash. Mut
 keyProvider: KeyProvider;
 ```
 
-Defined in: [packages/oidc/src/index.ts:169](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L169)
+Defined in: [packages/oidc/src/index.ts:180](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L180)
 
 Provider of the agent's operational key, used to sign client assertions.
 
@@ -1708,7 +1905,7 @@ Provider of the agent's operational key, used to sign client assertions.
 optional maxAssertionLifetime?: number;
 ```
 
-Defined in: [packages/oidc/src/index.ts:177](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L177)
+Defined in: [packages/oidc/src/index.ts:188](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L188)
 
 Upper bound on any requested assertion lifetime, in seconds. Defaults to 900.
 
@@ -1720,7 +1917,7 @@ Upper bound on any requested assertion lifetime, in seconds. Defaults to 900.
 optional serverUrl?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:157](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L157)
+Defined in: [packages/oidc/src/index.ts:168](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L168)
 
 Base server URL used to derive the discovery document and token endpoint. Mutually exclusive with issuer.
 
@@ -1728,7 +1925,7 @@ Base server URL used to derive the discovery document and token endpoint. Mutual
 
 [`OIDCTokenEndpointOptions`](#oidctokenendpointoptions).[`serverUrl`](#serverurl-1)
 
-<a id="timeoutms-1"></a>
+<a id="timeoutms-2"></a>
 
 ##### timeoutMs?
 
@@ -1736,7 +1933,7 @@ Base server URL used to derive the discovery document and token endpoint. Mutual
 optional timeoutMs?: number;
 ```
 
-Defined in: [packages/oidc/src/index.ts:179](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L179)
+Defined in: [packages/oidc/src/index.ts:190](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L190)
 
 Timeout for discovery and token-endpoint requests, in milliseconds. Defaults to 10000.
 
@@ -1748,7 +1945,7 @@ Timeout for discovery and token-endpoint requests, in milliseconds. Defaults to 
 optional tokenEndpoint?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:161](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L161)
+Defined in: [packages/oidc/src/index.ts:172](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L172)
 
 Explicit token endpoint URL; requires issuer, must share its origin, and bypasses discovery.
 
@@ -1762,7 +1959,7 @@ Explicit token endpoint URL; requires issuer, must share its origin, and bypasse
 
 ### OIDCTokenMintOptions
 
-Defined in: [packages/oidc/src/index.ts:193](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L193)
+Defined in: [packages/oidc/src/index.ts:204](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L204)
 
 Per-call options for `OIDCTokenMinter.mintToken()`. Endpoint members override the minter's defaults.
 
@@ -1780,7 +1977,7 @@ Per-call options for `OIDCTokenMinter.mintToken()`. Endpoint members override th
 optional additionalAssertionClaims?: Record<string, unknown>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:201](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L201)
+Defined in: [packages/oidc/src/index.ts:214](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L214)
 
 Extra claims for the client assertion. Must not override reserved claims (iss, sub, aud, iat, exp, jti, fqdn).
 
@@ -1792,7 +1989,7 @@ Extra claims for the client assertion. Must not override reserved claims (iss, s
 audience: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:195](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L195)
+Defined in: [packages/oidc/src/index.ts:208](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L208)
 
 Audience (aud) requested for the access token.
 
@@ -1804,13 +2001,25 @@ Audience (aud) requested for the access token.
 optional discoveryUrl?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:159](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L159)
+Defined in: [packages/oidc/src/index.ts:170](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L170)
 
 Explicit discovery document URL; only valid alongside issuer or serverUrl.
 
 ###### Inherited from
 
 [`OIDCTokenEndpointOptions`](#oidctokenendpointoptions).[`discoveryUrl`](#discoveryurl-1)
+
+<a id="dpop-1"></a>
+
+##### dpop?
+
+```ts
+optional dpop?: OIDCDPoPOptions;
+```
+
+Defined in: [packages/oidc/src/index.ts:206](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L206)
+
+Opt in to sender-constrained tokens. Use a separate persistent proof key.
 
 <a id="issuer-6"></a>
 
@@ -1820,7 +2029,7 @@ Explicit discovery document URL; only valid alongside issuer or serverUrl.
 optional issuer?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:155](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L155)
+Defined in: [packages/oidc/src/index.ts:166](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L166)
 
 Exact HTTPS issuer root URL — no path, query, fragment, or trailing slash. Mutually exclusive with serverUrl.
 
@@ -1836,7 +2045,7 @@ Exact HTTPS issuer root URL — no path, query, fragment, or trailing slash. Mut
 optional scope?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:197](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L197)
+Defined in: [packages/oidc/src/index.ts:210](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L210)
 
 Space-delimited scope string. Mutually exclusive with scopes.
 
@@ -1848,7 +2057,7 @@ Space-delimited scope string. Mutually exclusive with scopes.
 optional scopes?: readonly string[];
 ```
 
-Defined in: [packages/oidc/src/index.ts:199](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L199)
+Defined in: [packages/oidc/src/index.ts:212](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L212)
 
 Individual scope values, joined with spaces. Mutually exclusive with scope.
 
@@ -1860,7 +2069,7 @@ Individual scope values, joined with spaces. Mutually exclusive with scope.
 optional serverUrl?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:157](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L157)
+Defined in: [packages/oidc/src/index.ts:168](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L168)
 
 Base server URL used to derive the discovery document and token endpoint. Mutually exclusive with issuer.
 
@@ -1876,7 +2085,7 @@ Base server URL used to derive the discovery document and token endpoint. Mutual
 optional tokenEndpoint?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:161](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L161)
+Defined in: [packages/oidc/src/index.ts:172](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L172)
 
 Explicit token endpoint URL; requires issuer, must share its origin, and bypasses discovery.
 
@@ -1890,7 +2099,7 @@ Explicit token endpoint URL; requires issuer, must share its origin, and bypasse
 
 ### OIDCTokenResponse
 
-Defined in: [packages/oidc/src/index.ts:116](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L116)
+Defined in: [packages/oidc/src/index.ts:123](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L123)
 
 A successful token-endpoint response, normalized to camelCase members.
 
@@ -1904,9 +2113,33 @@ A successful token-endpoint response, normalized to camelCase members.
 accessToken: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:118](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L118)
+Defined in: [packages/oidc/src/index.ts:125](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L125)
 
 The issued access token.
+
+<a id="dpopjkt"></a>
+
+##### dpopJkt?
+
+```ts
+optional dpopJkt?: string;
+```
+
+Defined in: [packages/oidc/src/index.ts:129](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L129)
+
+Persist with the token and pin when creating resource proofs.
+
+<a id="dpopnonce-1"></a>
+
+##### dpopNonce?
+
+```ts
+optional dpopNonce?: string;
+```
+
+Defined in: [packages/oidc/src/index.ts:131](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L131)
+
+Use only for subsequent requests to this authorization server.
 
 <a id="expiresin"></a>
 
@@ -1916,7 +2149,7 @@ The issued access token.
 optional expiresIn?: number;
 ```
 
-Defined in: [packages/oidc/src/index.ts:124](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L124)
+Defined in: [packages/oidc/src/index.ts:135](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L135)
 
 Token lifetime in seconds, when the issuer provided one.
 
@@ -1928,7 +2161,7 @@ Token lifetime in seconds, when the issuer provided one.
 optional idToken?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:120](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L120)
+Defined in: [packages/oidc/src/index.ts:127](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L127)
 
 ID token, when the issuer returned one.
 
@@ -1940,7 +2173,7 @@ ID token, when the issuer returned one.
 optional issuer?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:128](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L128)
+Defined in: [packages/oidc/src/index.ts:139](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L139)
 
 Issuer the token was obtained from.
 
@@ -1952,7 +2185,7 @@ Issuer the token was obtained from.
 raw: unknown;
 ```
 
-Defined in: [packages/oidc/src/index.ts:132](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L132)
+Defined in: [packages/oidc/src/index.ts:143](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L143)
 
 Raw JSON body of the token response.
 
@@ -1964,7 +2197,7 @@ Raw JSON body of the token response.
 optional scope?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:126](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L126)
+Defined in: [packages/oidc/src/index.ts:137](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L137)
 
 Scope actually granted, when the issuer reported it.
 
@@ -1976,7 +2209,7 @@ Scope actually granted, when the issuer reported it.
 optional tokenEndpoint?: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:130](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L130)
+Defined in: [packages/oidc/src/index.ts:141](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L141)
 
 Token endpoint the exchange was performed against.
 
@@ -1988,9 +2221,9 @@ Token endpoint the exchange was performed against.
 tokenType: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:122](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L122)
+Defined in: [packages/oidc/src/index.ts:133](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L133)
 
-Token type as reported by the issuer; always Bearer (case preserved).
+Bearer by default, DPoP only on explicit opt-in (case preserved).
 
 ***
 
@@ -1998,7 +2231,7 @@ Token type as reported by the issuer; always Bearer (case preserved).
 
 ### VerifiedOIDCSubject
 
-Defined in: [packages/oidc/src/index.ts:219](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L219)
+Defined in: [packages/oidc/src/index.ts:232](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L232)
 
 Result of a successful `OIDCProfile.verifyOIDCToken()` call.
 
@@ -2012,7 +2245,7 @@ Result of a successful `OIDCProfile.verifyOIDCToken()` call.
 audience: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:225](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L225)
+Defined in: [packages/oidc/src/index.ts:238](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L238)
 
 Audience the token was verified against.
 
@@ -2024,7 +2257,7 @@ Audience the token was verified against.
 claims: JWTPayload;
 ```
 
-Defined in: [packages/oidc/src/index.ts:229](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L229)
+Defined in: [packages/oidc/src/index.ts:242](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L242)
 
 The signature-verified JWT claims.
 
@@ -2036,7 +2269,7 @@ The signature-verified JWT claims.
 issuer: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:221](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L221)
+Defined in: [packages/oidc/src/index.ts:234](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L234)
 
 Issuer that signed the token.
 
@@ -2048,7 +2281,7 @@ Issuer that signed the token.
 subject: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:223](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L223)
+Defined in: [packages/oidc/src/index.ts:236](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L236)
 
 Token subject — the agent FQDN for DNSid-federated tokens.
 
@@ -2060,7 +2293,7 @@ Token subject — the agent FQDN for DNSid-federated tokens.
 optional verifiedDomain?: VerifiedDomain;
 ```
 
-Defined in: [packages/oidc/src/index.ts:227](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L227)
+Defined in: [packages/oidc/src/index.ts:240](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L240)
 
 DNSid verification result for the subject; absent when verifyDnsidSubject is false.
 
@@ -2070,7 +2303,7 @@ DNSid verification result for the subject; absent when verifyDnsidSubject is fal
 
 ### VerifyOIDCTokenOptions
 
-Defined in: [packages/oidc/src/index.ts:208](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L208)
+Defined in: [packages/oidc/src/index.ts:221](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L221)
 
 Options for `OIDCProfile.verifyOIDCToken()`.
 
@@ -2088,7 +2321,7 @@ Options for `OIDCProfile.verifyOIDCToken()`.
 audience: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:212](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L212)
+Defined in: [packages/oidc/src/index.ts:225](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L225)
 
 Audience the token must be addressed to (exact match).
 
@@ -2100,7 +2333,7 @@ Audience the token must be addressed to (exact match).
 issuer: string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:210](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L210)
+Defined in: [packages/oidc/src/index.ts:223](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L223)
 
 Exact issuer URL the token must have been issued by; must appear in the profile's allowedIssuers.
 
@@ -2112,9 +2345,9 @@ Exact issuer URL the token must have been issued by; must appear in the profile'
 optional peerCert?: TLSCertificate;
 ```
 
-Defined in: [packages/oidc/src/index.ts:215](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L215)
+Defined in: [packages/oidc/src/index.ts:228](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L228)
 
-<a id="signal"></a>
+<a id="signal-1"></a>
 
 ##### signal?
 
@@ -2128,7 +2361,7 @@ Defined in: [packages/protocol/src/verification-budget.ts:6](https://github.com/
 
 [`VerificationOptions`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#verificationoptions).[`signal`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#signal-6)
 
-<a id="timeoutms-2"></a>
+<a id="timeoutms-3"></a>
 
 ##### timeoutMs?
 
@@ -2152,7 +2385,7 @@ Overall invocation budget, including all discovery and evidence. Default: 30 sec
 optional verifyDnsidSubject?: boolean;
 ```
 
-Defined in: [packages/oidc/src/index.ts:214](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L214)
+Defined in: [packages/oidc/src/index.ts:227](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L227)
 
 Set false to skip verifying the token subject as a DNSid identity record. Defaults to true.
 
@@ -2166,7 +2399,7 @@ Set false to skip verifying the token subject as a DNSid identity record. Defaul
 type MintOIDCTokenOptions = CreateOIDCTokenMinterOptions & OIDCTokenMintOptions;
 ```
 
-Defined in: [packages/oidc/src/index.ts:205](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L205)
+Defined in: [packages/oidc/src/index.ts:218](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L218)
 
 Combined options for the one-shot [mintOIDCToken](#mintoidctoken).
 
@@ -2180,7 +2413,7 @@ Combined options for the one-shot [mintOIDCToken](#mintoidctoken).
 function createOIDCKeyProviderFromJWK(privateJwk): Promise<KeyProvider>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:431](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L431)
+Defined in: [packages/oidc/src/index.ts:454](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L454)
 
 Wraps a raw private JWK in an in-memory KeyProvider suitable for signing
 OIDC assertions. Derives the public key, kid (RFC 7638 thumbprint), and alg
@@ -2215,7 +2448,7 @@ ValidationError if the key type/curve is unsupported for signing.
 function createOIDCProfile(opts): OIDCProfile;
 ```
 
-Defined in: [packages/oidc/src/index.ts:669](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L669)
+Defined in: [packages/oidc/src/index.ts:705](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L705)
 
 Creates an [OIDCProfile](#oidcprofile).
 
@@ -2260,7 +2493,7 @@ const token = await profile.getOIDCToken({
 function createOIDCTokenMinter(opts): Promise<OIDCTokenMinter>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:389](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L389)
+Defined in: [packages/oidc/src/index.ts:412](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L412)
 
 Creates an [OIDCTokenMinter](#oidctokenminter), resolving the signing key from either a
 KeyProvider or a raw private JWK.
@@ -2290,7 +2523,7 @@ ArgumentError if neither or both of keyProvider/privateJwk are
 function decodeOIDCClaims(token): Record<string, unknown>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:1331](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L1331)
+Defined in: [packages/oidc/src/index.ts:1390](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L1390)
 
 Decodes a JWT's claims WITHOUT verifying its signature. Use only for
 inspection or logging — never for authorization decisions; use
@@ -2323,7 +2556,7 @@ VerificationError (RecordInvalid) if the token is not a decodable
 function mintOIDCToken(opts): Promise<OIDCTokenResponse>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:417](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L417)
+Defined in: [packages/oidc/src/index.ts:440](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L440)
 
 One-shot convenience: creates a minter and mints a single OIDC access token
 via the JWT bearer grant. Server-side only — never mint tokens in
@@ -2366,7 +2599,7 @@ console.log(token.accessToken);
 function validateExactOIDCIssuer(issuer, allowHttpLoopbackIssuer?): string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:1023](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L1023)
+Defined in: [packages/oidc/src/index.ts:1082](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L1082)
 
 Validates that an issuer is an exact absolute URL — no query, fragment, or
 trailing slash — using HTTPS (or plain-HTTP loopback when explicitly allowed).
