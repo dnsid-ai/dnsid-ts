@@ -657,9 +657,13 @@ async function onboarding(context: Context) {
 function assertBindings(context: Context, operation: FoundryOperation, organizationId: string, governanceId: string): void {
   assertRegistryBinding(operation, context.registry);
   if (operation.registryUrl !== context.registryUrl || operation.organizationId !== organizationId || normalizeFQDN(operation.governanceId) !== governanceId) throw failure('binding', operation, 'saved account bindings do not match onboarding');
-  if (context.config.logTrust !== undefined && (operation.logTrust === undefined || canonicalJson(operation.logTrust) !== canonicalJson(portable(context.config.logTrust)))) {
-    throw failure('binding', operation, 'saved log trust does not match configuration');
-  }
+  const { logTrust } = context.config;
+  if (logTrust === undefined) return;
+  const saved = operation.logTrust === undefined ? undefined : canonicalJson(operation.logTrust);
+  if (saved === canonicalJson(portable(logTrust))) return;
+  // Older recovery documents stored Buffer.toJSON() before the base64url replacer ran.
+  if (logTrust.policyDocument && saved === canonicalJson({ policyDocument: Buffer.from(logTrust.policyDocument).toJSON() })) return;
+  throw failure('binding', operation, 'saved log trust does not match configuration');
 }
 
 async function signingKey(context: Context): Promise<DnsIdJWK> {
