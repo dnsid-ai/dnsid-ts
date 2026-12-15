@@ -202,7 +202,8 @@ describe('AwsKmsKeyProvider', () => {
     const reopened = await AwsKmsKeyProvider.load(kms, {
       state: provider.stateSnapshot(), algorithm: 'ECDSA_SHA_256',
     });
-    await expect(reopened.activate('pending-key')).rejects.toThrow('key not found');
+    await expect(reopened.activate('alias/pending')).rejects.toThrow('key not found');
+    expect(await reopened.jwk('pending-key')).toMatchObject({ kid: pending });
     await reopened.signKey(pending, new Uint8Array([1]));
     expect(kms.signInputs[1]!.keyId).toBe('pending-key');
     await reopened.activate(pending);
@@ -212,6 +213,31 @@ describe('AwsKmsKeyProvider', () => {
       activeKeyId: 'pending-key', retainedKeyIds: [], pendingKeyIds: [],
     });
     await expect(reopened.jwk(active)).rejects.toThrow('key not found');
+  });
+
+  it.each(['supersede', 'purge'] as const)('accepts state ARNs through rotation and %s without refetching keys', async remove => {
+    const kms = new FakeAwsKms();
+    const old = 'arn:aws:kms:us-east-1:111122223333:key/old';
+    const next = 'arn:aws:kms:us-east-1:111122223333:key/next';
+    await kms.addP256Key(old);
+    await kms.addP256Key(next);
+    const provider = await AwsKmsKeyProvider.load(kms, {
+      state: { activeKeyId: old, pendingKeyIds: [next], retainedKeyIds: [] },
+      algorithm: 'ECDSA_SHA_256', scheduleKeyDeletionOnPurge: true,
+    });
+    const kid = await kms.thumbprint(next);
+    expect(await provider.jwk(next)).toEqual(await provider.jwk(kid));
+    await provider.signKey(next, new Uint8Array([1]));
+    expect(kms.signInputs.map(input => input.keyId)).toEqual([next]);
+    await provider.activate(next);
+    expect(await provider.signingKey()).toMatchObject({ kid });
+    expect(await provider.listKeyIds()).toEqual([kid, await kms.thumbprint(old)]);
+    await expect(provider.signKey(old, new Uint8Array([1]))).rejects.toThrow('not active or pending');
+    await provider[remove](old);
+    expect(kms.deletedKeyIds).toEqual([old]);
+    expect(provider.stateSnapshot()).toEqual({ activeKeyId: next, pendingKeyIds: [], retainedKeyIds: [] });
+    await expect(provider.jwk(old)).rejects.toThrow('key not found');
+    expect(kms.publicKeyInputs).toHaveLength(2);
   });
 
   it('signs with the active KMS key and converts AWS DER ECDSA signatures to JOSE raw signatures', async () => {

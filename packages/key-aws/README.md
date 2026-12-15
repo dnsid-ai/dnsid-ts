@@ -36,7 +36,9 @@ const jwk = await provider.signingKey();
 ```
 
 The JWK `kid` is the RFC 7638 SHA-256 thumbprint of the public key.
-Use this value with `jwk()`, `signKey()`, `activate()`, and `supersede()`.
+`jwk()`, `signKey()`, `activate()`, `supersede()`, and the deprecated `purge()`
+accept either the thumbprint or the canonical KMS key ID or ARN in provider state.
+The provider resolves these inputs locally without additional AWS calls.
 `create().kid`, `generateKey()`, and `listKeyIds()` return thumbprints.
 `keyRef` and saved state still use KMS IDs or ARNs. Existing state needs no migration.
 

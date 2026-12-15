@@ -41,7 +41,9 @@ const jwk = await provider.signingKey();
 ```
 
 The JWK `kid` is the RFC 7638 SHA-256 thumbprint of the public key.
-Use this value with `jwk()`, `signKey()`, `activate()`, and `supersede()`.
+`jwk()`, `signKey()`, `activate()`, `supersede()`, and the deprecated `purge()`
+accept either the thumbprint or the canonical KMS key ID or ARN in provider state.
+The provider resolves these inputs locally without additional AWS calls.
 `create().kid`, `generateKey()`, and `listKeyIds()` return thumbprints.
 `keyRef` and saved state still use KMS IDs or ARNs. Existing state needs no migration.
 
@@ -266,7 +268,7 @@ active/pending/retained lifecycle state and exposes public keys as JWKs.
 activate(kid): Promise<void>;
 ```
 
-Defined in: [index.ts:354](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L354)
+Defined in: [index.ts:355](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L355)
 
 Blocks new signing and drains in-flight signatures before promoting a pending key.
 The previously active key transitions to retained.
@@ -293,7 +295,7 @@ The previously active key transitions to retained.
 generateKey(algorithm?): Promise<string>;
 ```
 
-Defined in: [index.ts:333](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L333)
+Defined in: [index.ts:334](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L334)
 
 Generates a new key pair in the pending state.
 Returns the new key's kid.
@@ -347,7 +349,7 @@ Raises if not found.
 listKeyIds(): Promise<string[]>;
 ```
 
-Defined in: [index.ts:274](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L274)
+Defined in: [index.ts:275](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L275)
 
 Returns the IDs of all active and retained keys (pending keys excluded).
 The active key ID MUST appear first; retained keys follow in any order.
@@ -368,7 +370,7 @@ The active key ID MUST appear first; retained keys follow in any order.
 purge(kid): Promise<void>;
 ```
 
-Defined in: [index.ts:391](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L391)
+Defined in: [index.ts:392](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L392)
 
 ###### Parameters
 
@@ -396,7 +398,7 @@ Use supersede().
 sign(payload): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [index.ts:286](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L286)
+Defined in: [index.ts:287](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L287)
 
 Signs the given payload with the current active signing key.
 Returns raw signature bytes.
@@ -444,7 +446,7 @@ The returned kid MUST NOT contain '#'.
 signKey(kid, payload): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [index.ts:291](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L291)
+Defined in: [index.ts:292](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L292)
 
 Signs with a specified active or pending key.
 
@@ -474,7 +476,7 @@ Signs with a specified active or pending key.
 stateSnapshot(): AwsKmsKeyState;
 ```
 
-Defined in: [index.ts:278](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L278)
+Defined in: [index.ts:279](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L279)
 
 ###### Returns
 
@@ -488,7 +490,7 @@ Defined in: [index.ts:278](https://github.com/dnsid-ai/dnsid-ts/blob/main/packag
 supersede(kid): Promise<void>;
 ```
 
-Defined in: [index.ts:368](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L368)
+Defined in: [index.ts:369](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L369)
 
 Supersedes and removes a retained key from this provider's published key set.
 
@@ -514,7 +516,7 @@ Supersedes and removes a retained key from this provider's published key set.
 validateKeyGeneration(algorithm): Promise<void>;
 ```
 
-Defined in: [index.ts:326](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L326)
+Defined in: [index.ts:327](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L327)
 
 Validates generation settings and algorithm support without creating a key.
 

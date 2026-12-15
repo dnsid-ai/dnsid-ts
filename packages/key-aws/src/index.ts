@@ -265,6 +265,7 @@ export class AwsKmsKeyProvider implements KeyProvider {
   }
 
   private keyIdFor(kid: string): string {
+    if (this.jwkCache.has(kid)) return kid;
     for (const [keyId, jwk] of this.jwkCache) {
       if (jwk.kid === kid) return keyId;
     }
@@ -285,7 +286,7 @@ export class AwsKmsKeyProvider implements KeyProvider {
 
   async sign(payload: Uint8Array): Promise<Uint8Array> {
     if (!this.state.activeKeyId) throw new ArgumentError('AWS KMS has no active key');
-    return this.signKey(this.jwkCache.get(this.state.activeKeyId)!.kid, payload);
+    return this.signKey(this.state.activeKeyId, payload);
   }
 
   async signKey(kid: string, payload: Uint8Array): Promise<Uint8Array> {
