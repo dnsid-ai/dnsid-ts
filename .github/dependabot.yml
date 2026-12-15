@@ -4,6 +4,7 @@ updates:
     groups:
       npm-updates:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
     directory: /
     schedule:
       interval: weekly
@@ -15,6 +16,7 @@ updates:
     groups:
       github-actions-updates:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
     directory: /
     schedule:
       interval: weekly
