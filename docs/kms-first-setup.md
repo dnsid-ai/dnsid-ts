@@ -46,7 +46,7 @@ AWS Ed25519 availability depends on the service/region; errors do not select a
 different algorithm.
 
 Both results contain `{ provider, kid, keyRef }`. `keyRef` is an immutable cloud
-reference, not necessarily the same as the binding's `kid`. Private material is
+reference. `kid` is the RFC 7638 SHA-256 public key thumbprint. Private material is
 generated and retained inside KMS. The SDK writes no key/state files, performs
 no private-key import, and never falls back to a local signer.
 

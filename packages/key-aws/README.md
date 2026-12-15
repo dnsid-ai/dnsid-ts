@@ -35,6 +35,21 @@ const signature = await provider.sign(new TextEncoder().encode('payload'));
 const jwk = await provider.signingKey();
 ```
 
+The JWK `kid` is the RFC 7638 SHA-256 thumbprint of the public key.
+`jwk()`, `signKey()`, `activate()`, `supersede()`, and the deprecated `purge()`
+accept either the thumbprint or the canonical KMS key ID or ARN in provider state.
+The provider resolves these inputs locally without additional AWS calls.
+`create().kid`, `generateKey()`, and `listKeyIds()` return thumbprints.
+`keyRef` and `AwsKmsKeyState` still use KMS IDs or ARNs. Existing provider
+snapshots need no migration.
+
+**Before upgrading**, check the signing JWK in verified publications and saved
+Foundry operations. If its `kid` is a KMS ID or ARN, the new thumbprint will
+not match, even for the same key. Use authorized key rotation to update the
+publication before switching. Foundry cannot reopen a saved operation with
+the old binding, even if creation completed. There is no automatic migration
+for these operations. Keep the previous SDK available for recovery.
+
 For an existing active provider, persist `provider.stateSnapshot()` after
 `generateKey()`, `activate()`, or `supersede()`. The package mutates the supplied
 `state` object, but persistence is the caller's job.
@@ -133,29 +148,10 @@ replacing an established signer.
 payloads fail. Do not hash them and substitute Ed25519ph/DIGEST: that is not the
 same signature scheme. See [AWS Sign limits](https://docs.aws.amazon.com/kms/latest/APIReference/API_Sign.html).
 
-Go and TypeScript AWS providers retain canonical native KMS identifiers as
-JWK `kid` values. The two regional ARNs above therefore produce **different
-kids even when their public key material and RFC 7638 thumbprints are identical**.
-Python AWS instead uses public-key thumbprint kids while retaining native
-references separately; do not assume the same identity-binding behavior across SDKs.
-
-**Identity-bound configuration limitation:** `constructIdentityManager` checks the
-configuration-selected signing key against the verified publication by **kid,
-algorithm and thumbprint**, not public material alone. A publication made with
-region A's ARN cannot be reused by configuration selecting region B's ARN:
-construction rejects the different kid. Each identity-bound setup needs a
-verified publication matching its selected regional kid; these fragments do not
-provide two regional signers for one unchanged published identity. Any change to
-an established signer must follow authorized publication/key-rotation procedures,
-not just a regional configuration switch.
-
-Standalone provider opens and raw signature cross-verification remain supported
-for the two regional references, independently of identity-manager construction.
-They demonstrate cryptographic key equality, not shared published-identity
-compatibility or automatic failover. Injecting a provider is not a documented
-workaround: the owning workflow still has identity-binding responsibilities, and
-signature `kid` values must match the published identity's expectations. This
-setup does not normalize regional kids or solve that shared-identity limitation.
+Regional replicas of the same key have the same `kid` and different KMS ARNs.
+`constructIdentityManager` accepts either replica when its `kid`, algorithm and
+thumbprint match the verified publication. The SDK does not switch regions
+automatically.
 
 For cryptographic equality, require public JWK `kty=OKP`, `crv=Ed25519`,
 `alg=EdDSA`, equal `x`, and no private `d`. Independently compute RFC 7638 SHA-256
@@ -216,14 +212,15 @@ reconciliation and cleanup. Response `keyId` remains optional when opening an
 existing key with `load()`.
 
 ```ts
+const oldKid = (await provider.signingKey()).kid;
 const nextKid = await provider.generateKey();
 await provider.activate(nextKid);
-await provider.supersede('old-key-id');
+await provider.supersede(oldKid);
 
 await saveState(provider.stateSnapshot());
 ```
 
-Pending keys are not published by `listKeyIds()` or `jwk()`. Activating a pending key moves the previous active key to retained.
+`listKeyIds()` excludes pending keys. Use `jwk(nextKid)` to read a pending public key. Activating a pending key moves the previous active key to retained.
 
 ## Large payloads
 

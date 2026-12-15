@@ -156,7 +156,9 @@ an ID. It cannot protect a replacement registration.
 Registry workflow status is kept separate from protocol `AgentStatus`. Client-controlled identities publish with `publishClientControlledRecord()`; registry-managed identities use `awaitRegistryManagedPublication()`, which requires an observed and verified DNS record before succeeding. `publishToRegistry()` remains as a deprecated compatibility alias.
 
 `registerLiveAgent(input, idempotencyKey?)` sets `tier: "live"` and `managed: true`.
-Omit the key for a single attempt. For replay, save the key and complete input.
+Supply a public Ed25519 JWK with `alg: "EdDSA"` and its RFC 7638 SHA-256
+thumbprint as `kid`. The client rejects a mismatch before sending the request.
+Omit the idempotency key for a single attempt. For replay, save the key and complete input.
 Keyed HTTP 201/202 responses must echo the key in the response header. A matching
 `request_id` alone is insufficient. A named request can also return an existing
 identity (HTTP 200). The client checks the exact name, assigned domain and
