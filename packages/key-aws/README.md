@@ -40,7 +40,15 @@ The JWK `kid` is the RFC 7638 SHA-256 thumbprint of the public key.
 accept either the thumbprint or the canonical KMS key ID or ARN in provider state.
 The provider resolves these inputs locally without additional AWS calls.
 `create().kid`, `generateKey()`, and `listKeyIds()` return thumbprints.
-`keyRef` and saved state still use KMS IDs or ARNs. Existing state needs no migration.
+`keyRef` and `AwsKmsKeyState` still use KMS IDs or ARNs. Existing provider
+snapshots need no migration.
+
+**Before upgrading**, check the signing JWK in verified publications and saved
+Foundry operations. If its `kid` is a KMS ID or ARN, the new thumbprint will
+not match, even for the same key. Use authorized key rotation to update the
+publication before switching. Foundry cannot reopen a saved operation with
+the old binding, even if creation completed. There is no automatic migration
+for these operations. Keep the previous SDK available for recovery.
 
 For an existing active provider, persist `provider.stateSnapshot()` after
 `generateKey()`, `activate()`, or `supersede()`. The package mutates the supplied
@@ -142,9 +150,8 @@ same signature scheme. See [AWS Sign limits](https://docs.aws.amazon.com/kms/lat
 
 Regional replicas of the same key have the same `kid` and different KMS ARNs.
 `constructIdentityManager` accepts either replica when its `kid`, algorithm and
-thumbprint match the verified publication. A publication that uses an ARN as
-its `kid` must be updated through the authorized rotation process. The SDK
-does not switch regions automatically.
+thumbprint match the verified publication. The SDK does not switch regions
+automatically.
 
 For cryptographic equality, require public JWK `kty=OKP`, `crv=Ed25519`,
 `alg=EdDSA`, equal `x`, and no private `d`. Independently compute RFC 7638 SHA-256
