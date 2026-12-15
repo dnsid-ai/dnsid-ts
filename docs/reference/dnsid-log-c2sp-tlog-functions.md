@@ -1466,7 +1466,7 @@ Returns a copy of the capabilities required by the safe standard-resource factor
 ### requiredC2spSignatureNames()
 
 ```ts
-function requiredC2spSignatureNames(type): keyof C2spSignatures[];
+function requiredC2spSignatureNames(type): (keyof C2spSignatures)[];
 ```
 
 Defined in: [packages/log-c2sp-tlog/src/event-codec.ts:283](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/event-codec.ts#L283)
@@ -1482,7 +1482,7 @@ Signature roles a lifecycle event type must carry: `ae`+`op` for ISSUANCE,
 
 #### Returns
 
-keyof [`C2spSignatures`](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-interfaces/#c2spsignatures)[]
+(keyof [`C2spSignatures`](https://docs.dnsid.ai/reference/ts/dnsid-log-c2sp-tlog-interfaces/#c2spsignatures))[]
 
 #### Throws
 

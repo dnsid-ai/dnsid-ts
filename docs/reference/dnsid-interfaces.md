@@ -32,7 +32,7 @@ Defined in: [packages/protocol/src/types.ts:46](https://github.com/dnsid-ai/dnsi
 ##### revocationReason?
 
 ```ts
-optional revocationReason?: RevocationReason;
+revocationReason?: RevocationReason;
 ```
 
 Defined in: [packages/protocol/src/types.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L47)
@@ -82,7 +82,7 @@ Defined in: [packages/protocol/src/log-events.ts:30](https://github.com/dnsid-ai
 ##### entityKey?
 
 ```ts
-optional entityKey?: IssuanceKeySlot;
+entityKey?: IssuanceKeySlot;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L46)
@@ -98,7 +98,7 @@ Accountable-entity record-signing key (ek) recorded in the event.
 ##### entitySig?
 
 ```ts
-optional entitySig?: string;
+entitySig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:50](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L50)
@@ -244,7 +244,7 @@ Defined in: [packages/protocol/src/log-events.ts:68](https://github.com/dnsid-ai
 ##### ~~kid?~~
 
 ```ts
-optional kid?: string;
+kid?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L56)
@@ -262,7 +262,7 @@ superseded by [operationalKey](#operationalkey-1)/[entityKey](#entitykey-1).
 ##### newOperationalProof?
 
 ```ts
-optional newOperationalProof?: string;
+newOperationalProof?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:13](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L13)
@@ -278,7 +278,7 @@ Base64url new-operational-key proof of possession. Required for c2sp-tlog KEY_RO
 ##### operationalCountersig?
 
 ```ts
-optional operationalCountersig?: string;
+operationalCountersig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:11](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L11)
@@ -294,7 +294,7 @@ Base64url operational-key countersignature. Required for draft-01 ISSUANCE.
 ##### operationalKey?
 
 ```ts
-optional operationalKey?: IssuanceKeySlot;
+operationalKey?: IssuanceKeySlot;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:48](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L48)
@@ -310,7 +310,7 @@ Initial operational key (ku) recorded in the event.
 ##### operationalSig?
 
 ```ts
-optional operationalSig?: string;
+operationalSig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L52)
@@ -326,7 +326,7 @@ Operational-key countersignature over the same canonical binding (base64url).
 ##### ~~publicKey?~~
 
 ```ts
-optional publicKey?: DnsIdJWK;
+publicKey?: DnsIdJWK;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L58)
@@ -344,7 +344,7 @@ superseded by [operationalKey](#operationalkey-1)/[entityKey](#entitykey-1).
 ##### sig?
 
 ```ts
-optional sig?: string;
+sig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L9)
@@ -360,7 +360,7 @@ Base64url signature. Set by IdentityManager.signAndWriteEvent; leave undefined w
 ##### signingKid?
 
 ```ts
-optional signingKid?: string;
+signingKid?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L7)
@@ -376,7 +376,7 @@ Set by IdentityManager.signAndWriteEvent; leave undefined when constructing.
 ##### ~~thumbprint?~~
 
 ```ts
-optional thumbprint?: string;
+thumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L60)
@@ -466,7 +466,7 @@ Defined in: [packages/protocol/src/log-events.ts:116](https://github.com/dnsid-a
 ##### newOperationalProof?
 
 ```ts
-optional newOperationalProof?: string;
+newOperationalProof?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:13](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L13)
@@ -475,16 +475,14 @@ Base64url new-operational-key proof of possession. Required for c2sp-tlog KEY_RO
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.newOperationalProof
-```
+`BaseLogEvent.newOperationalProof`
 
 <a id="operationalcountersig-1"></a>
 
 ##### operationalCountersig?
 
 ```ts
-optional operationalCountersig?: string;
+operationalCountersig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:11](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L11)
@@ -493,9 +491,7 @@ Base64url operational-key countersignature. Required for draft-01 ISSUANCE.
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.operationalCountersig
-```
+`BaseLogEvent.operationalCountersig`
 
 <a id="scope"></a>
 
@@ -512,7 +508,7 @@ Defined in: [packages/protocol/src/log-events.ts:115](https://github.com/dnsid-a
 ##### sig?
 
 ```ts
-optional sig?: string;
+sig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L9)
@@ -521,16 +517,14 @@ Base64url signature. Set by IdentityManager.signAndWriteEvent; leave undefined w
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.sig
-```
+`BaseLogEvent.sig`
 
 <a id="signingkid-1"></a>
 
 ##### signingKid?
 
 ```ts
-optional signingKid?: string;
+signingKid?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L7)
@@ -539,9 +533,7 @@ Set by IdentityManager.signAndWriteEvent; leave undefined when constructing.
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.signingKid
-```
+`BaseLogEvent.signingKid`
 
 <a id="timestamp-1"></a>
 
@@ -580,7 +572,7 @@ Single core configuration entry point. Omit `identity` for a verification-only m
 ##### identity?
 
 ```ts
-optional identity?: IdentityConfig;
+identity?: IdentityConfig;
 ```
 
 Defined in: [packages/protocol/src/types.ts:126](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L126)
@@ -590,7 +582,7 @@ Defined in: [packages/protocol/src/types.ts:126](https://github.com/dnsid-ai/dns
 ##### transport?
 
 ```ts
-optional transport?: TransportConfig;
+transport?: TransportConfig;
 ```
 
 Defined in: [packages/protocol/src/types.ts:128](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L128)
@@ -600,7 +592,7 @@ Defined in: [packages/protocol/src/types.ts:128](https://github.com/dnsid-ai/dns
 ##### verification?
 
 ```ts
-optional verification?: VerificationConfig;
+verification?: VerificationConfig;
 ```
 
 Defined in: [packages/protocol/src/types.ts:127](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L127)
@@ -626,7 +618,7 @@ Defined in: [packages/protocol/src/types.ts:30](https://github.com/dnsid-ai/dnsi
 ##### alg?
 
 ```ts
-optional alg?: string;
+alg?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L34)
@@ -638,7 +630,7 @@ JOSE algorithm metadata. Required for draft-01 live ek/ku keys.
 ##### crv?
 
 ```ts
-optional crv?: string;
+crv?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L36)
@@ -648,7 +640,7 @@ Defined in: [packages/protocol/src/types.ts:36](https://github.com/dnsid-ai/dnsi
 ##### e?
 
 ```ts
-optional e?: string;
+e?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L40)
@@ -678,7 +670,7 @@ Defined in: [packages/protocol/src/types.ts:31](https://github.com/dnsid-ai/dnsi
 ##### n?
 
 ```ts
-optional n?: string;
+n?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L39)
@@ -688,7 +680,7 @@ Defined in: [packages/protocol/src/types.ts:39](https://github.com/dnsid-ai/dnsi
 ##### use?
 
 ```ts
-optional use?: string;
+use?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:35](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L35)
@@ -698,7 +690,7 @@ Defined in: [packages/protocol/src/types.ts:35](https://github.com/dnsid-ai/dnsi
 ##### x?
 
 ```ts
-optional x?: string;
+x?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:37](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L37)
@@ -708,7 +700,7 @@ Defined in: [packages/protocol/src/types.ts:37](https://github.com/dnsid-ai/dnsi
 ##### y?
 
 ```ts
-optional y?: string;
+y?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:38](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L38)
@@ -901,7 +893,7 @@ Local identity publication settings (`DnsidConfig.identity`). Contains no verifi
 ##### capabilitiesUrl?
 
 ```ts
-optional capabilitiesUrl?: string;
+capabilitiesUrl?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L83)
@@ -925,7 +917,7 @@ FQDN of the DNSid identity. Normalized with normalizeFQDN on construction.
 ##### ekUrl?
 
 ```ts
-optional ekUrl?: string;
+ekUrl?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L77)
@@ -949,7 +941,7 @@ Registrant domain (`gi` tag).
 ##### kuUrl?
 
 ```ts
-optional kuUrl?: string;
+kuUrl?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L79)
@@ -973,7 +965,7 @@ Log reference for the `lr` tag. Format: `{method}:{entry-ref}`.
 ##### maxKeyAge?
 
 ```ts
-optional maxKeyAge?: MaxKeyAge;
+maxKeyAge?: MaxKeyAge;
 ```
 
 Defined in: [packages/protocol/src/types.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L75)
@@ -985,7 +977,7 @@ Maximum signing key age for the `ka` tag.
 ##### policyFlags?
 
 ```ts
-optional policyFlags?: string;
+policyFlags?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L73)
@@ -997,7 +989,7 @@ Comma-separated policy flags for the `fl` tag.
 ##### publishProfile?
 
 ```ts
-optional publishProfile?: string;
+publishProfile?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L81)
@@ -1033,7 +1025,7 @@ Runtime objects injected into [IdentityManager](https://docs.dnsid.ai/reference/
 ##### browserManagedTls?
 
 ```ts
-optional browserManagedTls?: boolean;
+browserManagedTls?: boolean;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:121](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L121)
@@ -1046,7 +1038,7 @@ the certificate. Disables identity caching. Without it, a missing certificate fa
 ##### cache?
 
 ```ts
-optional cache?: IdentityCache;
+cache?: IdentityCache;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:115](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L115)
@@ -1056,7 +1048,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:115](https://github.com/d
 ##### dnsResolver?
 
 ```ts
-optional dnsResolver?: DNSResolver;
+dnsResolver?: DNSResolver;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:114](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L114)
@@ -1066,7 +1058,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:114](https://github.com/d
 ##### entityKeyProvider?
 
 ```ts
-optional entityKeyProvider?: KeyProvider;
+entityKeyProvider?: KeyProvider;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L112)
@@ -1078,7 +1070,7 @@ Accountable-entity key provider for `_dnsid` signing and lifecycle events. Rejec
 ##### fetchJson?
 
 ```ts
-optional fetchJson?: JsonFetcher;
+fetchJson?: JsonFetcher;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:116](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L116)
@@ -1088,7 +1080,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:116](https://github.com/d
 ##### keyProvider?
 
 ```ts
-optional keyProvider?: KeyProvider;
+keyProvider?: KeyProvider;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L110)
@@ -1100,7 +1092,7 @@ Local operational signer. Required with `config.identity`; rejected without it.
 ##### logRegistry?
 
 ```ts
-optional logRegistry?: LogRegistry;
+logRegistry?: LogRegistry;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:113](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L113)
@@ -1185,7 +1177,7 @@ Defined in: [packages/protocol/src/log-events.ts:30](https://github.com/dnsid-ai
 ##### entityKey?
 
 ```ts
-optional entityKey?: IssuanceKeySlot;
+entityKey?: IssuanceKeySlot;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L46)
@@ -1197,7 +1189,7 @@ Accountable-entity record-signing key (ek) recorded in the event.
 ##### entitySig?
 
 ```ts
-optional entitySig?: string;
+entitySig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:50](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L50)
@@ -1219,7 +1211,7 @@ Defined in: [packages/protocol/src/log-events.ts:31](https://github.com/dnsid-ai
 ##### initialEntityAlg?
 
 ```ts
-optional initialEntityAlg?: string;
+initialEntityAlg?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L39)
@@ -1229,7 +1221,7 @@ Defined in: [packages/protocol/src/log-events.ts:39](https://github.com/dnsid-ai
 ##### initialEntityKid?
 
 ```ts
-optional initialEntityKid?: string;
+initialEntityKid?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:38](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L38)
@@ -1241,7 +1233,7 @@ c2sp-tlog encoding of the accountable entity key.
 ##### initialEntityPublicKey?
 
 ```ts
-optional initialEntityPublicKey?: DnsIdJWK;
+initialEntityPublicKey?: DnsIdJWK;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L40)
@@ -1251,7 +1243,7 @@ Defined in: [packages/protocol/src/log-events.ts:40](https://github.com/dnsid-ai
 ##### initialEntityThumbprint?
 
 ```ts
-optional initialEntityThumbprint?: string;
+initialEntityThumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L41)
@@ -1261,7 +1253,7 @@ Defined in: [packages/protocol/src/log-events.ts:41](https://github.com/dnsid-ai
 ##### initialOperationalAlg?
 
 ```ts
-optional initialOperationalAlg?: string;
+initialOperationalAlg?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:34](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L34)
@@ -1271,7 +1263,7 @@ Defined in: [packages/protocol/src/log-events.ts:34](https://github.com/dnsid-ai
 ##### initialOperationalKid?
 
 ```ts
-optional initialOperationalKid?: string;
+initialOperationalKid?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:33](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L33)
@@ -1283,7 +1275,7 @@ c2sp-tlog encoding of the initial operational key.
 ##### initialOperationalPublicKey?
 
 ```ts
-optional initialOperationalPublicKey?: DnsIdJWK;
+initialOperationalPublicKey?: DnsIdJWK;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:35](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L35)
@@ -1293,7 +1285,7 @@ Defined in: [packages/protocol/src/log-events.ts:35](https://github.com/dnsid-ai
 ##### initialOperationalThumbprint?
 
 ```ts
-optional initialOperationalThumbprint?: string;
+initialOperationalThumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:36](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L36)
@@ -1303,7 +1295,7 @@ Defined in: [packages/protocol/src/log-events.ts:36](https://github.com/dnsid-ai
 ##### ~~kid?~~
 
 ```ts
-optional kid?: string;
+kid?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L56)
@@ -1317,7 +1309,7 @@ superseded by [operationalKey](#operationalkey-1)/[entityKey](#entitykey-1).
 ##### newOperationalProof?
 
 ```ts
-optional newOperationalProof?: string;
+newOperationalProof?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:13](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L13)
@@ -1326,16 +1318,14 @@ Base64url new-operational-key proof of possession. Required for c2sp-tlog KEY_RO
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.newOperationalProof
-```
+`BaseLogEvent.newOperationalProof`
 
 <a id="operationalcountersig-2"></a>
 
 ##### operationalCountersig?
 
 ```ts
-optional operationalCountersig?: string;
+operationalCountersig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:11](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L11)
@@ -1344,16 +1334,14 @@ Base64url operational-key countersignature. Required for draft-01 ISSUANCE.
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.operationalCountersig
-```
+`BaseLogEvent.operationalCountersig`
 
 <a id="operationalkey-1"></a>
 
 ##### operationalKey?
 
 ```ts
-optional operationalKey?: IssuanceKeySlot;
+operationalKey?: IssuanceKeySlot;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:48](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L48)
@@ -1365,7 +1353,7 @@ Initial operational key (ku) recorded in the event.
 ##### operationalSig?
 
 ```ts
-optional operationalSig?: string;
+operationalSig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L52)
@@ -1377,7 +1365,7 @@ Operational-key countersignature over the same canonical binding (base64url).
 ##### ~~publicKey?~~
 
 ```ts
-optional publicKey?: DnsIdJWK;
+publicKey?: DnsIdJWK;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L58)
@@ -1391,7 +1379,7 @@ superseded by [operationalKey](#operationalkey-1)/[entityKey](#entitykey-1).
 ##### sig?
 
 ```ts
-optional sig?: string;
+sig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L9)
@@ -1400,16 +1388,14 @@ Base64url signature. Set by IdentityManager.signAndWriteEvent; leave undefined w
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.sig
-```
+`BaseLogEvent.sig`
 
 <a id="signingkid-2"></a>
 
 ##### signingKid?
 
 ```ts
-optional signingKid?: string;
+signingKid?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L7)
@@ -1418,16 +1404,14 @@ Set by IdentityManager.signAndWriteEvent; leave undefined when constructing.
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.signingKid
-```
+`BaseLogEvent.signingKid`
 
 <a id="thumbprint-1"></a>
 
 ##### ~~thumbprint?~~
 
 ```ts
-optional thumbprint?: string;
+thumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:60](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L60)
@@ -1495,7 +1479,7 @@ Defined in: [packages/protocol/src/log-events.ts:20](https://github.com/dnsid-ai
 ##### kid?
 
 ```ts
-optional kid?: string;
+kid?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L23)
@@ -1522,7 +1506,8 @@ Defined in: [packages/sdk/src/managed-issuance.ts:64](https://github.com/dnsid-a
 
 #### Extends
 
-- [`ManagedIssuanceCoordination`](#managedissuancecoordination).[`ManagedRegistryOptions`](#managedregistryoptions)
+- [`ManagedIssuanceCoordination`](#managedissuancecoordination)
+- [`ManagedRegistryOptions`](#managedregistryoptions)
 
 #### Properties
 
@@ -1558,7 +1543,7 @@ Must be idempotent because a crash can replay it before `activated` is persisted
 ##### confirmationReader?
 
 ```ts
-optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
+confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L14)
@@ -1664,7 +1649,7 @@ Loads the one durable setup operation, if it exists.
 ##### logReference?
 
 ```ts
-optional logReference?: string;
+logReference?: string;
 ```
 
 Defined in: [packages/sdk/src/managed-issuance.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L74)
@@ -1712,7 +1697,7 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
+registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
@@ -1724,7 +1709,7 @@ Original registration. Required for v2; do not substitute a replacement with the
 ###### registryApi?
 
 ```ts
-optional registryApi?: RegistryApi;
+registryApi?: RegistryApi;
 ```
 
 ###### Inherited from
@@ -1746,7 +1731,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:70](https://github.com/dnsid-a
 ##### signal?
 
 ```ts
-optional signal?: AbortSignal;
+signal?: AbortSignal;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:15](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L15)
@@ -1770,7 +1755,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:86](https://github.com/dn
 ##### allowedHost?
 
 ```ts
-optional allowedHost?: string;
+allowedHost?: string;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L90)
@@ -1780,7 +1765,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:90](https://github.com/dn
 ##### domainBoundary?
 
 ```ts
-optional domainBoundary?: boolean;
+domainBoundary?: boolean;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L91)
@@ -1790,7 +1775,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:91](https://github.com/dn
 ##### maxResponseBytes?
 
 ```ts
-optional maxResponseBytes?: number;
+maxResponseBytes?: number;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L92)
@@ -1800,7 +1785,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:92](https://github.com/dn
 ##### resourceType?
 
 ```ts
-optional resourceType?: "jwks" | "status";
+resourceType?: "jwks" | "status";
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L88)
@@ -1812,7 +1797,7 @@ Endpoint context for transport failures. Defaults to `jwks`.
 ##### revalidate?
 
 ```ts
-optional revalidate?: boolean;
+revalidate?: boolean;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L94)
@@ -1824,7 +1809,7 @@ Bypass local caches and revalidate upstream evidence.
 ##### signal?
 
 ```ts
-optional signal?: AbortSignal;
+signal?: AbortSignal;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L89)
@@ -1877,7 +1862,7 @@ The previously active key transitions to retained.
 ##### activeSigningKey()?
 
 ```ts
-optional activeSigningKey(): Promise<DnsIdJWK | null>;
+activeSigningKey?(): Promise<DnsIdJWK | null>;
 ```
 
 Defined in: [packages/protocol/src/key-provider.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/key-provider.ts#L24)
@@ -1956,7 +1941,7 @@ The active key ID MUST appear first; retained keys follow in any order.
 ##### ~~purge()?~~
 
 ```ts
-optional purge(kid): Promise<void>;
+purge?(kid): Promise<void>;
 ```
 
 Defined in: [packages/protocol/src/key-provider.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/key-provider.ts#L70)
@@ -2068,7 +2053,7 @@ Supersedes and removes a retained key from this provider's published key set.
 ##### validateKeyGeneration()?
 
 ```ts
-optional validateKeyGeneration(algorithm): Promise<void>;
+validateKeyGeneration?(algorithm): Promise<void>;
 ```
 
 Defined in: [packages/protocol/src/key-provider.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/key-provider.ts#L56)
@@ -2134,7 +2119,7 @@ Defined in: [packages/protocol/src/log-events.ts:80](https://github.com/dnsid-ai
 ##### newOperationalProof?
 
 ```ts
-optional newOperationalProof?: string;
+newOperationalProof?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:13](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L13)
@@ -2143,9 +2128,7 @@ Base64url new-operational-key proof of possession. Required for c2sp-tlog KEY_RO
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.newOperationalProof
-```
+`BaseLogEvent.newOperationalProof`
 
 <a id="newoperationalpublickey"></a>
 
@@ -2172,7 +2155,7 @@ Defined in: [packages/protocol/src/log-events.ts:82](https://github.com/dnsid-ai
 ##### operationalCountersig?
 
 ```ts
-optional operationalCountersig?: string;
+operationalCountersig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:11](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L11)
@@ -2181,9 +2164,7 @@ Base64url operational-key countersignature. Required for draft-01 ISSUANCE.
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.operationalCountersig
-```
+`BaseLogEvent.operationalCountersig`
 
 <a id="previousoperationalkid"></a>
 
@@ -2210,7 +2191,7 @@ Defined in: [packages/protocol/src/log-events.ts:79](https://github.com/dnsid-ai
 ##### sig?
 
 ```ts
-optional sig?: string;
+sig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L9)
@@ -2219,16 +2200,14 @@ Base64url signature. Set by IdentityManager.signAndWriteEvent; leave undefined w
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.sig
-```
+`BaseLogEvent.sig`
 
 <a id="signingkid-3"></a>
 
 ##### signingKid?
 
 ```ts
-optional signingKid?: string;
+signingKid?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L7)
@@ -2237,9 +2216,7 @@ Set by IdentityManager.signAndWriteEvent; leave undefined when constructing.
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.signingKid
-```
+`BaseLogEvent.signingKid`
 
 <a id="timestamp-3"></a>
 
@@ -2390,7 +2367,7 @@ Independently verified freshness time.
 ##### historyEnd?
 
 ```ts
-optional historyEnd?: string;
+historyEnd?: string;
 ```
 
 Defined in: [packages/protocol/src/log.ts:15](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L15)
@@ -2917,7 +2894,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:31](https://github.com/dnsid-a
 ##### entryBytes?
 
 ```ts
-readonly optional entryBytes?: Uint8Array<ArrayBufferLike>;
+readonly entryBytes?: Uint8Array<ArrayBufferLike>;
 ```
 
 Defined in: [packages/sdk/src/managed-issuance.ts:37](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L37)
@@ -2929,7 +2906,7 @@ Exact completed canonical bytes. Undefined only for an intent.
 ##### entryHash?
 
 ```ts
-readonly optional entryHash?: string;
+readonly entryHash?: string;
 ```
 
 Defined in: [packages/sdk/src/managed-issuance.ts:39](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L39)
@@ -2963,7 +2940,7 @@ Stable recovery key on both APIs; sent as transport metadata only on v1.
 ##### logReference?
 
 ```ts
-readonly optional logReference?: string;
+readonly logReference?: string;
 ```
 
 Defined in: [packages/sdk/src/managed-issuance.ts:35](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L35)
@@ -2995,7 +2972,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:33](https://github.com/dnsid-a
 ##### registrationId?
 
 ```ts
-readonly optional registrationId?: string;
+readonly registrationId?: string;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L23)
@@ -3009,7 +2986,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:23](https://github.com/dnsid-a
 ##### registryApi?
 
 ```ts
-readonly optional registryApi?: RegistryApi;
+readonly registryApi?: RegistryApi;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
@@ -3025,7 +3002,7 @@ Missing on pre-v2 records; read as v1. New operations always store it.
 ##### registryUrl?
 
 ```ts
-readonly optional registryUrl?: string;
+readonly registryUrl?: string;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
@@ -3041,7 +3018,7 @@ Legacy v1 records may inherit a missing URL from the supplied v1 client.
 ##### submission?
 
 ```ts
-readonly optional submission?: SubmissionResult;
+readonly submission?: SubmissionResult;
 ```
 
 Defined in: [packages/sdk/src/managed-issuance.ts:40](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L40)
@@ -3051,7 +3028,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:40](https://github.com/dnsid-a
 ##### terminalFailure?
 
 ```ts
-readonly optional terminalFailure?: object;
+readonly terminalFailure?: object;
 ```
 
 Defined in: [packages/sdk/src/managed-issuance.ts:41](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-issuance.ts#L41)
@@ -3059,7 +3036,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:41](https://github.com/dnsid-a
 ###### errorCode?
 
 ```ts
-readonly optional errorCode?: string;
+readonly errorCode?: string;
 ```
 
 ###### stage
@@ -3444,7 +3421,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:81](https://github.com/dns
 ##### registrationId?
 
 ```ts
-readonly optional registrationId?: string;
+readonly registrationId?: string;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L23)
@@ -3458,7 +3435,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:23](https://github.com/dnsid-a
 ##### registryApi?
 
 ```ts
-readonly optional registryApi?: RegistryApi;
+readonly registryApi?: RegistryApi;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
@@ -3474,7 +3451,7 @@ Missing on pre-v2 records; read as v1. New operations always store it.
 ##### registryUrl?
 
 ```ts
-readonly optional registryUrl?: string;
+readonly registryUrl?: string;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
@@ -3490,7 +3467,7 @@ Legacy v1 records may inherit a missing URL from the supplied v1 client.
 ##### submission?
 
 ```ts
-readonly optional submission?: SubmissionResult;
+readonly submission?: SubmissionResult;
 ```
 
 Defined in: [packages/sdk/src/managed-key-rotation.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L91)
@@ -3515,7 +3492,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:18](https://github.com/dnsid-a
 ##### registrationId?
 
 ```ts
-readonly optional registrationId?: string;
+readonly registrationId?: string;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:23](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L23)
@@ -3525,7 +3502,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:23](https://github.com/dnsid-a
 ##### registryApi?
 
 ```ts
-readonly optional registryApi?: RegistryApi;
+readonly registryApi?: RegistryApi;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L22)
@@ -3537,7 +3514,7 @@ Missing on pre-v2 records; read as v1. New operations always store it.
 ##### registryUrl?
 
 ```ts
-readonly optional registryUrl?: string;
+readonly registryUrl?: string;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L20)
@@ -3566,7 +3543,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:10](https://github.com/dnsid-a
 ##### confirmationReader?
 
 ```ts
-optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
+confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L14)
@@ -3578,7 +3555,7 @@ Required for v2. The SDK builds SubmissionSearch from this original stream's ver
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
+registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
@@ -3590,7 +3567,7 @@ Original registration. Required for v2; do not substitute a replacement with the
 ###### registryApi?
 
 ```ts
-optional registryApi?: RegistryApi;
+registryApi?: RegistryApi;
 ```
 
 <a id="signal-2"></a>
@@ -3598,7 +3575,7 @@ optional registryApi?: RegistryApi;
 ##### signal?
 
 ```ts
-optional signal?: AbortSignal;
+signal?: AbortSignal;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:15](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L15)
@@ -3687,7 +3664,7 @@ Defined in: [packages/protocol/src/log-events.ts:104](https://github.com/dnsid-a
 ##### newOperationalProof?
 
 ```ts
-optional newOperationalProof?: string;
+newOperationalProof?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:13](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L13)
@@ -3696,16 +3673,14 @@ Base64url new-operational-key proof of possession. Required for c2sp-tlog KEY_RO
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.newOperationalProof
-```
+`BaseLogEvent.newOperationalProof`
 
 <a id="operationalcountersig-4"></a>
 
 ##### operationalCountersig?
 
 ```ts
-optional operationalCountersig?: string;
+operationalCountersig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:11](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L11)
@@ -3714,9 +3689,7 @@ Base64url operational-key countersignature. Required for draft-01 ISSUANCE.
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.operationalCountersig
-```
+`BaseLogEvent.operationalCountersig`
 
 <a id="previouslog"></a>
 
@@ -3733,7 +3706,7 @@ Defined in: [packages/protocol/src/log-events.ts:103](https://github.com/dnsid-a
 ##### sig?
 
 ```ts
-optional sig?: string;
+sig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L9)
@@ -3742,16 +3715,14 @@ Base64url signature. Set by IdentityManager.signAndWriteEvent; leave undefined w
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.sig
-```
+`BaseLogEvent.sig`
 
 <a id="signingkid-4"></a>
 
 ##### signingKid?
 
 ```ts
-optional signingKid?: string;
+signingKid?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L7)
@@ -3760,9 +3731,7 @@ Set by IdentityManager.signAndWriteEvent; leave undefined when constructing.
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.signingKid
-```
+`BaseLogEvent.signingKid`
 
 <a id="timestamp-4"></a>
 
@@ -3821,7 +3790,7 @@ Publishes the pending operational JWKS at the configured ku endpoint before cont
 ##### timestamp?
 
 ```ts
-optional timestamp?: Date;
+timestamp?: Date;
 ```
 
 Defined in: [packages/protocol/src/identity-manager.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/identity-manager.ts#L74)
@@ -3958,7 +3927,8 @@ Defined in: [packages/sdk/src/managed-issuance.ts:77](https://github.com/dnsid-a
 
 #### Extends
 
-- [`ManagedIssuanceCoordination`](#managedissuancecoordination).[`ManagedRegistryOptions`](#managedregistryoptions)
+- [`ManagedIssuanceCoordination`](#managedissuancecoordination)
+- [`ManagedRegistryOptions`](#managedregistryoptions)
 
 #### Properties
 
@@ -3994,7 +3964,7 @@ Must be idempotent because a crash can replay it before `activated` is persisted
 ##### confirmationReader?
 
 ```ts
-optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
+confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L14)
@@ -4102,7 +4072,7 @@ Atomically persists the intent, exact bytes, and every reconciliation transition
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
+registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
@@ -4114,7 +4084,7 @@ Original registration. Required for v2; do not substitute a replacement with the
 ###### registryApi?
 
 ```ts
-optional registryApi?: RegistryApi;
+registryApi?: RegistryApi;
 ```
 
 ###### Inherited from
@@ -4136,7 +4106,7 @@ Defined in: [packages/sdk/src/managed-issuance.ts:80](https://github.com/dnsid-a
 ##### signal?
 
 ```ts
-optional signal?: AbortSignal;
+signal?: AbortSignal;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:15](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L15)
@@ -4155,7 +4125,8 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:96](https://github.com/dns
 
 #### Extends
 
-- [`ManagedKeyRotationCoordination`](#managedkeyrotationcoordination).[`ManagedRegistryOptions`](#managedregistryoptions)
+- [`ManagedKeyRotationCoordination`](#managedkeyrotationcoordination)
+- [`ManagedRegistryOptions`](#managedregistryoptions)
 
 #### Properties
 
@@ -4164,7 +4135,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:96](https://github.com/dns
 ##### confirmationReader?
 
 ```ts
-optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
+confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L14)
@@ -4223,7 +4194,7 @@ Durably persists exact bytes and every subsequent reconciliation state.
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
+registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
@@ -4235,7 +4206,7 @@ Original registration. Required for v2; do not substitute a replacement with the
 ###### registryApi?
 
 ```ts
-optional registryApi?: RegistryApi;
+registryApi?: RegistryApi;
 ```
 
 ###### Inherited from
@@ -4346,7 +4317,7 @@ resumes signing only after durable activation.
 ##### signal?
 
 ```ts
-optional signal?: AbortSignal;
+signal?: AbortSignal;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:15](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L15)
@@ -4384,7 +4355,7 @@ Defined in: [packages/protocol/src/log-events.ts:96](https://github.com/dnsid-ai
 ##### newOperationalProof?
 
 ```ts
-optional newOperationalProof?: string;
+newOperationalProof?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:13](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L13)
@@ -4393,16 +4364,14 @@ Base64url new-operational-key proof of possession. Required for c2sp-tlog KEY_RO
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.newOperationalProof
-```
+`BaseLogEvent.newOperationalProof`
 
 <a id="operationalcountersig-5"></a>
 
 ##### operationalCountersig?
 
 ```ts
-optional operationalCountersig?: string;
+operationalCountersig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:11](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L11)
@@ -4411,16 +4380,14 @@ Base64url operational-key countersignature. Required for draft-01 ISSUANCE.
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.operationalCountersig
-```
+`BaseLogEvent.operationalCountersig`
 
 <a id="sig-5"></a>
 
 ##### sig?
 
 ```ts
-optional sig?: string;
+sig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L9)
@@ -4429,16 +4396,14 @@ Base64url signature. Set by IdentityManager.signAndWriteEvent; leave undefined w
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.sig
-```
+`BaseLogEvent.sig`
 
 <a id="signingkid-5"></a>
 
 ##### signingKid?
 
 ```ts
-optional signingKid?: string;
+signingKid?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L7)
@@ -4447,9 +4412,7 @@ Set by IdentityManager.signAndWriteEvent; leave undefined when constructing.
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.signingKid
-```
+`BaseLogEvent.signingKid`
 
 <a id="timestamp-6"></a>
 
@@ -4486,7 +4449,7 @@ Defined in: [packages/protocol/src/retry.ts:3](https://github.com/dnsid-ai/dnsid
 ##### initialDelayMs?
 
 ```ts
-optional initialDelayMs?: number;
+initialDelayMs?: number;
 ```
 
 Defined in: [packages/protocol/src/retry.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/retry.ts#L7)
@@ -4498,7 +4461,7 @@ Delay before the first retry. Default: 100ms.
 ##### jitter?
 
 ```ts
-optional jitter?: boolean;
+jitter?: boolean;
 ```
 
 Defined in: [packages/protocol/src/retry.ts:13](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/retry.ts#L13)
@@ -4510,7 +4473,7 @@ Apply full jitter in the range [0, delay]. Default: true.
 ##### maxAttempts?
 
 ```ts
-optional maxAttempts?: number;
+maxAttempts?: number;
 ```
 
 Defined in: [packages/protocol/src/retry.ts:5](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/retry.ts#L5)
@@ -4522,7 +4485,7 @@ Total attempts including the initial call. Default: 3.
 ##### maxDelayMs?
 
 ```ts
-optional maxDelayMs?: number;
+maxDelayMs?: number;
 ```
 
 Defined in: [packages/protocol/src/retry.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/retry.ts#L9)
@@ -4534,7 +4497,7 @@ Maximum delay between attempts. Default: 2000ms.
 ##### multiplier?
 
 ```ts
-optional multiplier?: number;
+multiplier?: number;
 ```
 
 Defined in: [packages/protocol/src/retry.ts:11](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/retry.ts#L11)
@@ -4546,7 +4509,7 @@ Exponential multiplier applied after each failed attempt. Default: 2.
 ##### shouldRetry?
 
 ```ts
-optional shouldRetry?: (error, attempt) => boolean;
+shouldRetry?: (error, attempt) => boolean;
 ```
 
 Defined in: [packages/protocol/src/retry.ts:15](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/retry.ts#L15)
@@ -4572,7 +4535,7 @@ Optional policy override. Defaults to retrying transient VerificationError only.
 ##### sleep?
 
 ```ts
-optional sleep?: (ms) => Promise<void>;
+sleep?: (ms) => Promise<void>;
 ```
 
 Defined in: [packages/protocol/src/retry.ts:17](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/retry.ts#L17)
@@ -4618,7 +4581,7 @@ Defined in: [packages/protocol/src/log-events.ts:89](https://github.com/dnsid-ai
 ##### newOperationalProof?
 
 ```ts
-optional newOperationalProof?: string;
+newOperationalProof?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:13](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L13)
@@ -4627,16 +4590,14 @@ Base64url new-operational-key proof of possession. Required for c2sp-tlog KEY_RO
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.newOperationalProof
-```
+`BaseLogEvent.newOperationalProof`
 
 <a id="operationalcountersig-6"></a>
 
 ##### operationalCountersig?
 
 ```ts
-optional operationalCountersig?: string;
+operationalCountersig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:11](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L11)
@@ -4645,9 +4606,7 @@ Base64url operational-key countersignature. Required for draft-01 ISSUANCE.
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.operationalCountersig
-```
+`BaseLogEvent.operationalCountersig`
 
 <a id="reason"></a>
 
@@ -4668,7 +4627,7 @@ Defined in: [packages/protocol/src/log-events.ts:91](https://github.com/dnsid-ai
 ##### sig?
 
 ```ts
-optional sig?: string;
+sig?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L9)
@@ -4677,16 +4636,14 @@ Base64url signature. Set by IdentityManager.signAndWriteEvent; leave undefined w
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.sig
-```
+`BaseLogEvent.sig`
 
 <a id="signingkid-6"></a>
 
 ##### signingKid?
 
 ```ts
-optional signingKid?: string;
+signingKid?: string;
 ```
 
 Defined in: [packages/protocol/src/log-events.ts:7](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log-events.ts#L7)
@@ -4695,9 +4652,7 @@ Set by IdentityManager.signAndWriteEvent; leave undefined when constructing.
 
 ###### Inherited from
 
-```ts
-BaseLogEvent.signingKid
-```
+`BaseLogEvent.signingKid`
 
 <a id="timestamp-7"></a>
 
@@ -4729,7 +4684,8 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:57](https://github.com/dns
 
 #### Extends
 
-- [`ManagedKeyRotationCoordination`](#managedkeyrotationcoordination).[`ManagedRegistryOptions`](#managedregistryoptions)
+- [`ManagedKeyRotationCoordination`](#managedkeyrotationcoordination)
+- [`ManagedRegistryOptions`](#managedregistryoptions)
 
 #### Properties
 
@@ -4738,7 +4694,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:57](https://github.com/dns
 ##### confirmationReader?
 
 ```ts
-optional confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
+confirmationReader?: Pick<C2spTlogReader, "lr" | "confirmSubmission">;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L14)
@@ -4861,7 +4817,7 @@ Defined in: [packages/sdk/src/managed-key-rotation.ts:62](https://github.com/dns
 ##### registration?
 
 ```ts
-optional registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
+registration?: Pick<AgentRegistration, "domain" | "id" | "registryUrl" | "publicationConfig"> & object;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L12)
@@ -4873,7 +4829,7 @@ Original registration. Required for v2; do not substitute a replacement with the
 ###### registryApi?
 
 ```ts
-optional registryApi?: RegistryApi;
+registryApi?: RegistryApi;
 ```
 
 ###### Inherited from
@@ -4952,7 +4908,7 @@ resumes signing only after durable activation.
 ##### signal?
 
 ```ts
-optional signal?: AbortSignal;
+signal?: AbortSignal;
 ```
 
 Defined in: [packages/sdk/src/managed-registry.ts:15](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-registry.ts#L15)
@@ -4966,7 +4922,7 @@ Defined in: [packages/sdk/src/managed-registry.ts:15](https://github.com/dnsid-a
 ##### targetAlgorithm?
 
 ```ts
-optional targetAlgorithm?: "EdDSA" | "ES256";
+targetAlgorithm?: "EdDSA" | "ES256";
 ```
 
 Defined in: [packages/sdk/src/managed-key-rotation.ts:66](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L66)
@@ -4978,7 +4934,7 @@ Defaults to the previous key's algorithm. Required when changing algorithms.
 ##### targetKeyProvider?
 
 ```ts
-optional targetKeyProvider?: KeyProvider;
+targetKeyProvider?: KeyProvider;
 ```
 
 Defined in: [packages/sdk/src/managed-key-rotation.ts:64](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/managed-key-rotation.ts#L64)
@@ -5074,7 +5030,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:133](https://github.com/d
 ###### identity?
 
 ```ts
-optional identity?: object;
+identity?: object;
 ```
 
 ###### identity.domain
@@ -5086,7 +5042,7 @@ domain: string;
 ###### identity.kuUrl?
 
 ```ts
-optional kuUrl?: string;
+kuUrl?: string;
 ```
 
 #### Methods
@@ -5188,7 +5144,7 @@ SDK-managed DNS and HTTPS deployment settings (`DnsidConfig.transport`). Never a
 ##### caBundlePath?
 
 ```ts
-optional caBundlePath?: string;
+caBundlePath?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:109](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L109)
@@ -5200,7 +5156,7 @@ Path to a PEM CA bundle appended to the system root certificates for TLS verific
 ##### dnsServer?
 
 ```ts
-optional dnsServer?: string;
+dnsServer?: string;
 ```
 
 Defined in: [packages/protocol/src/types.ts:107](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L107)
@@ -5212,7 +5168,7 @@ Custom DNS server (`host`, `host:port`, or `[ipv6]:port`). Omit to use the syste
 ##### privateAddressHosts?
 
 ```ts
-optional privateAddressHosts?: readonly string[];
+privateAddressHosts?: readonly string[];
 ```
 
 Defined in: [packages/protocol/src/types.ts:121](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L121)
@@ -5244,7 +5200,7 @@ One counterparty allowlist entry. Exact `gi` match; optional pins on the current
 ##### entityKeyThumbprints?
 
 ```ts
-optional entityKeyThumbprints?: string[];
+entityKeyThumbprints?: string[];
 ```
 
 Defined in: [packages/protocol/src/types.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L91)
@@ -5310,7 +5266,7 @@ Protocol verification and counterparty acceptance settings (`DnsidConfig.verific
 ##### dnssecMode?
 
 ```ts
-optional dnssecMode?: DNSSECMode;
+dnssecMode?: DNSSECMode;
 ```
 
 Defined in: [packages/protocol/src/types.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L99)
@@ -5322,7 +5278,7 @@ DNSSEC enforcement mode. Default: 'auto'.
 ##### statusCheckInterval?
 
 ```ts
-optional statusCheckInterval?: number;
+statusCheckInterval?: number;
 ```
 
 Defined in: [packages/protocol/src/types.ts:97](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L97)
@@ -5334,7 +5290,7 @@ Maximum age (seconds) of cached status before re-fetching `su`. Default: 0 (re-f
 ##### trustedEntities?
 
 ```ts
-optional trustedEntities?: TrustedEntity[];
+trustedEntities?: TrustedEntity[];
 ```
 
 Defined in: [packages/protocol/src/types.ts:101](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L101)
@@ -5358,7 +5314,7 @@ Initialization options for [VerificationError](https://docs.dnsid.ai/reference/t
 ##### agentState?
 
 ```ts
-optional agentState?: string;
+agentState?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L81)
@@ -5370,7 +5326,7 @@ Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP 
 ##### cause?
 
 ```ts
-optional cause?: unknown;
+cause?: unknown;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:89](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L89)
@@ -5394,7 +5350,7 @@ Classification of the failure.
 ##### errorCategory?
 
 ```ts
-optional errorCategory?: LifecycleErrorCategory;
+errorCategory?: LifecycleErrorCategory;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L77)
@@ -5406,7 +5362,7 @@ Lifecycle conformance category, when the failure maps to a lifecycle state-machi
 ##### httpStatus?
 
 ```ts
-optional httpStatus?: number;
+httpStatus?: number;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L83)
@@ -5418,7 +5374,7 @@ Required for `HTTPError` only: the unexpected response status. Absent for all ot
 ##### transient?
 
 ```ts
-optional transient?: boolean;
+transient?: boolean;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L79)
@@ -5430,7 +5386,7 @@ Retry eligibility. Inferred from `httpStatus` for `HTTPError`; otherwise default
 ##### verifiedEntityKeyThumbprint?
 
 ```ts
-optional verifiedEntityKeyThumbprint?: string;
+verifiedEntityKeyThumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L87)
@@ -5442,7 +5398,7 @@ Observed verified record-signing key RFC 7638 thumbprint; set only for `Counterp
 ##### verifiedGovernanceId?
 
 ```ts
-optional verifiedGovernanceId?: string;
+verifiedGovernanceId?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L85)
@@ -5475,7 +5431,7 @@ Defined in: [packages/protocol/src/verification-budget.ts:3](https://github.com/
 ##### signal?
 
 ```ts
-optional signal?: AbortSignal;
+signal?: AbortSignal;
 ```
 
 Defined in: [packages/protocol/src/verification-budget.ts:6](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verification-budget.ts#L6)
@@ -5485,7 +5441,7 @@ Defined in: [packages/protocol/src/verification-budget.ts:6](https://github.com/
 ##### timeoutMs?
 
 ```ts
-optional timeoutMs?: number;
+timeoutMs?: number;
 ```
 
 Defined in: [packages/protocol/src/verification-budget.ts:5](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verification-budget.ts#L5)

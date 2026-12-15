@@ -792,7 +792,7 @@ Defined in: [index.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/package
 ##### activeKeyArn?
 
 ```ts
-optional activeKeyArn?: string;
+activeKeyArn?: string;
 ```
 
 Defined in: [index.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L63)
@@ -804,7 +804,7 @@ Legacy alias for activeKeyId kept for existing callers.
 ##### activeKeyId?
 
 ```ts
-optional activeKeyId?: string;
+activeKeyId?: string;
 ```
 
 Defined in: [index.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L49)
@@ -832,7 +832,7 @@ KMS signing algorithm to request. Must match the key spec.
 ##### deletionWindowInDays?
 
 ```ts
-optional deletionWindowInDays?: number;
+deletionWindowInDays?: number;
 ```
 
 Defined in: [index.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L79)
@@ -844,7 +844,7 @@ Waiting period for ScheduleKeyDeletion. AWS allows 7-30 days. Default: 30.
 ##### description?
 
 ```ts
-optional description?: string;
+description?: string;
 ```
 
 Defined in: [index.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L73)
@@ -856,7 +856,7 @@ Optional description passed to generated KMS keys.
 ##### keySpec?
 
 ```ts
-optional keySpec?: AwsKmsKeySpec;
+keySpec?: AwsKmsKeySpec;
 ```
 
 Defined in: [index.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L71)
@@ -868,7 +868,7 @@ KMS key spec to use when generateKey creates a new key.
 ##### pendingKeyArns?
 
 ```ts
-optional pendingKeyArns?: string[];
+pendingKeyArns?: string[];
 ```
 
 Defined in: [index.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L67)
@@ -880,7 +880,7 @@ Legacy alias for pendingKeyIds kept for existing callers.
 ##### pendingKeyIds?
 
 ```ts
-optional pendingKeyIds?: string[];
+pendingKeyIds?: string[];
 ```
 
 Defined in: [index.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L53)
@@ -896,7 +896,7 @@ KMS key IDs generated but not yet active.
 ##### retainedKeyArns?
 
 ```ts
-optional retainedKeyArns?: string[];
+retainedKeyArns?: string[];
 ```
 
 Defined in: [index.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L65)
@@ -908,7 +908,7 @@ Legacy alias for retainedKeyIds kept for existing callers.
 ##### retainedKeyIds?
 
 ```ts
-optional retainedKeyIds?: string[];
+retainedKeyIds?: string[];
 ```
 
 Defined in: [index.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L51)
@@ -924,7 +924,7 @@ KMS key IDs retained for verification of previous signatures.
 ##### scheduleKeyDeletionOnPurge?
 
 ```ts
-optional scheduleKeyDeletionOnPurge?: boolean;
+scheduleKeyDeletionOnPurge?: boolean;
 ```
 
 Defined in: [index.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L77)
@@ -936,7 +936,7 @@ Schedule deletion of retained KMS keys on purge. Default: false.
 ##### state?
 
 ```ts
-optional state?: AwsKmsKeyState;
+state?: AwsKmsKeyState;
 ```
 
 Defined in: [index.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L61)
@@ -949,7 +949,7 @@ top-level active/retained/pending fields when state must persist.
 ##### tags?
 
 ```ts
-optional tags?: Record<string, string>;
+tags?: Record<string, string>;
 ```
 
 Defined in: [index.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L75)
@@ -971,7 +971,7 @@ Defined in: [index.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/package
 ##### description?
 
 ```ts
-optional description?: string;
+description?: string;
 ```
 
 Defined in: [index.ts:84](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L84)
@@ -991,7 +991,7 @@ Defined in: [index.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/package
 ##### tags?
 
 ```ts
-optional tags?: Record<string, string>;
+tags?: Record<string, string>;
 ```
 
 Defined in: [index.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L85)
@@ -1073,7 +1073,7 @@ Response `keyId` remains optional when opening an existing key with `load()`.
 ##### scheduleKeyDeletion()?
 
 ```ts
-optional scheduleKeyDeletion(input): Promise<void>;
+scheduleKeyDeletion?(input): Promise<void>;
 ```
 
 Defined in: [index.ts:125](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L125)
@@ -1163,7 +1163,7 @@ ARN, key ID, alias, or alias ARN of the currently active signing key. Aliases ar
 ##### pendingKeyIds?
 
 ```ts
-optional pendingKeyIds?: string[];
+pendingKeyIds?: string[];
 ```
 
 Defined in: [index.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L53)
@@ -1175,7 +1175,7 @@ KMS key IDs generated but not yet active.
 ##### retainedKeyIds?
 
 ```ts
-optional retainedKeyIds?: string[];
+retainedKeyIds?: string[];
 ```
 
 Defined in: [index.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L51)

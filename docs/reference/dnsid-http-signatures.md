@@ -417,7 +417,7 @@ Options for [HttpSignaturesProfile.createSignedFetch](#createsignedfetch).
 ##### fetch?
 
 ```ts
-optional fetch?: FetchLike;
+fetch?: FetchLike;
 ```
 
 Defined in: [http-signatures/src/index.ts:425](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L425)
@@ -429,7 +429,7 @@ Underlying fetch implementation invoked with the signed request. Required in req
 ##### prepareRequest?
 
 ```ts
-optional prepareRequest?: (request) => Request | Promise<Request>;
+prepareRequest?: (request) => Request | Promise<Request>;
 ```
 
 Defined in: [http-signatures/src/index.ts:433](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L433)
@@ -451,7 +451,7 @@ Hook to transform each request (e.g. add headers) before it is signed.
 ##### responseTransport?
 
 ```ts
-optional responseTransport?: ResponseSignatureTransport;
+responseTransport?: ResponseSignatureTransport;
 ```
 
 Defined in: [http-signatures/src/index.ts:427](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L427)
@@ -463,7 +463,7 @@ Required when response authentication is enabled; ordinary fetch cannot disable 
 ##### signing?
 
 ```ts
-optional signing?:
+signing?:
   | HttpSigningOptions
   | ((request) => HttpSigningOptions | undefined);
 ```
@@ -477,7 +477,7 @@ Signing options, or a per-request callback returning them (undefined means profi
 ##### timeoutMs?
 
 ```ts
-optional timeoutMs?: number;
+timeoutMs?: number;
 ```
 
 Defined in: [http-signatures/src/index.ts:429](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L429)
@@ -501,7 +501,7 @@ Tuning knobs for signature freshness checks during verification.
 ##### clockSkew?
 
 ```ts
-optional clockSkew?: number;
+clockSkew?: number;
 ```
 
 Defined in: [http-signatures/src/index.ts:392](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L392)
@@ -513,7 +513,7 @@ Allowed clock skew in seconds when checking `created`. Default: 5.
 ##### maxAge?
 
 ```ts
-optional maxAge?: number;
+maxAge?: number;
 ```
 
 Defined in: [http-signatures/src/index.ts:390](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L390)
@@ -549,7 +549,7 @@ The signing agent's FQDN; becomes the domain half of the `keyid` parameter (`"{d
 ##### httpMessageSignatures?
 
 ```ts
-optional httpMessageSignatures?: HttpSignaturesProfileConfig;
+httpMessageSignatures?: HttpSignaturesProfileConfig;
 ```
 
 Defined in: [http-signatures/src/index.ts:404](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L404)
@@ -573,7 +573,7 @@ Resolves and verifies signer domains when verifying inbound requests.
 ##### keyProvider?
 
 ```ts
-optional keyProvider?: KeyProvider;
+keyProvider?: KeyProvider;
 ```
 
 Defined in: [http-signatures/src/index.ts:400](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L400)
@@ -597,7 +597,7 @@ Options for signing an HTTP request with [HttpSignaturesProfile.createSignedHttp
 ##### additionalComponents?
 
 ```ts
-optional additionalComponents?: ComponentIdentifier[];
+additionalComponents?: ComponentIdentifier[];
 ```
 
 Defined in: [http-signatures/src/index.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L69)
@@ -611,7 +611,7 @@ Duplicates of already-covered components are ignored.
 ##### expiresInSeconds?
 
 ```ts
-optional expiresInSeconds?: number;
+expiresInSeconds?: number;
 ```
 
 Defined in: [http-signatures/src/index.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L75)
@@ -623,7 +623,7 @@ If set, adds an `expires` signature parameter this many seconds after `created`.
 ##### label?
 
 ```ts
-optional label?: string;
+label?: string;
 ```
 
 Defined in: [http-signatures/src/index.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L71)
@@ -635,7 +635,7 @@ Signature label used as the `Signature` / `Signature-Input` dictionary key. Defa
 ##### responseSignature?
 
 ```ts
-optional responseSignature?: ResponseSignatureOptions;
+responseSignature?: ResponseSignatureOptions;
 ```
 
 Defined in: [http-signatures/src/index.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L77)
@@ -647,7 +647,7 @@ Require negotiated response authentication; request signing alone does not authe
 ##### tag?
 
 ```ts
-optional tag?: string;
+tag?: string;
 ```
 
 Defined in: [http-signatures/src/index.ts:73](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L73)
@@ -675,7 +675,7 @@ Options for verifying an HTTP request with [HttpSignaturesProfile.verifySignedHt
 ##### peerCert?
 
 ```ts
-optional peerCert?: TLSCertificate;
+peerCert?: TLSCertificate;
 ```
 
 Defined in: [http-signatures/src/index.ts:83](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L83)
@@ -687,7 +687,7 @@ Trusted current application peer, never the JWKS endpoint certificate.
 ##### requiredComponents?
 
 ```ts
-optional requiredComponents?: ComponentIdentifier[];
+requiredComponents?: ComponentIdentifier[];
 ```
 
 Defined in: [http-signatures/src/index.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L88)
@@ -700,7 +700,7 @@ Default: `@method`, `@authority`, `@target-uri`, matched by name only.
 ##### requiredTag?
 
 ```ts
-optional requiredTag?: string;
+requiredTag?: string;
 ```
 
 Defined in: [http-signatures/src/index.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L90)
@@ -712,7 +712,7 @@ If set, exactly one signature with this `tag` parameter must be present and is t
 ##### signal?
 
 ```ts
-optional signal?: AbortSignal;
+signal?: AbortSignal;
 ```
 
 Defined in: [protocol/src/verification-budget.ts:6](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verification-budget.ts#L6)
@@ -726,7 +726,7 @@ Defined in: [protocol/src/verification-budget.ts:6](https://github.com/dnsid-ai/
 ##### timeoutMs?
 
 ```ts
-optional timeoutMs?: number;
+timeoutMs?: number;
 ```
 
 Defined in: [protocol/src/verification-budget.ts:5](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verification-budget.ts#L5)
@@ -754,7 +754,7 @@ Local policy for opt-in, request-bound DNSid response authentication.
 ##### additionalComponents?
 
 ```ts
-optional additionalComponents?: ComponentIdentifier[];
+additionalComponents?: ComponentIdentifier[];
 ```
 
 Defined in: [http-signatures/src/index.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L59)
@@ -791,7 +791,7 @@ the parameters of one `Signature-Input` dictionary member.
 ##### alg?
 
 ```ts
-optional alg?: string;
+alg?: string;
 ```
 
 Defined in: [http-signatures/src/index.ts:105](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L105)
@@ -815,7 +815,7 @@ Ordered covered components included in the signature base.
 ##### created?
 
 ```ts
-optional created?: number;
+created?: number;
 ```
 
 Defined in: [http-signatures/src/index.ts:107](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L107)
@@ -827,7 +827,7 @@ Defined in: [http-signatures/src/index.ts:107](https://github.com/dnsid-ai/dnsid
 ##### expires?
 
 ```ts
-optional expires?: number;
+expires?: number;
 ```
 
 Defined in: [http-signatures/src/index.ts:109](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L109)
@@ -839,7 +839,7 @@ Defined in: [http-signatures/src/index.ts:109](https://github.com/dnsid-ai/dnsid
 ##### keyId?
 
 ```ts
-optional keyId?: string;
+keyId?: string;
 ```
 
 Defined in: [http-signatures/src/index.ts:103](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L103)
@@ -863,7 +863,7 @@ Dictionary key labeling this signature in the `Signature` / `Signature-Input` he
 ##### nonce?
 
 ```ts
-optional nonce?: string;
+nonce?: string;
 ```
 
 Defined in: [http-signatures/src/index.ts:114](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L114)
@@ -876,7 +876,7 @@ detection; verification itself does not check for reuse.
 ##### parameters?
 
 ```ts
-optional parameters?: SignatureParameter[];
+parameters?: SignatureParameter[];
 ```
 
 Defined in: [http-signatures/src/index.ts:122](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L122)
@@ -890,7 +890,7 @@ source of truth; otherwise the typed fields above are serialized in profile orde
 ##### tag?
 
 ```ts
-optional tag?: string;
+tag?: string;
 ```
 
 Defined in: [http-signatures/src/index.ts:116](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L116)
@@ -1007,7 +1007,7 @@ resources on failure. Peer evidence must come from this send's application conne
 ### SignatureParameter
 
 ```ts
-type SignatureParameter = readonly [string, BareItem];
+type SignatureParameter = readonly [name: string, value: BareItem];
 ```
 
 Defined in: [http-signatures/src/index.ts:52](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/http-signatures/src/index.ts#L52)
@@ -1668,6 +1668,8 @@ are preserved. The input message is not mutated. Callers are responsible for set
 `Content-Digest` before covering `content-digest`.
 
 #### Type Parameters
+
+<a id="t"></a>
 
 ##### T
 

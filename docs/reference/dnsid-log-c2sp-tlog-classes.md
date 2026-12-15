@@ -76,7 +76,7 @@ Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:60](https://github.c
 ##### agentState?
 
 ```ts
-readonly optional agentState?: string;
+readonly agentState?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
@@ -92,7 +92,7 @@ Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP 
 ##### cause?
 
 ```ts
-optional cause?: unknown;
+cause?: unknown;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
@@ -138,7 +138,7 @@ Lifecycle conformance category for this failure; defaults to `INVALID_EVIDENCE`.
 ##### httpStatus?
 
 ```ts
-readonly optional httpStatus?: number;
+readonly httpStatus?: number;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
@@ -212,7 +212,7 @@ Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:54](https://github.c
 ##### stack?
 
 ```ts
-optional stack?: string;
+stack?: string;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
@@ -226,7 +226,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
 ##### status?
 
 ```ts
-readonly optional status?: number;
+readonly status?: number;
 ```
 
 Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/errors.ts#L9)
@@ -276,7 +276,7 @@ Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:55](https://github.c
 ##### verifiedEntityKeyThumbprint?
 
 ```ts
-readonly optional verifiedEntityKeyThumbprint?: string;
+readonly verifiedEntityKeyThumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
@@ -292,7 +292,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 ##### verifiedGovernanceId?
 
 ```ts
-readonly optional verifiedGovernanceId?: string;
+readonly verifiedGovernanceId?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
@@ -484,7 +484,7 @@ Defined in: [packages/log-c2sp-tlog/src/checkpoint-trust.ts:73](https://github.c
 ##### agentState?
 
 ```ts
-readonly optional agentState?: string;
+readonly agentState?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
@@ -500,7 +500,7 @@ Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP 
 ##### cause?
 
 ```ts
-optional cause?: unknown;
+cause?: unknown;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
@@ -546,7 +546,7 @@ Lifecycle conformance category for this failure; defaults to `INVALID_EVIDENCE`.
 ##### httpStatus?
 
 ```ts
-readonly optional httpStatus?: number;
+readonly httpStatus?: number;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
@@ -590,7 +590,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 ##### stack?
 
 ```ts
-optional stack?: string;
+stack?: string;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
@@ -604,7 +604,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
 ##### status?
 
 ```ts
-readonly optional status?: number;
+readonly status?: number;
 ```
 
 Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/errors.ts#L9)
@@ -634,7 +634,7 @@ True when retrying the verification may succeed.
 ##### verifiedEntityKeyThumbprint?
 
 ```ts
-readonly optional verifiedEntityKeyThumbprint?: string;
+readonly verifiedEntityKeyThumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
@@ -650,7 +650,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 ##### verifiedGovernanceId?
 
 ```ts
-readonly optional verifiedGovernanceId?: string;
+readonly verifiedGovernanceId?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
@@ -2060,7 +2060,7 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:11](https://github.com/dnsid-a
 ##### agentState?
 
 ```ts
-readonly optional agentState?: string;
+readonly agentState?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
@@ -2076,7 +2076,7 @@ Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP 
 ##### cause?
 
 ```ts
-optional cause?: unknown;
+cause?: unknown;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
@@ -2106,7 +2106,7 @@ Classification of the failure.
 ##### errorCategory?
 
 ```ts
-readonly optional errorCategory?: LifecycleErrorCategory;
+readonly errorCategory?: LifecycleErrorCategory;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L108)
@@ -2122,7 +2122,7 @@ Lifecycle conformance category, when the failure maps to a lifecycle state-machi
 ##### httpStatus?
 
 ```ts
-readonly optional httpStatus?: number;
+readonly httpStatus?: number;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
@@ -2166,7 +2166,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 ##### stack?
 
 ```ts
-optional stack?: string;
+stack?: string;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
@@ -2180,7 +2180,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
 ##### status?
 
 ```ts
-readonly optional status?: number;
+readonly status?: number;
 ```
 
 Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/errors.ts#L9)
@@ -2206,7 +2206,7 @@ True when retrying the verification may succeed.
 ##### verifiedEntityKeyThumbprint?
 
 ```ts
-readonly optional verifiedEntityKeyThumbprint?: string;
+readonly verifiedEntityKeyThumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
@@ -2222,7 +2222,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 ##### verifiedGovernanceId?
 
 ```ts
-readonly optional verifiedGovernanceId?: string;
+readonly verifiedGovernanceId?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
@@ -2414,7 +2414,7 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:30](https://github.com/dnsid-a
 ##### agentState?
 
 ```ts
-readonly optional agentState?: string;
+readonly agentState?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
@@ -2430,7 +2430,7 @@ Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP 
 ##### cause?
 
 ```ts
-optional cause?: unknown;
+cause?: unknown;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
@@ -2460,7 +2460,7 @@ Classification of the failure.
 ##### errorCategory?
 
 ```ts
-readonly optional errorCategory?: LifecycleErrorCategory;
+readonly errorCategory?: LifecycleErrorCategory;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L108)
@@ -2476,7 +2476,7 @@ Lifecycle conformance category, when the failure maps to a lifecycle state-machi
 ##### httpStatus?
 
 ```ts
-readonly optional httpStatus?: number;
+readonly httpStatus?: number;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
@@ -2520,7 +2520,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 ##### stack?
 
 ```ts
-optional stack?: string;
+stack?: string;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
@@ -2534,7 +2534,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
 ##### status?
 
 ```ts
-readonly optional status?: number;
+readonly status?: number;
 ```
 
 Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/errors.ts#L9)
@@ -2564,7 +2564,7 @@ True when retrying the verification may succeed.
 ##### verifiedEntityKeyThumbprint?
 
 ```ts
-readonly optional verifiedEntityKeyThumbprint?: string;
+readonly verifiedEntityKeyThumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
@@ -2580,7 +2580,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 ##### verifiedGovernanceId?
 
 ```ts
-readonly optional verifiedGovernanceId?: string;
+readonly verifiedGovernanceId?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
@@ -3181,7 +3181,7 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:50](https://github.com/dnsid-a
 ##### agentState?
 
 ```ts
-readonly optional agentState?: string;
+readonly agentState?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
@@ -3197,7 +3197,7 @@ Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP 
 ##### cause?
 
 ```ts
-optional cause?: unknown;
+cause?: unknown;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
@@ -3243,7 +3243,7 @@ Lifecycle conformance category for this failure; defaults to `INVALID_EVIDENCE`.
 ##### httpStatus?
 
 ```ts
-readonly optional httpStatus?: number;
+readonly httpStatus?: number;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
@@ -3287,7 +3287,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 ##### stack?
 
 ```ts
-optional stack?: string;
+stack?: string;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
@@ -3301,7 +3301,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
 ##### status?
 
 ```ts
-readonly optional status?: number;
+readonly status?: number;
 ```
 
 Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/errors.ts#L9)
@@ -3331,7 +3331,7 @@ True when retrying the verification may succeed.
 ##### verifiedEntityKeyThumbprint?
 
 ```ts
-readonly optional verifiedEntityKeyThumbprint?: string;
+readonly verifiedEntityKeyThumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
@@ -3347,7 +3347,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 ##### verifiedGovernanceId?
 
 ```ts
-readonly optional verifiedGovernanceId?: string;
+readonly verifiedGovernanceId?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
@@ -3554,7 +3554,7 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:41](https://github.com/dnsid-a
 ##### agentState?
 
 ```ts
-readonly optional agentState?: string;
+readonly agentState?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
@@ -3570,7 +3570,7 @@ Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP 
 ##### cause?
 
 ```ts
-optional cause?: unknown;
+cause?: unknown;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
@@ -3616,7 +3616,7 @@ Lifecycle conformance category for this failure; defaults to `INVALID_EVIDENCE`.
 ##### httpStatus?
 
 ```ts
-readonly optional httpStatus?: number;
+readonly httpStatus?: number;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
@@ -3660,7 +3660,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 ##### stack?
 
 ```ts
-optional stack?: string;
+stack?: string;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
@@ -3674,7 +3674,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
 ##### status?
 
 ```ts
-readonly optional status?: number;
+readonly status?: number;
 ```
 
 Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/errors.ts#L9)
@@ -3704,7 +3704,7 @@ True when retrying the verification may succeed.
 ##### verifiedEntityKeyThumbprint?
 
 ```ts
-readonly optional verifiedEntityKeyThumbprint?: string;
+readonly verifiedEntityKeyThumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
@@ -3720,7 +3720,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 ##### verifiedGovernanceId?
 
 ```ts
-readonly optional verifiedGovernanceId?: string;
+readonly verifiedGovernanceId?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
@@ -4025,7 +4025,7 @@ Defined in: [packages/log-c2sp-tlog/src/errors.ts:41](https://github.com/dnsid-a
 ##### agentState?
 
 ```ts
-readonly optional agentState?: string;
+readonly agentState?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
@@ -4041,7 +4041,7 @@ Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP 
 ##### cause?
 
 ```ts
-optional cause?: unknown;
+cause?: unknown;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
@@ -4087,7 +4087,7 @@ Lifecycle conformance category for this failure; defaults to `INVALID_EVIDENCE`.
 ##### httpStatus?
 
 ```ts
-readonly optional httpStatus?: number;
+readonly httpStatus?: number;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
@@ -4131,7 +4131,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 ##### stack?
 
 ```ts
-optional stack?: string;
+stack?: string;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
@@ -4145,7 +4145,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
 ##### status?
 
 ```ts
-readonly optional status?: number;
+readonly status?: number;
 ```
 
 Defined in: [packages/log-c2sp-tlog/src/errors.ts:9](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/log-c2sp-tlog/src/errors.ts#L9)
@@ -4175,7 +4175,7 @@ True when retrying the verification may succeed.
 ##### verifiedEntityKeyThumbprint?
 
 ```ts
-readonly optional verifiedEntityKeyThumbprint?: string;
+readonly verifiedEntityKeyThumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
@@ -4191,7 +4191,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 ##### verifiedGovernanceId?
 
 ```ts
-readonly optional verifiedGovernanceId?: string;
+readonly verifiedGovernanceId?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)

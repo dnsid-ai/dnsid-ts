@@ -829,10 +829,10 @@ Exact DNSid profile and log-binding behavior implemented by this SDK release.
 ### sha256Bytes
 
 ```ts
-const sha256Bytes: TRet<CHash<_SHA256>>;
+const sha256Bytes: CHash<_SHA256>;
 ```
 
-Defined in: node\_modules/@noble/hashes/sha2.d.ts:113
+Defined in: node\_modules/@noble/hashes/sha2.d.ts:72
 
 SHA2-256 hash function from RFC 4634. In JS it's the fastest: even faster than Blake3. Some info:
 
@@ -992,7 +992,7 @@ Untyped failures are transport failures unless they identify TLS or malformed JS
 
 ##### resourceType?
 
-`"jwks"` \| `"status"`
+`"jwks"` \| `"status"` = `'jwks'`
 
 #### Returns
 
@@ -1754,6 +1754,8 @@ retried unless callers explicitly override shouldRetry.
 
 #### Type Parameters
 
+<a id="t"></a>
+
 ##### T
 
 `T`
@@ -2013,6 +2015,8 @@ Races cooperative work against cancellation, including already-aborted invocatio
 
 #### Type Parameters
 
+<a id="t-1"></a>
+
 ##### T
 
 `T`
@@ -2046,6 +2050,8 @@ Defined in: [packages/protocol/src/verification-budget.ts:10](https://github.com
 Runs an invocation with a shared cancellation signal; child operations must not restart its budget.
 
 #### Type Parameters
+
+<a id="t-2"></a>
 
 ##### T
 

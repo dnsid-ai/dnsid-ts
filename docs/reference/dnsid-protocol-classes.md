@@ -45,9 +45,7 @@ Defined in: [packages/protocol/src/errors.ts:131](https://github.com/dnsid-ai/dn
 
 ###### Overrides
 
-```ts
-Error.constructor
-```
+`Error.constructor`
 
 #### Properties
 
@@ -56,16 +54,14 @@ Error.constructor
 ##### cause?
 
 ```ts
-optional cause?: unknown;
+cause?: unknown;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
 
 ###### Inherited from
 
-```ts
-Error.cause
-```
+`Error.cause`
 
 <a id="message"></a>
 
@@ -79,9 +75,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1075
 
 ###### Inherited from
 
-```ts
-Error.message
-```
+`Error.message`
 
 <a id="name"></a>
 
@@ -95,25 +89,21 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 
 ###### Inherited from
 
-```ts
-Error.name
-```
+`Error.name`
 
 <a id="stack"></a>
 
 ##### stack?
 
 ```ts
-optional stack?: string;
+stack?: string;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
 
 ###### Inherited from
 
-```ts
-Error.stack
-```
+`Error.stack`
 
 <a id="stacktracelimit"></a>
 
@@ -137,9 +127,7 @@ not capture any frames.
 
 ###### Inherited from
 
-```ts
-Error.stackTraceLimit
-```
+`Error.stackTraceLimit`
 
 #### Methods
 
@@ -213,9 +201,7 @@ a();
 
 ###### Inherited from
 
-```ts
-Error.captureStackTrace
-```
+`Error.captureStackTrace`
 
 <a id="preparestacktrace"></a>
 
@@ -247,9 +233,7 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 ###### Inherited from
 
-```ts
-Error.prepareStackTrace
-```
+`Error.prepareStackTrace`
 
 ***
 
@@ -290,7 +274,7 @@ Defined in: [packages/protocol/src/txt-record.ts:33](https://github.com/dnsid-ai
 ##### cu?
 
 ```ts
-optional cu?: string;
+cu?: string;
 ```
 
 Defined in: [packages/protocol/src/txt-record.ts:31](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/txt-record.ts#L31)
@@ -310,7 +294,7 @@ Defined in: [packages/protocol/src/txt-record.ts:24](https://github.com/dnsid-ai
 ##### fl?
 
 ```ts
-optional fl?: string;
+fl?: string;
 ```
 
 Defined in: [packages/protocol/src/txt-record.ts:29](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/txt-record.ts#L29)
@@ -330,7 +314,7 @@ Defined in: [packages/protocol/src/txt-record.ts:23](https://github.com/dnsid-ai
 ##### ka?
 
 ```ts
-optional ka?: string;
+ka?: string;
 ```
 
 Defined in: [packages/protocol/src/txt-record.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/txt-record.ts#L30)
@@ -1247,7 +1231,7 @@ Defined in: [packages/protocol/src/identity-manager.ts:456](https://github.com/d
 
 ###### logBinding?
 
-`Pick`\<[`LogReader`](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#logreader-1), `"canonical"`\> & `object` \| `null`
+`Pick`\<[`LogReader`](https://docs.dnsid.ai/reference/ts/dnsid-protocol-interfaces/#logreader-1), `"canonical"`\> & `object` \| `null` = `...`
 
 ###### Returns
 
@@ -2105,9 +2089,7 @@ Defined in: [packages/protocol/src/errors.ts:58](https://github.com/dnsid-ai/dns
 
 ###### Overrides
 
-```ts
-Error.constructor
-```
+`Error.constructor`
 
 #### Properties
 
@@ -2116,16 +2098,14 @@ Error.constructor
 ##### cause?
 
 ```ts
-optional cause?: unknown;
+cause?: unknown;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
 
 ###### Inherited from
 
-```ts
-Error.cause
-```
+`Error.cause`
 
 <a id="message-1"></a>
 
@@ -2139,9 +2119,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1075
 
 ###### Inherited from
 
-```ts
-Error.message
-```
+`Error.message`
 
 <a id="name-1"></a>
 
@@ -2155,25 +2133,21 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 
 ###### Inherited from
 
-```ts
-Error.name
-```
+`Error.name`
 
 <a id="stack-1"></a>
 
 ##### stack?
 
 ```ts
-optional stack?: string;
+stack?: string;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
 
 ###### Inherited from
 
-```ts
-Error.stack
-```
+`Error.stack`
 
 <a id="stacktracelimit-1"></a>
 
@@ -2197,9 +2171,7 @@ not capture any frames.
 
 ###### Inherited from
 
-```ts
-Error.stackTraceLimit
-```
+`Error.stackTraceLimit`
 
 #### Methods
 
@@ -2273,9 +2245,7 @@ a();
 
 ###### Inherited from
 
-```ts
-Error.captureStackTrace
-```
+`Error.captureStackTrace`
 
 <a id="preparestacktrace-1"></a>
 
@@ -2307,9 +2277,7 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 ###### Inherited from
 
-```ts
-Error.prepareStackTrace
-```
+`Error.prepareStackTrace`
 
 ***
 
@@ -2349,9 +2317,7 @@ Defined in: [packages/protocol/src/errors.ts:66](https://github.com/dnsid-ai/dns
 
 ###### Overrides
 
-```ts
-Error.constructor
-```
+`Error.constructor`
 
 #### Properties
 
@@ -2360,16 +2326,14 @@ Error.constructor
 ##### cause?
 
 ```ts
-optional cause?: unknown;
+cause?: unknown;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
 
 ###### Inherited from
 
-```ts
-Error.cause
-```
+`Error.cause`
 
 <a id="message-2"></a>
 
@@ -2383,9 +2347,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1075
 
 ###### Inherited from
 
-```ts
-Error.message
-```
+`Error.message`
 
 <a id="name-2"></a>
 
@@ -2399,25 +2361,21 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 
 ###### Inherited from
 
-```ts
-Error.name
-```
+`Error.name`
 
 <a id="stack-2"></a>
 
 ##### stack?
 
 ```ts
-optional stack?: string;
+stack?: string;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
 
 ###### Inherited from
 
-```ts
-Error.stack
-```
+`Error.stack`
 
 <a id="stacktracelimit-2"></a>
 
@@ -2441,9 +2399,7 @@ not capture any frames.
 
 ###### Inherited from
 
-```ts
-Error.stackTraceLimit
-```
+`Error.stackTraceLimit`
 
 #### Methods
 
@@ -2517,9 +2473,7 @@ a();
 
 ###### Inherited from
 
-```ts
-Error.captureStackTrace
-```
+`Error.captureStackTrace`
 
 <a id="preparestacktrace-2"></a>
 
@@ -2551,9 +2505,7 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 ###### Inherited from
 
-```ts
-Error.prepareStackTrace
-```
+`Error.prepareStackTrace`
 
 ***
 
@@ -2600,9 +2552,7 @@ Defined in: [packages/protocol/src/errors.ts:114](https://github.com/dnsid-ai/dn
 
 ###### Overrides
 
-```ts
-Error.constructor
-```
+`Error.constructor`
 
 #### Properties
 
@@ -2611,7 +2561,7 @@ Error.constructor
 ##### agentState?
 
 ```ts
-readonly optional agentState?: string;
+readonly agentState?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:104](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L104)
@@ -2623,16 +2573,14 @@ Validated non-ACTIVE state for `StatusNotActive` only; never inferred from HTTP 
 ##### cause?
 
 ```ts
-optional cause?: unknown;
+cause?: unknown;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es2022.error.d.ts:24
 
 ###### Inherited from
 
-```ts
-Error.cause
-```
+`Error.cause`
 
 <a id="code"></a>
 
@@ -2651,7 +2599,7 @@ Classification of the failure.
 ##### errorCategory?
 
 ```ts
-readonly optional errorCategory?: LifecycleErrorCategory;
+readonly errorCategory?: LifecycleErrorCategory;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L108)
@@ -2663,7 +2611,7 @@ Lifecycle conformance category, when the failure maps to a lifecycle state-machi
 ##### httpStatus?
 
 ```ts
-readonly optional httpStatus?: number;
+readonly httpStatus?: number;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:106](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L106)
@@ -2682,9 +2630,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1075
 
 ###### Inherited from
 
-```ts
-Error.message
-```
+`Error.message`
 
 <a id="name-3"></a>
 
@@ -2698,25 +2644,21 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1074
 
 ###### Inherited from
 
-```ts
-Error.name
-```
+`Error.name`
 
 <a id="stack-3"></a>
 
 ##### stack?
 
 ```ts
-optional stack?: string;
+stack?: string;
 ```
 
 Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1076
 
 ###### Inherited from
 
-```ts
-Error.stack
-```
+`Error.stack`
 
 <a id="transient"></a>
 
@@ -2735,7 +2677,7 @@ True when retrying the verification may succeed.
 ##### verifiedEntityKeyThumbprint?
 
 ```ts
-readonly optional verifiedEntityKeyThumbprint?: string;
+readonly verifiedEntityKeyThumbprint?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:112](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L112)
@@ -2747,7 +2689,7 @@ Observed verified record-signing key thumbprint (`CounterpartyNotAccepted` only)
 ##### verifiedGovernanceId?
 
 ```ts
-readonly optional verifiedGovernanceId?: string;
+readonly verifiedGovernanceId?: string;
 ```
 
 Defined in: [packages/protocol/src/errors.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/errors.ts#L110)
@@ -2776,9 +2718,7 @@ not capture any frames.
 
 ###### Inherited from
 
-```ts
-Error.stackTraceLimit
-```
+`Error.stackTraceLimit`
 
 #### Methods
 
@@ -2852,9 +2792,7 @@ a();
 
 ###### Inherited from
 
-```ts
-Error.captureStackTrace
-```
+`Error.captureStackTrace`
 
 <a id="preparestacktrace-3"></a>
 
@@ -2886,9 +2824,7 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 ###### Inherited from
 
-```ts
-Error.prepareStackTrace
-```
+`Error.prepareStackTrace`
 
 ***
 
