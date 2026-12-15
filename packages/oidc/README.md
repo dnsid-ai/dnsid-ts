@@ -103,6 +103,10 @@ If the JWK has no `kid`, the SDK computes the RFC 7638 JWK thumbprint and uses t
 
 ## Verification boundaries
 
+`verifyOIDCToken()` rejects any token with a `cnf` claim, including `cnf.jkt`.
+For DPoP-bound access tokens, use `verifyDPoPProof()` with a `validateToken`
+callback that validates the token and returns its verified key thumbprint and expiration.
+
 `verifyOIDCToken(token, { issuer, audience, peerCert, timeoutMs, signal })`
 uses a 30-second overall default across discovery, JWKS and DNSid subject
 verification. Supply trusted current-peer evidence when the subject requires

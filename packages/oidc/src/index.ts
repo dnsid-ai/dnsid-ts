@@ -587,7 +587,8 @@ export class OIDCProfile {
   }
 
   /**
-   * Verifies an OIDC token end-to-end: issuer allow-list, exact audience
+   * Rejects tokens with a `cnf` claim because this method cannot verify proof of possession.
+   * Verifies an OIDC bearer token end-to-end: issuer allow-list, exact audience
    * match, header and claim hygiene, signature against the issuer's published
    * JWKS (restricted to allowedTokenAlgorithms), and timestamp checks with the
    * configured clock skew. Unless `verifyDnsidSubject` is false, the token
@@ -621,6 +622,9 @@ export class OIDCProfile {
       claims = parseJoseObject(compact.payload) as JWTPayload;
     } catch {
       throw new VerificationError('malformed JWT', { code: VerificationCode.RecordInvalid });
+    }
+    if (Object.hasOwn(claims, 'cnf')) {
+      throw new VerificationError('OIDC tokens with cnf require proof of possession', { code: VerificationCode.RecordInvalid });
     }
     if (claims.iss !== issuer) throw new VerificationError('OIDC issuer mismatch', { code: VerificationCode.RecordInvalid });
     if (Object.keys(header).some(k => !['alg', 'kid', 'typ'].includes(k))) {

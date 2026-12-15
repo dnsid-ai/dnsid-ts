@@ -530,6 +530,35 @@ describe('OIDCProfile', () => {
     await expect(mintOIDCToken(opts)).rejects.toThrow('token_type must be Bearer');
   });
 
+  it.each([
+    [400, 'retry'],
+    [400, undefined],
+    [401, 'retry'],
+  ] as const)('checks a use_dpop_nonce response with status %i and nonce %s', async (status, nonce) => {
+    const response = json({ error: 'use_dpop_nonce' }, status);
+    if (nonce) response.headers.set('DPoP-Nonce', nonce);
+    const exchange = mintOIDCToken({
+      domain: 'agent.example.com', audience: 'rp.example.com', keyProvider: keyProvider(),
+      issuer: discovery.issuer, tokenEndpoint: discovery.token_endpoint,
+      dpop: { keyProvider: keyProvider() }, fetch: vi.fn().mockResolvedValue(response),
+    });
+    if (status === 400 && nonce) {
+      await expect(exchange).rejects.toMatchObject({ name: 'OAuthError', error: 'use_dpop_nonce', dpopNonce: nonce });
+    } else {
+      await expect(exchange).rejects.toThrow('Invalid DPoP nonce challenge');
+    }
+  });
+
+  it('requires HTTPS for DPoP even when HTTP loopback issuers are allowed', async () => {
+    const fetch = vi.fn();
+    await expect(mintOIDCToken({
+      domain: 'agent.example.com', audience: 'rp.example.com', keyProvider: keyProvider(),
+      issuer: 'http://localhost', tokenEndpoint: 'http://localhost/token', allowHttpLoopbackIssuer: true,
+      dpop: { keyProvider: keyProvider() }, fetch,
+    })).rejects.toThrow('expected absolute HTTPS URI');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('passes requested scopes and omits empty scope values', async () => {
     const scopedFetch = vi.fn()
       .mockResolvedValueOnce(json({ access_token: 'token', token_type: 'Bearer' }));
@@ -840,6 +869,21 @@ describe('OIDCProfile', () => {
         verifyDnsidSubject: false,
       })).rejects.toThrow(c.error);
     }
+  });
+
+  it('rejects confirmation claims on the bearer path before discovery', async () => {
+    const fetch = vi.fn();
+    const verifier = profile(fetch, { allowedTokenAlgorithms: ['ES256'] });
+    const audience = 'rp.example.com';
+    for (const cnf of [{ jkt: await jwkThumbprint(publicJwk) }, { 'x5t#S256': 'thumbprint' }, null]) {
+      const token = await new SignJWT({ sub: 'subject.example.com', cnf })
+        .setProtectedHeader({ alg: 'ES256', kid: publicJwk.kid })
+        .setIssuer(discovery.issuer).setAudience(audience).setIssuedAt().setExpirationTime('2m')
+        .sign(privateKey);
+      await expect(verifier.verifyOIDCToken(token, { issuer: discovery.issuer, audience, verifyDnsidSubject: false }))
+        .rejects.toThrow('cnf require proof of possession');
+    }
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('verifies provider JWTs and optionally skips DNSid subject verification', async () => {

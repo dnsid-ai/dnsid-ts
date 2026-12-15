@@ -108,6 +108,10 @@ If the JWK has no `kid`, the SDK computes the RFC 7638 JWK thumbprint and uses t
 
 ## Verification boundaries
 
+`verifyOIDCToken()` rejects any token with a `cnf` claim, including `cnf.jkt`.
+For DPoP-bound access tokens, use `verifyDPoPProof()` with a `validateToken`
+callback that validates the token and returns its verified key thumbprint and expiration.
+
 `verifyOIDCToken(token, { issuer, audience, peerCert, timeoutMs, signal })`
 uses a 30-second overall default across discovery, JWKS and DNSid subject
 verification. Supply trusted current-peer evidence when the subject requires
@@ -616,9 +620,10 @@ Like [OIDCProfile.exchangeOIDCToken](#exchangeoidctoken) but always mints a fres
 verifyOIDCToken(token, opts): Promise<VerifiedOIDCSubject>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:605](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L605)
+Defined in: [packages/oidc/src/index.ts:606](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L606)
 
-Verifies an OIDC token end-to-end: issuer allow-list, exact audience
+Rejects tokens with a `cnf` claim because this method cannot verify proof of possession.
+Verifies an OIDC bearer token end-to-end: issuer allow-list, exact audience
 match, header and claim hygiene, signature against the issuer's published
 JWKS (restricted to allowedTokenAlgorithms), and timestamp checks with the
 configured clock skew. Unless `verifyDnsidSubject` is false, the token
@@ -2443,7 +2448,7 @@ ValidationError if the key type/curve is unsupported for signing.
 function createOIDCProfile(opts): OIDCProfile;
 ```
 
-Defined in: [packages/oidc/src/index.ts:701](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L701)
+Defined in: [packages/oidc/src/index.ts:705](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L705)
 
 Creates an [OIDCProfile](#oidcprofile).
 
@@ -2518,7 +2523,7 @@ ArgumentError if neither or both of keyProvider/privateJwk are
 function decodeOIDCClaims(token): Record<string, unknown>;
 ```
 
-Defined in: [packages/oidc/src/index.ts:1386](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L1386)
+Defined in: [packages/oidc/src/index.ts:1390](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L1390)
 
 Decodes a JWT's claims WITHOUT verifying its signature. Use only for
 inspection or logging — never for authorization decisions; use
@@ -2594,7 +2599,7 @@ console.log(token.accessToken);
 function validateExactOIDCIssuer(issuer, allowHttpLoopbackIssuer?): string;
 ```
 
-Defined in: [packages/oidc/src/index.ts:1078](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L1078)
+Defined in: [packages/oidc/src/index.ts:1082](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/oidc/src/index.ts#L1082)
 
 Validates that an issuer is an exact absolute URL — no query, fragment, or
 trailing slash — using HTTPS (or plain-HTTP loopback when explicitly allowed).

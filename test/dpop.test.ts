@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { attachDPoPProof, createDPoPProof, readDPoPResourceResponse, verifyDPoPProof } from '@dnsid-ai/jose';
-import { jwkThumbprint } from '@dnsid-ai/protocol';
+import { jwkThumbprint, parseCompactJws, toBase64Url } from '@dnsid-ai/protocol';
 import { LocalKeyProvider } from '@dnsid-ai/sdk/node';
 
 const uri = 'https://api.example.com/items';
@@ -23,6 +23,37 @@ describe('DPoP', () => {
     const { claims, jkt } = await verifyDPoPProof(opts);
     await expect(verifyDPoPProof(opts)).rejects.toThrow('replayed proof');
     expect(checkAndRecord.mock.calls.map(([key]) => key)).toEqual(Array(2).fill(JSON.stringify([jkt, claims.jti])));
+  });
+
+  it('rejects signed proofs with the wrong type, algorithm or private key material', async () => {
+    const keyProvider = await LocalKeyProvider.generate('ES256');
+    const { header, parts } = parseCompactJws(await createDPoPProof({ ...request, keyProvider }));
+    const encoder = new TextEncoder();
+    for (const [change, reason] of [
+      [{ typ: 'JWT' }, 'invalid protected header'],
+      [{ alg: 'EdDSA' }, 'invalid protected header'],
+      [{ jwk: { ...header.jwk as object, d: 'private' } }, 'invalid public key material'],
+    ] as const) {
+      const encoded = toBase64Url(encoder.encode(JSON.stringify({ ...header, ...change })));
+      const input = `${encoded}.${parts[1]}`;
+      const signature = await keyProvider.sign(encoder.encode(input));
+      const proof = `${input}.${toBase64Url(new Uint8Array(signature))}`;
+      await expect(verifyDPoPProof({ ...request, headers: [['DPoP', proof]], checkAndRecord: () => true }))
+        .rejects.toThrow(reason);
+    }
+  });
+
+  it('requires ath at resources and rejects Bearer credentials at the token endpoint', async () => {
+    const keyProvider = await LocalKeyProvider.generate('ES256');
+    const proof = await createDPoPProof({ ...request, keyProvider, purpose: 'token-endpoint' });
+    const opts = { ...request, checkAndRecord: () => true };
+    await expect(verifyDPoPProof({
+      ...opts, purpose: 'protected-resource', headers: [['DPoP', proof], ['Authorization', 'DPoP token']],
+      validateToken: vi.fn(),
+    })).rejects.toThrow('missing ath');
+    await expect(verifyDPoPProof({
+      ...opts, purpose: 'token-endpoint', headers: [['DPoP', proof], ['Authorization', 'Bearer token']],
+    })).rejects.toThrow('unexpected access token');
   });
 
   it('enforces the default age and clock skew limits', async () => {
