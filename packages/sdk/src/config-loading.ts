@@ -389,7 +389,7 @@ export async function constructIdentityManager(loaded: LoadedConfig, deps: Ident
     throw new ArgumentError('keySource.entityKeyPath must be nonempty');
   }
   const filled = { ...deps };
-  if (!filled.logRegistry && loaded.logTrust) {
+  if (!filled.logRegistry && loaded.logTrust !== undefined) {
     filled.logRegistry = await logRegistryFromTrust(loaded.logTrust, loaded.dnsid?.transport);
   }
   const identity = loaded.dnsid?.identity;
@@ -413,7 +413,12 @@ export async function constructIdentityManager(loaded: LoadedConfig, deps: Ident
   return manager;
 }
 
+/** Validates a configured {@link LogTrust} selection and rejects empty, unknown, or disallowed variants with `ArgumentError`. */
 export function validateLogTrust(trust: LogTrust): void {
+  if (!trust || typeof trust !== 'object' || Object.prototype.toString.call(trust) !== '[object Object]') {
+    throw new ArgumentError('logTrust must be an object');
+  }
+  rejectUnknown(trust as Record<string, unknown>, 'logTrust', ['discovery', 'managed', 'profiles', 'policyDocument', 'policyUrl']);
   const variants = [trust.discovery, trust.managed ?? trust.profiles, trust.policyDocument, trust.policyUrl];
   if (variants.filter(value => value !== undefined).length !== 1) {
     throw new ArgumentError('logTrust requires exactly one of discovery, managed, profiles, policyDocument, policyUrl (managed may include profiles)');
@@ -421,9 +426,49 @@ export function validateLogTrust(trust: LogTrust): void {
   if (trust.managed !== undefined && trust.managed !== true) throw new ArgumentError('logTrust.managed must be true when present');
   if (trust.discovery !== undefined && trust.discovery !== true) throw new ArgumentError('logTrust.discovery must be true when present');
   if (trust.profiles !== undefined && (!Array.isArray(trust.profiles) || !trust.profiles.length)) throw new ArgumentError('logTrust.profiles must be a nonempty array');
-  if (trust.policyUrl !== undefined && (typeof trust.policyUrl !== 'string' || !trust.policyUrl.trim())) throw new ArgumentError('logTrust.policyUrl must not be blank');
+  if (trust.policyDocument !== undefined) {
+    if (!(trust.policyDocument instanceof Uint8Array) || !trust.policyDocument.byteLength
+      || !new TextDecoder().decode(trust.policyDocument).trim()) {
+      throw new ArgumentError('logTrust.policyDocument must be a nonempty Uint8Array');
+    }
+  }
+  if (trust.policyUrl !== undefined) validateLogTrustPolicyUrl(trust.policyUrl);
 }
 
+function validateLogTrustPolicyUrl(policyUrl: unknown): void {
+  if (typeof policyUrl !== 'string' || !policyUrl || policyUrl.trim() !== policyUrl) {
+    throw new ArgumentError('logTrust.policyUrl must be a nonempty HTTPS URL without surrounding whitespace');
+  }
+  for (let i = 0; i < policyUrl.length; i++) {
+    const code = policyUrl.charCodeAt(i);
+    if (code <= 0x20 || code === 0x7f) {
+      throw new ArgumentError('logTrust.policyUrl must not contain whitespace or control characters');
+    }
+  }
+  if (policyUrl.includes('#')) {
+    throw new ArgumentError('logTrust.policyUrl must not include a fragment');
+  }
+  if (!policyUrl.toLowerCase().startsWith('https://')) {
+    throw new ArgumentError('logTrust.policyUrl must be an absolute HTTPS URL');
+  }
+  const afterScheme = policyUrl.slice('https://'.length);
+  const authorityEnd = afterScheme.search(/[/?]/);
+  const authority = authorityEnd === -1 ? afterScheme : afterScheme.slice(0, authorityEnd);
+  if (authority.includes('@')) {
+    throw new ArgumentError('logTrust.policyUrl must not include userinfo');
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(policyUrl);
+  } catch (cause) {
+    throw new ArgumentError(`invalid logTrust.policyUrl: ${(cause as Error).message}`);
+  }
+  if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) {
+    throw new ArgumentError('logTrust.policyUrl must be an absolute HTTPS URL without userinfo');
+  }
+}
+
+/** Builds a {@link LogRegistry} from a validated {@link LogTrust} selection and transport configuration. */
 export async function logRegistryFromTrust(trust: LogTrust, transport: TransportConfig | undefined): Promise<LogRegistry> {
   validateLogTrust(trust);
   const profiles = trust.profiles?.map(profile => {

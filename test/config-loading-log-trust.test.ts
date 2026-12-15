@@ -60,4 +60,23 @@ describe('constructIdentityManager() log trust wiring', () => {
     expect(createC2spTlogVerificationRegistry).not.toHaveBeenCalled();
     expect(createDnsidManagedVerificationRegistry).not.toHaveBeenCalled();
   });
+
+  it('does not default omitted logTrust to managed and rejects null, blank policyDocument, or invalid policyUrl', async () => {
+    vi.mocked(createC2spTlogVerificationRegistry).mockClear();
+    vi.mocked(createDnsidManagedVerificationRegistry).mockClear();
+    await constructIdentityManager({}, deps);
+    expect(createC2spTlogVerificationRegistry).not.toHaveBeenCalled();
+    expect(createDnsidManagedVerificationRegistry).not.toHaveBeenCalled();
+    for (const logTrust of [
+      null as never,
+      { policyDocument: new Uint8Array(0) },
+      { policyDocument: new TextEncoder().encode(' \t\n') },
+      { policyUrl: 'http://policy.test/p' },
+      { policyUrl: ' https://policy.test/p' },
+      { policyUrl: 'https://policy.test/p#' },
+      { policyUrl: 'https://user@policy.test/p' },
+    ]) {
+      await expect(constructIdentityManager({ logTrust }, deps)).rejects.toMatchObject({ name: 'ArgumentError' });
+    }
+  });
 });

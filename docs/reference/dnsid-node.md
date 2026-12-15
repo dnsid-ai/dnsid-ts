@@ -991,7 +991,7 @@ function createNodeIdentityManagerFromDnsid(
 ): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:537](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L537)
+Defined in: [packages/sdk/src/config-loading.ts:582](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L582)
 
 #### Parameters
 
@@ -1025,7 +1025,7 @@ function createNodeIdentityManagerFromEnvironment(
 ): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:533](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L533)
+Defined in: [packages/sdk/src/config-loading.ts:578](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L578)
 
 #### Parameters
 
@@ -1059,7 +1059,7 @@ function createNodeIdentityManagerFromFile(
 ): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:541](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L541)
+Defined in: [packages/sdk/src/config-loading.ts:586](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L586)
 
 #### Parameters
 
@@ -1117,7 +1117,7 @@ Creates a verification-only IdentityManager with Node.js DNS and HTTPS defaults 
 function createRegistryClientFromEnvironment(env?, options?): Promise<RegistryClient>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:546](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L546)
+Defined in: [packages/sdk/src/config-loading.ts:591](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L591)
 
 `RegistryClient` from `DNSID_REGISTRY_URL`, `DNSID_REGISTRY_API` and `DNSID_API_KEY`; explicit options win, including transport overrides. v1 defaults to the local registry; v2 requires an explicit URL.
 
@@ -1249,6 +1249,35 @@ values, and duplicate members are rejected; semantic `dnsid` validation stays wi
 
 ***
 
+<a id="logregistryfromtrust"></a>
+
+### logRegistryFromTrust()
+
+```ts
+function logRegistryFromTrust(trust, transport): Promise<LogRegistry>;
+```
+
+Defined in: [packages/sdk/src/config-loading.ts:472](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L472)
+
+Builds a [LogRegistry](https://docs.dnsid.ai/reference/ts/dnsid-classes/#logregistry) from a validated [LogTrust](#logtrust-1) selection and transport configuration.
+
+#### Parameters
+
+##### trust
+
+[`LogTrust`](#logtrust-1)
+
+##### transport
+
+  \| [`TransportConfig`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#transportconfig)
+  \| `undefined`
+
+#### Returns
+
+`Promise`\<[`LogRegistry`](https://docs.dnsid.ai/reference/ts/dnsid-classes/#logregistry)\>
+
+***
+
 <a id="mergeloadedconfig"></a>
 
 ### mergeLoadedConfig()
@@ -1276,6 +1305,86 @@ whole section when `overlay` sets any variant. Operational key-source fields rep
 #### Returns
 
 [`LoadedConfig`](#loadedconfig)
+
+***
+
+<a id="operationalkeyprovider"></a>
+
+### operationalKeyProvider()
+
+```ts
+function operationalKeyProvider(source, domain): Promise<
+  | KeyProvider
+| undefined>;
+```
+
+Defined in: [packages/sdk/src/config-loading.ts:497](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L497)
+
+`cliDirectory` wins over `keyStorePath`; neither leaves `deps.keyProvider` absent for the constructor to reject.
+
+#### Parameters
+
+##### source
+
+[`KeySource`](#keysource)
+
+##### domain
+
+`string`
+
+#### Returns
+
+`Promise`\<
+  \| [`KeyProvider`](https://docs.dnsid.ai/reference/ts/dnsid-interfaces/#keyprovider-1)
+  \| `undefined`\>
+
+***
+
+<a id="validatekeysource"></a>
+
+### validateKeySource()
+
+```ts
+function validateKeySource(source?): Promise<void>;
+```
+
+Defined in: [packages/sdk/src/config-loading.ts:520](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L520)
+
+Validate selected-only availability before discovery or mutation; injected providers bypass this.
+
+#### Parameters
+
+##### source?
+
+[`KeySource`](#keysource) = `{}`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
+<a id="validatelogtrust"></a>
+
+### validateLogTrust()
+
+```ts
+function validateLogTrust(trust): void;
+```
+
+Defined in: [packages/sdk/src/config-loading.ts:417](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L417)
+
+Validates a configured [LogTrust](#logtrust-1) selection and rejects empty, unknown, or disallowed variants with `ArgumentError`.
+
+#### Parameters
+
+##### trust
+
+[`LogTrust`](#logtrust-1)
+
+#### Returns
+
+`void`
 
 ## References
 
