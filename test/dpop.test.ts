@@ -76,6 +76,27 @@ describe('DPoP', () => {
     }
   });
 
+  it('checks policy and nonce callbacks before recording the custom replay key', async () => {
+    const keyProvider = await LocalKeyProvider.generate('ES256');
+    const proof = await createDPoPProof({ ...request, keyProvider, nonce: 'issued' });
+    const checkAndRecord = vi.fn(() => true);
+    const opts = { ...request, headers: [['DPoP', proof]] as const, expectedNonce: 'issued', checkAndRecord };
+    for (const hook of ['beforeSignature', 'afterSignature']) {
+      for (const result of [false, { validUntil: 0 }]) {
+        await expect(verifyDPoPProof({ ...opts, policy: { [hook]: () => result } }))
+          .rejects.toThrow('check failed or expired');
+      }
+    }
+    await expect(verifyDPoPProof({ ...opts, expectedNonce: () => false })).rejects.toThrow('check failed or expired');
+    expect(checkAndRecord).not.toHaveBeenCalled();
+
+    const { claims } = await verifyDPoPProof({
+      ...opts, expectedNonce: nonce => nonce === 'issued',
+      policy: { replayKey: proof => `custom:${proof.claims.jti}` },
+    });
+    expect(checkAndRecord).toHaveBeenCalledWith(`custom:${claims.jti}`, expect.any(Number), expect.any(AbortSignal));
+  });
+
   it('binds a resource proof to the challenge, access token and proof key', async () => {
     const keyProvider = await LocalKeyProvider.generate('EdDSA');
     const jkt = await jwkThumbprint(await keyProvider.signingKey());
@@ -87,7 +108,11 @@ describe('DPoP', () => {
       },
     }));
     expect(state).toMatchObject({ nonce: 'retry', algorithms: ['EdDSA'], error: 'use_dpop_nonce' });
-    const signed = await attachDPoPProof(resource, { keyProvider, accessToken: 'token', expectedJkt: jkt, state });
+    const signer = { keyProvider, accessToken: 'token', expectedJkt: jkt, state };
+    await expect(attachDPoPProof(resource, { ...signer, expectedJkt: 'other' })).rejects.toThrow('credential key mismatch');
+    await expect(attachDPoPProof(resource, { ...signer, state: { ...state, algorithms: ['ES256'] } }))
+      .rejects.toThrow('algorithm not accepted by recipient');
+    const signed = await attachDPoPProof(resource, signer);
     expect(signed.headers.get('Authorization')).toBe('DPoP token');
     const evidence = { jkt, validUntil: Date.now() / 1000 + 60 };
     const opts = {
