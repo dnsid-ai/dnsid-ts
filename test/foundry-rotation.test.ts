@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,15 +8,33 @@ import { create, SigningPaused } from '@dnsid-ai/foundry';
 import { jwkThumbprint, VerificationError, VerificationCode, ManagedKeyRotationActivationError } from '@dnsid-ai/sdk';
 import { canonicalBytes, parseC2spEventEntry, prepareC2spTlogEventForSigning } from '@dnsid-ai/log-c2sp-tlog';
 import { Deadline } from '../packages/foundry/src/errors.ts';
-import { DOMAIN, LR, foundryFixture } from './helpers/foundry.ts';
+import { AwsSdkKmsFacade } from '@dnsid-ai/key-aws';
+import { DOMAIN, LR, ORG, foundryFixture } from './helpers/foundry.ts';
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('Foundry rotation', () => {
-  it.each(['ku', 'log', 'submission', 'activation-crash', 'rejected', 'prepare-denied', 'provider-change', 'rejected-http', 'prepare-503', 'prepare-429', 'generate-denied', 'rejected-new-ku', 'rejected-terminal-log'] as const)('waits for %s and resumes the same rotation', async lag => {
+  it.each(['ku', 'log', 'submission', 'aws-restart', 'activation-crash', 'rejected', 'prepare-denied', 'provider-change', 'rejected-http', 'prepare-503', 'prepare-429', 'generate-denied', 'rejected-new-ku', 'rejected-terminal-log'] as const)('waits for %s and resumes the same rotation', async lag => {
     const directory = await mkdtemp(join(tmpdir(), 'foundry-rotation-'));
     try {
       const f = await foundryFixture(directory);
+      const aws = lag === 'aws-restart';
+      const kms = new Map([['original', f.operationalKey.kid]]);
+      if (aws) {
+        f.options.keyProvider = undefined;
+        f.options.providerReference = { deployment: 'primary' };
+        f.options.config!.keySource = { provider: 'aws-kms', keyRef: 'original' };
+        vi.spyOn(AwsSdkKmsFacade.prototype, 'createSigningKey').mockImplementation(async () => {
+          kms.set('next', await f.provider.generateKey());
+          return { keyId: 'next' };
+        });
+        vi.spyOn(AwsSdkKmsFacade.prototype, 'getPublicKey').mockImplementation(async ({ keyId }) => ({
+          keyId, keyUsage: 'SIGN_VERIFY', keySpec: 'ECC_NIST_EDWARDS25519', signingAlgorithms: ['ED25519_SHA_512'],
+          publicKey: createPublicKey({ format: 'jwk', key: { ...await f.provider.jwk(kms.get(keyId)!) } }).export({ format: 'der', type: 'spki' }),
+        }));
+        vi.spyOn(AwsSdkKmsFacade.prototype, 'sign').mockImplementation(async ({ keyId, message }) =>
+          ({ keyId, signature: await f.provider.signKey(kms.get(keyId)!, message) }));
+      }
       let id = await create('agent', f.options).then(id => id.active());
       if (lag === 'activation-crash') {
         const activate = f.provider.activate.bind(f.provider);
@@ -51,7 +69,7 @@ describe('Foundry rotation', () => {
         if (lag === 'rejected-new-ku') f.publicKey = JSON.parse(Buffer.from(bytes).toString()).new_ku;
         if (lag === 'rejected' || lag === 'rejected-new-ku' || lag === 'rejected-terminal-log') return { state: 'rejected', entryHash: createHash('sha256').update(bytes).digest('hex'), errorCode: 'TLOG_INVALID_ENTRY' };
         if (lag !== 'ku' || visible) f.publicKey = JSON.parse(Buffer.from(bytes).toString()).new_ku;
-        return { state: (lag === 'submission' || lag === 'provider-change') && !visible ? 'pending' : 'accepted', index: 1, logRef: `${LR}@1`,
+        return { state: (lag === 'submission' || lag === 'provider-change' || aws) && !visible ? 'pending' : 'accepted', index: 1, logRef: `${LR}@1`,
           keyId: JSON.parse(Buffer.from(bytes).toString()).new_ku.kid, entryHash: createHash('sha256').update(bytes).digest('hex') };
       });
       vi.mocked(f.reader.readEvent).mockImplementation(async () => {
@@ -60,7 +78,7 @@ describe('Foundry rotation', () => {
       });
       const wait = vi.spyOn(Deadline.prototype, 'wait').mockImplementation(async () => {
         if (['rejected', 'rejected-http', 'prepare-denied', 'generate-denied', 'rejected-new-ku', 'rejected-terminal-log'].includes(lag)) throw new Error('permanent failure must not poll');
-        if (lag === 'provider-change') throw new Error('stop after pending submission');
+        if (lag === 'provider-change' || aws) throw new Error('stop after pending submission');
         await expect(id.sign(new Uint8Array([1]))).rejects.toBeInstanceOf(SigningPaused);
         if (lag === 'activation-crash' && !visible) { visible = true; throw new Error('process stopped'); }
         visible = true;
@@ -70,6 +88,18 @@ describe('Foundry rotation', () => {
         await expect(id.rotate()).rejects.toMatchObject({ cause: expect.any(ManagedKeyRotationActivationError) });
         id = await create('agent', f.options);
         await expect(id.sign(new Uint8Array([1]))).rejects.toBeInstanceOf(SigningPaused);
+      }
+      if (aws) {
+        const stale = await create('agent', f.options);
+        await expect(id.rotate()).rejects.toThrow('stop after pending submission');
+        await expect(stale.rotate()).rejects.toThrow('AWS provider state changed');
+        await expect(create('agent', { ...f.options, providerReference: { deployment: 'other' } })).rejects.toMatchObject({ category: 'binding' });
+        const config = { ...f.options.config, keySource: { ...f.options.config!.keySource, keyRef: 'other' } };
+        await expect(create('agent', { ...f.options, config })).rejects.toMatchObject({ category: 'binding' });
+        await expect(create('agent', { ...f.options, keyProvider: f.provider })).rejects.toMatchObject({ category: 'binding' });
+        id = await create('agent', f.options);
+        await expect(id.sign(new Uint8Array([1]))).rejects.toBeInstanceOf(SigningPaused);
+        visible = true;
       }
       if (lag === 'provider-change') {
         await expect(id.rotate()).rejects.toThrow('stop after pending submission');
@@ -96,7 +126,7 @@ describe('Foundry rotation', () => {
         return;
       }
       const result = await id.rotate();
-      expect(result).toEqual({ success: true, newKid: (await f.provider.signingKey()).kid, oldKid });
+      expect(result).toEqual({ success: true, newKid: aws ? kms.get('next') : (await f.provider.signingKey()).kid, oldKid });
       expect(result.newKid).not.toBe(oldKid);
       expect(generate).toHaveBeenCalledOnce();
       for (const bytes of submissions) expect(bytes).toEqual(submissions[0]);
@@ -104,6 +134,23 @@ describe('Foundry rotation', () => {
       expect(await id.sign(new Uint8Array([1]))).toBeInstanceOf(Uint8Array);
       const reopened = await create('agent', f.options);
       expect(await reopened.sign(new Uint8Array([1]))).toBeInstanceOf(Uint8Array);
+      if (aws) {
+        expect(AwsSdkKmsFacade.prototype.sign).toHaveBeenLastCalledWith(expect.objectContaining({ keyId: 'next' }));
+        // A temporary loss of access to a retained key must not overwrite recovery state.
+        kms.delete('original');
+        await expect(create('agent', f.options)).rejects.toThrow('key not found');
+        kms.set('original', oldKid);
+        await expect(create('agent', f.options)).resolves.toMatchObject({ domain: DOMAIN });
+        expect(generate).toHaveBeenCalledOnce();
+        const key = { name: 'agent', registryUrl: f.registry.registryUrl, organizationId: ORG };
+        await f.options.store!.withLock(key, new Deadline(5000), async tx => {
+          const saved = (await tx.load())!;
+          expect(saved.keySource).toEqual(f.options.providerReference);
+          expect(saved.providerState).toEqual({ activeKeyId: 'next', retainedKeyIds: ['original'], pendingKeyIds: [] });
+          await tx.save({ ...saved, providerState: { ...(saved.providerState as object), extra: true } });
+        });
+        await expect(create('agent', f.options)).rejects.toMatchObject({ category: 'storage' });
+      }
     } finally { await rm(directory, { recursive: true, force: true }); }
   });
 });
