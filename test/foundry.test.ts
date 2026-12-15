@@ -455,4 +455,120 @@ describe('Known Foundry create', () => {
       expect(f.registry.submitPreparedEvent).toHaveBeenCalledOnce();
     });
   });
+
+  it.each([
+    ['AWS KMS ARN kid', 'arn:aws:kms:us-east-1:123456789012:key/11111111-1111-4111-8111-111111111111'],
+    ['synthetic kid', 'op-1'],
+    ['whitespace-padded thumbprint', 'padded'],
+    ['different key thumbprint', 'other'],
+  ])('rejects create() with a non-thumbprint Live signing key (%s) before registration or recovery persistence', async (_label, mode) => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      const expectedThumbprint = await jwkThumbprint(f.operationalKey);
+      expect(f.operationalKey.kid).toBe(expectedThumbprint);
+      const otherThumbprint = await jwkThumbprint(await (await LocalKeyProvider.generate()).signingKey());
+      const badKid = mode === 'padded' ? `${expectedThumbprint} ` : mode === 'other' ? otherThumbprint : mode;
+      const badKey = { ...f.operationalKey, kid: badKid };
+      vi.spyOn(f.provider, 'listKeyIds').mockResolvedValue([badKid]);
+      vi.spyOn(f.provider, 'signingKey').mockResolvedValue(badKey);
+      vi.spyOn(f.provider, 'jwk').mockResolvedValue(badKey);
+
+      let caught: unknown;
+      try {
+        await create('agent', f.options);
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(FoundryError);
+      expect(caught).toMatchObject({
+        category: 'binding',
+        resumable: false,
+        message: 'Foundry Live signing key kid must equal its RFC 7638 thumbprint',
+      });
+      expect(f.registry.registerLiveAgent).not.toHaveBeenCalled();
+      await expect(f.options.store!.export(key)).rejects.toMatchObject({
+        category: 'storage',
+        message: 'no named operation exists',
+      });
+    });
+  });
+
+  it('rejects active() and pauses signing when the provider key kid no longer equals its RFC 7638 thumbprint', async () => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      const id = await create('agent', f.options);
+      await id.active();
+      vi.mocked(f.registry.getRegistration).mockClear();
+      const arnKid = 'arn:aws:kms:us-east-1:123456789012:key/11111111-1111-4111-8111-111111111111';
+      vi.spyOn(f.provider, 'listKeyIds').mockResolvedValue([arnKid]);
+      vi.spyOn(f.provider, 'signingKey').mockResolvedValue({ ...f.operationalKey, kid: arnKid });
+
+      let caught: unknown;
+      try {
+        await id.active();
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(FoundryError);
+      expect(caught).toMatchObject({
+        category: 'binding',
+        resumable: false,
+        message: 'Foundry Live signing key kid must equal its RFC 7638 thumbprint',
+      });
+      expect(f.registry.getRegistration).not.toHaveBeenCalled();
+      await expect(id.sign(new Uint8Array([1]))).rejects.toBeInstanceOf(SigningPaused);
+      const saved = JSON.parse(Buffer.from(await f.options.store!.export(key)).toString());
+      expect(saved.signingPaused).toBe(true);
+    });
+  });
+
+  it.each(['creation-pending', 'currentPublicKey'] as const)('rejects create() when saved %s carries a non-thumbprint kid before registration', async target => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      const arnKid = 'arn:aws:kms:us-east-1:123456789012:key/55555555-5555-4555-8555-555555555555';
+      if (target === 'creation-pending') {
+        const seeded = {
+          schemaVersion: 1,
+          phase: 'creation-pending',
+          registryUrl: 'https://registry.example',
+          registryApi: 'v1',
+          organizationId: ORG,
+          governanceId: GI,
+          name: 'agent',
+          keySource: { provider: 'file', keyRef: '/operator/keys.json' },
+          initialPublicKey: f.operationalKey,
+          creationInput: {
+            name: 'agent',
+            tier: 'live',
+            managed: true,
+            environment: 'production',
+            public_key: { ...f.operationalKey, kid: arnKid },
+          },
+        };
+        await f.options.store!.import(new TextEncoder().encode(JSON.stringify(seeded)));
+      } else {
+        await (await create('agent', f.options)).active();
+        vi.mocked(f.registry.registerLiveAgent).mockClear();
+        await f.options.store!.withLock(key, new Deadline(), async transaction => {
+          const saved = (await transaction.load())!;
+          saved.currentPublicKey = { ...f.operationalKey, kid: arnKid };
+          await transaction.save(saved);
+        });
+      }
+
+      let caught: unknown;
+      try {
+        await create('agent', f.options);
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(FoundryError);
+      expect(caught).toMatchObject({
+        category: 'binding',
+        resumable: false,
+        message: 'Foundry Live signing key kid must equal its RFC 7638 thumbprint',
+      });
+      expect(f.registry.registerLiveAgent).not.toHaveBeenCalled();
+    });
+  });
 });

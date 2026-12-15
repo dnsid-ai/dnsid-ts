@@ -186,6 +186,9 @@ export class FoundryIdentity {
         operation.signingPaused = true;
         await deadline.call(() => this.signer.pauseAndDrain());
         await transaction.save(operation);
+        if (rotation && (typeof rotation.newKid !== 'string' || !rotation.newKid || rotation.newKid !== rotation.newThumbprint)) {
+          throw failure('binding', operation, 'Foundry Live signing key kid must equal its RFC 7638 thumbprint');
+        }
         const provider = new Proxy(boundedProvider(context), { get: (target, property) => property === 'supersede'
           ? async () => {} // Retain old key material; the operator disables it after confirmation.
           : typeof Reflect.get(target, property) === 'function' ? Reflect.get(target, property).bind(target) : Reflect.get(target, property) });
@@ -195,8 +198,24 @@ export class FoundryIdentity {
           identityManager: makeManager(context, operation, this.signer, true),
           registryClient: {
             registryUrl: context.registry.registryUrl, api: context.registry.api,
-            prepareKeyRotation: (domain: string, request: Parameters<RegistryClient['prepareKeyRotation']>[1], id: string) =>
-              deadline.call(() => context.registry.prepareKeyRotation!(domain, request, id, { signal: deadline.signal })),
+            prepareKeyRotation: async (domain: string, request: Parameters<RegistryClient['prepareKeyRotation']>[1], id: string) => {
+              let candidate: DnsIdJWK;
+              let thumbprint: string;
+              try {
+                candidate = publicKey(request.publicKey);
+                if (candidate.kty !== 'OKP' || candidate.crv !== 'Ed25519' || candidate.alg !== 'EdDSA') {
+                  throw new ArgumentError('Foundry Live rotation requires Ed25519 with EdDSA');
+                }
+                thumbprint = await deadline.call(() => jwkThumbprint(candidate));
+              } catch (cause) {
+                if (cause instanceof FoundryError || cause instanceof ArgumentError) throw cause;
+                throw new ArgumentError(cause instanceof Error ? cause.message : String(cause));
+              }
+              if (candidate.kid !== thumbprint) {
+                throw new ArgumentError('Foundry Live signing key kid must equal its RFC 7638 thumbprint');
+              }
+              return deadline.call(() => context.registry.prepareKeyRotation!(domain, request, id, { signal: deadline.signal }));
+            },
             submitPreparedEvent: (domain: string, bytes: Uint8Array, id: string) =>
               deadline.call(() => context.registry.submitPreparedEvent(domain, bytes, id, { signal: deadline.signal })),
           },
@@ -204,10 +223,18 @@ export class FoundryIdentity {
             operation.rotation = rotation = portable(state) as Record<string, unknown>;
             await transaction.save(operation);
           },
-          setApplicationSigner: async (_provider: KeyProvider, kid: string) => { selected = publicKey(await provider.jwk(kid)); },
+          setApplicationSigner: async (_provider: KeyProvider, kid: string) => {
+            const next = publicKey(await provider.jwk(kid));
+            await deadline.call(() => assertLiveThumbprintKid(next, operation));
+            selected = next;
+          },
           setApplicationSigningPaused: async (paused: boolean) => {
+            if (!paused) {
+              const next = selected ?? publicKey(await provider.signingKey());
+              await deadline.call(() => assertLiveThumbprintKid(next, operation));
+              operation.currentPublicKey = next;
+            }
             operation.signingPaused = paused;
-            if (!paused) operation.currentPublicKey = selected ?? publicKey(await provider.signingKey());
             await transaction.save(operation);
             if (paused) await deadline.call(() => this.signer.pauseAndDrain()); else this.signer.enable(operation.currentPublicKey!);
           },
@@ -222,6 +249,15 @@ export class FoundryIdentity {
               intent.kid = await target.generateKey(algorithm);
               await transaction.save(operation);
             }
+            const generated = publicKey(await target.jwk(intent.kid));
+            if (generated.kty !== 'OKP' || generated.crv !== 'Ed25519' || generated.alg !== 'EdDSA') {
+              throw failure('unsupported-algorithm', operation, 'Foundry Live rotation requires Ed25519 with EdDSA');
+            }
+            await deadline.call(() => new JWKS([generated]).validateRecordSigningKeyset());
+            if (generated.kid !== intent.kid) {
+              throw failure('binding', operation, 'Foundry Live signing key kid must equal its RFC 7638 thumbprint');
+            }
+            await deadline.call(() => assertLiveThumbprintKid(generated, operation));
             return intent.kid;
           } : typeof Reflect.get(target, property) === 'function' ? Reflect.get(target, property).bind(target) : Reflect.get(target, property) });
         for (let delay = 1000; ; delay = Math.min(delay * 2, 15_000)) {
@@ -238,7 +274,17 @@ export class FoundryIdentity {
                 logReference: String(operation.publicationConfig!.logRef), keyProvider: generatingProvider,
                 previousProviderReference: reference, newProviderReference: reference, idempotencyKey: intent.id }));
             if (result.activated && !result.applicationSigningPaused) {
-              operation.currentPublicKey = publicKey(await provider.signingKey());
+              let current: DnsIdJWK;
+              try {
+                current = publicKey(await provider.signingKey());
+                await deadline.call(() => assertLiveThumbprintKid(current, operation));
+              } catch (cause) {
+                this.signer.pause();
+                operation.signingPaused = true;
+                await transaction.save(operation).catch(() => {});
+                throw cause;
+              }
+              operation.currentPublicKey = current;
               operation.signingPaused = false;
               operation.lastRotation = portable(result);
               delete operation.rotation;
@@ -655,12 +701,20 @@ function assertBindings(context: Context, operation: FoundryOperation, organizat
   if (operation.logTrust !== undefined && context.config.logTrust !== undefined && canonicalJson(operation.logTrust) !== canonicalJson(portable(context.config.logTrust))) throw failure('binding', operation, 'saved log trust does not match configuration');
 }
 
+async function assertLiveThumbprintKid(key: DnsIdJWK, operation?: FoundryOperation): Promise<void> {
+  if (key.kid !== await jwkThumbprint(key)) {
+    const message = 'Foundry Live signing key kid must equal its RFC 7638 thumbprint';
+    throw operation ? failure('binding', operation, message) : new FoundryError('binding', message, { resumable: false });
+  }
+}
+
 async function signingKey(context: Context): Promise<DnsIdJWK> {
   if (!(await providerCall(context, 'listKeyIds')).length) throw new FoundryError('KEY_MISSING', 'provider has no signing key; create the key first, for example through explicit KMS-first creation', { resumable: true });
   const key = await providerCall(context, 'signingKey');
   if (key.kty !== 'OKP' || key.crv !== 'Ed25519' || key.alg !== 'EdDSA') throw new FoundryError('unsupported-algorithm', 'Foundry Live creation requires Ed25519 with EdDSA', { resumable: false });
   const result = publicKey(key);
   await context.deadline.call(() => new JWKS([result]).validateRecordSigningKeyset());
+  await context.deadline.call(() => assertLiveThumbprintKid(result));
   return { ...result };
 }
 
@@ -684,6 +738,9 @@ async function assertKey(expected: DnsIdJWK, actual: DnsIdJWK, operation: Foundr
   if (expected.kid !== actual.kid || expected.alg !== actual.alg || await jwkThumbprint(expected) !== await jwkThumbprint(actual)) throw failure('KEY_MISMATCH', operation, 'use the provider key this identity was created with; run one identity per cloud provider');
 }
 async function validateSavedOperation(operation: FoundryOperation): Promise<void> {
+  await assertLiveThumbprintKid(operation.creationInput.public_key, operation);
+  await assertLiveThumbprintKid(operation.initialPublicKey, operation);
+  if (operation.currentPublicKey !== undefined) await assertLiveThumbprintKid(operation.currentPublicKey, operation);
   if (operation.requestId !== undefined && operation.requestId !== await registrationId(operation)) throw failure('binding', operation, 'saved requestId does not match the creation binding');
   if (Object.keys(operation.creationInput).some(field => !['name', 'tier', 'managed', 'public_key', 'environment', 'capabilities_url'].includes(field))) throw failure('unsupported-contract', operation, 'frozen creation input contains unsupported fields');
   for (const member of ['preparedEntryBytes', 'entryBytes']) {

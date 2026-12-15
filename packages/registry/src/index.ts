@@ -494,7 +494,7 @@ export class RegistryClient {
     if (idempotencyKey !== undefined) validateIdempotencyKey(idempotencyKey);
     const { name } = input;
     const publicKey = { ...input.publicKeyJwk };
-    assertManagedLivePublicJwk(publicKey);
+    await assertManagedLivePublicJwk(publicKey);
     const resp = await this.post('/api/v1/agent', {
       name,
       public_key: publicKey,
@@ -1339,16 +1339,29 @@ function liveResponseKey(value: unknown): DnsIdJWK {
   }
   if (!isObject(value)) throw new Error('expected a Live public_key');
   const key = value as DnsIdJWK;
-  assertManagedLivePublicJwk(key);
+  assertManagedLiveKeyShape(key);
   return key;
 }
 
-function assertManagedLivePublicJwk(jwk: DnsIdJWK): void {
+function assertManagedLiveKeyShape(jwk: DnsIdJWK): void {
   assertPublicJwk(jwk);
   let keyLength = 0;
   try { keyLength = typeof jwk.x === 'string' ? fromBase64Url(jwk.x).length : 0; } catch { /* invalid below */ }
   if (jwk.kty !== 'OKP' || jwk.crv !== 'Ed25519' || jwk.alg !== 'EdDSA' || keyLength !== 32) {
     throw new ArgumentError('managed Live publicKeyJwk must be an OKP/Ed25519 key with alg="EdDSA"');
+  }
+}
+
+async function assertManagedLivePublicJwk(jwk: DnsIdJWK): Promise<void> {
+  assertManagedLiveKeyShape(jwk);
+  let thumbprint: string;
+  try {
+    thumbprint = await jwkThumbprint(jwk);
+  } catch (cause) {
+    throw new ArgumentError(`managed Live publicKeyJwk failed RFC 7638 thumbprint computation: ${cause instanceof Error ? cause.message : String(cause)}`);
+  }
+  if (jwk.kid !== thumbprint) {
+    throw new ArgumentError('managed Live publicKeyJwk kid must equal its RFC 7638 thumbprint');
   }
 }
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
