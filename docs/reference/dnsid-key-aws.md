@@ -40,6 +40,11 @@ const signature = await provider.sign(new TextEncoder().encode('payload'));
 const jwk = await provider.signingKey();
 ```
 
+The JWK `kid` is the RFC 7638 SHA-256 thumbprint of the public key.
+Use this value with `jwk()`, `signKey()`, `activate()`, and `supersede()`.
+`create().kid`, `generateKey()`, and `listKeyIds()` return thumbprints.
+`keyRef` and saved state still use KMS IDs or ARNs. Existing state needs no migration.
+
 For an existing active provider, persist `provider.stateSnapshot()` after
 `generateKey()`, `activate()`, or `supersede()`. The package mutates the supplied
 `state` object, but persistence is the caller's job.
@@ -138,29 +143,11 @@ replacing an established signer.
 payloads fail. Do not hash them and substitute Ed25519ph/DIGEST: that is not the
 same signature scheme. See [AWS Sign limits](https://docs.aws.amazon.com/kms/latest/APIReference/API_Sign.html).
 
-Go and TypeScript AWS providers retain canonical native KMS identifiers as
-JWK `kid` values. The two regional ARNs above therefore produce **different
-kids even when their public key material and RFC 7638 thumbprints are identical**.
-Python AWS instead uses public-key thumbprint kids while retaining native
-references separately; do not assume the same identity-binding behavior across SDKs.
-
-**Identity-bound configuration limitation:** `constructIdentityManager` checks the
-configuration-selected signing key against the verified publication by **kid,
-algorithm and thumbprint**, not public material alone. A publication made with
-region A's ARN cannot be reused by configuration selecting region B's ARN:
-construction rejects the different kid. Each identity-bound setup needs a
-verified publication matching its selected regional kid; these fragments do not
-provide two regional signers for one unchanged published identity. Any change to
-an established signer must follow authorized publication/key-rotation procedures,
-not just a regional configuration switch.
-
-Standalone provider opens and raw signature cross-verification remain supported
-for the two regional references, independently of identity-manager construction.
-They demonstrate cryptographic key equality, not shared published-identity
-compatibility or automatic failover. Injecting a provider is not a documented
-workaround: the owning workflow still has identity-binding responsibilities, and
-signature `kid` values must match the published identity's expectations. This
-setup does not normalize regional kids or solve that shared-identity limitation.
+Regional replicas of the same key have the same `kid` and different KMS ARNs.
+`constructIdentityManager` accepts either replica when its `kid`, algorithm and
+thumbprint match the verified publication. A publication that uses an ARN as
+its `kid` must be updated through the authorized rotation process. The SDK
+does not switch regions automatically.
 
 For cryptographic equality, require public JWK `kty=OKP`, `crv=Ed25519`,
 `alg=EdDSA`, equal `x`, and no private `d`. Independently compute RFC 7638 SHA-256
@@ -221,14 +208,15 @@ reconciliation and cleanup. Response `keyId` remains optional when opening an
 existing key with `load()`.
 
 ```ts
+const oldKid = (await provider.signingKey()).kid;
 const nextKid = await provider.generateKey();
 await provider.activate(nextKid);
-await provider.supersede('old-key-id');
+await provider.supersede(oldKid);
 
 await saveState(provider.stateSnapshot());
 ```
 
-Pending keys are not published by `listKeyIds()` or `jwk()`. Activating a pending key moves the previous active key to retained.
+`listKeyIds()` excludes pending keys. Use `jwk(nextKid)` to read a pending public key. Activating a pending key moves the previous active key to retained.
 
 ## Large payloads
 
@@ -278,7 +266,7 @@ active/pending/retained lifecycle state and exposes public keys as JWKs.
 activate(kid): Promise<void>;
 ```
 
-Defined in: [index.ts:349](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L349)
+Defined in: [index.ts:354](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L354)
 
 Blocks new signing and drains in-flight signatures before promoting a pending key.
 The previously active key transitions to retained.
@@ -305,7 +293,7 @@ The previously active key transitions to retained.
 generateKey(algorithm?): Promise<string>;
 ```
 
-Defined in: [index.ts:328](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L328)
+Defined in: [index.ts:333](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L333)
 
 Generates a new key pair in the pending state.
 Returns the new key's kid.
@@ -332,7 +320,7 @@ Returns the new key's kid.
 jwk(kid): Promise<DnsIdJWK>;
 ```
 
-Defined in: [index.ts:262](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L262)
+Defined in: [index.ts:263](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L263)
 
 Returns the JWK representation of a key by ID (active, pending, or retained).
 Raises if not found.
@@ -359,7 +347,7 @@ Raises if not found.
 listKeyIds(): Promise<string[]>;
 ```
 
-Defined in: [index.ts:269](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L269)
+Defined in: [index.ts:274](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L274)
 
 Returns the IDs of all active and retained keys (pending keys excluded).
 The active key ID MUST appear first; retained keys follow in any order.
@@ -380,7 +368,7 @@ The active key ID MUST appear first; retained keys follow in any order.
 purge(kid): Promise<void>;
 ```
 
-Defined in: [index.ts:385](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L385)
+Defined in: [index.ts:391](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L391)
 
 ###### Parameters
 
@@ -408,7 +396,7 @@ Use supersede().
 sign(payload): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [index.ts:281](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L281)
+Defined in: [index.ts:286](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L286)
 
 Signs the given payload with the current active signing key.
 Returns raw signature bytes.
@@ -435,7 +423,7 @@ Returns raw signature bytes.
 signingKey(): Promise<DnsIdJWK>;
 ```
 
-Defined in: [index.ts:257](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L257)
+Defined in: [index.ts:258](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L258)
 
 Returns the JWK representation of the current active public signing key.
 The returned kid MUST NOT contain '#'.
@@ -456,7 +444,7 @@ The returned kid MUST NOT contain '#'.
 signKey(kid, payload): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [index.ts:286](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L286)
+Defined in: [index.ts:291](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L291)
 
 Signs with a specified active or pending key.
 
@@ -486,7 +474,7 @@ Signs with a specified active or pending key.
 stateSnapshot(): AwsKmsKeyState;
 ```
 
-Defined in: [index.ts:273](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L273)
+Defined in: [index.ts:278](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L278)
 
 ###### Returns
 
@@ -500,7 +488,7 @@ Defined in: [index.ts:273](https://github.com/dnsid-ai/dnsid-ts/blob/main/packag
 supersede(kid): Promise<void>;
 ```
 
-Defined in: [index.ts:363](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L363)
+Defined in: [index.ts:368](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L368)
 
 Supersedes and removes a retained key from this provider's published key set.
 
@@ -526,7 +514,7 @@ Supersedes and removes a retained key from this provider's published key set.
 validateKeyGeneration(algorithm): Promise<void>;
 ```
 
-Defined in: [index.ts:321](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L321)
+Defined in: [index.ts:326](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L326)
 
 Validates generation settings and algorithm support without creating a key.
 
@@ -556,10 +544,11 @@ static create(client, config): Promise<{
 }>;
 ```
 
-Defined in: [index.ts:233](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L233)
+Defined in: [index.ts:234](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L234)
 
 Explicitly creates a native KMS signing key, locally pending until activate(kid).
-Returns its canonical immutable reference; never writes state or imports private keys.
+Returns the public thumbprint as kid and the canonical KMS reference as keyRef.
+Never writes state or imports private keys.
 The caller owns the client and recovery of remote keys after ambiguous failures.
 Normal load/configuration opening never creates keys.
 
@@ -595,7 +584,7 @@ Normal load/configuration opening never creates keys.
 static load(client, config): Promise<AwsKmsKeyProvider>;
 ```
 
-Defined in: [index.ts:245](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L245)
+Defined in: [index.ts:246](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-aws/src/index.ts#L246)
 
 ###### Parameters
 

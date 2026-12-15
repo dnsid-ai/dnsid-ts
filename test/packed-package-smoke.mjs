@@ -151,7 +151,8 @@ import { constructIdentityManager, loadFile } from '@dnsid-ai/sdk/node';
 const loaded = await loadFile('./aws-deployment.json');
 const keyRef = loaded.keySource.keyRef;
 const { publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-const publishedKey = { ...publicKey.export({ format: 'jwk' }), kid: keyRef, alg: 'ES256', use: 'sig' };
+const publishedKey = { ...publicKey.export({ format: 'jwk' }), alg: 'ES256', use: 'sig' };
+publishedKey.kid = await jwkThumbprint(publishedKey);
 const originalSend = KMSClient.prototype.send;
 const originalVerify = IdentityManager.prototype.verifyPublicationEvidence;
 let kmsReads = 0;
@@ -176,7 +177,7 @@ try {
   };
   const idm = await constructIdentityManager(loaded);
   const selected = await idm.getKeyProvider().signingKey();
-  assert.equal(selected.kid, keyRef);
+  assert.equal(selected.kid, publishedKey.kid);
   assert.equal(selected.alg, 'ES256');
   assert.equal(await jwkThumbprint(selected), await jwkThumbprint(publishedKey));
   assert.equal(kmsReads, 1);

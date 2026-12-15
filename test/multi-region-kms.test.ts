@@ -61,7 +61,7 @@ it('Given independent RFC 8032/CRC oracles, When checked, Then they validate and
   expect(thumbprint(wrong.export({ format: 'jwk' }).x!)).not.toBe(thumb);
 });
 for (const topology of ['aws', 'us', 'global']) {
-  it(`Given ${topology} same-key clients, When independently opened and freshly reopened, Then native kids and cross-signatures remain bound`, async () => {
+  it(`Given ${topology} same-key clients, When independently opened and freshly reopened, Then thumbprint kids and cross-signatures remain bound`, async () => {
     // Given exact regional ARNs, or ONE identical numeric version per location.
     const refs = topology === 'aws' ? arns : [version(topology), version(topology)];
     const signatures: Uint8Array[] = [];
@@ -76,7 +76,7 @@ for (const topology of ['aws', 'us', 'global']) {
       const key = await provider.signingKey();
       expect(key).toMatchObject({ kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', x }); expect(key).not.toHaveProperty('d');
       expect(thumbprint(key.x!)).toBe(thumb);
-      const kid = topology === 'aws' ? ref : thumb;
+      const kid = thumb;
       expect(key.kid).toBe(kid); expect(await provider.listKeyIds()).toEqual([kid]);
       expect(await provider.jwk(kid)).toMatchObject({ kid, x });
       publics.push(createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: key.x }, format: 'jwk' }));
@@ -114,7 +114,7 @@ it('Given explicit regional ARN/region/EdDSA config, When freshly opened, Then o
   try {
     for (let reopen = 0; reopen < 2; reopen++) for (const ref of arns) {
       const provider = await createAwsKmsKeyProvider(ref, { region: ref.split(':')[3], algorithm: 'EdDSA' });
-      expect(await provider.signingKey()).toMatchObject({ kid: ref, x });
+      expect(await provider.signingKey()).toMatchObject({ kid: thumb, x });
       expect(verify(null, Buffer.from('config'), publicKey, await provider.sign(Buffer.from('config')))).toBe(true);
     }
     expect(seen).toEqual(Array.from({ length: 2 }, () => arns.flatMap(ref => [
@@ -146,7 +146,7 @@ it('Given explicit regional ARN/region/EdDSA config, When freshly opened, Then o
 
 // Mode: fake-only (native AWS responses and fixed verified-publication evidence).
 // Real identity-bound configuration path: do not inject an operational provider.
-it('Given region A publication, When configuration selects region B with the same public material, Then reject the different regional kid', async () => {
+it('Given region A publication, When configuration selects region B with the same public material, Then accept the same thumbprint kid', async () => {
   const { vi } = await import('vitest');
   const { KMSClient, GetPublicKeyCommand } = await import('@aws-sdk/client-kms');
   const { IdentityManager, JWKS } = await import('@dnsid-ai/sdk');
@@ -163,7 +163,7 @@ it('Given region A publication, When configuration selects region B with the sam
   });
   // Independently fixed publication: never derive this evidence from the manager
   // under construction (which would hide a region-B/region-A mismatch).
-  const published = { kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', kid: arns[0], x };
+  const published = { kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', kid: thumb, x };
   const publication = vi.spyOn(IdentityManager.prototype, 'verifyPublicationEvidence')
     .mockResolvedValue({ jwks: new JWKS([published]) } as never);
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -178,9 +178,9 @@ it('Given region A publication, When configuration selects region B with the sam
     const selectedA = await manager.getKeyProvider().signingKey();
     expect(selectedA).toMatchObject(published);
     expect(thumbprint(selectedA.x!)).toBe(thumb);
-    // When only the selected regional ARN/region changes, public material and
-    // algorithm still match, but the published kid does not: binding must fail.
-    await expect(constructIdentityManager(configured(arns[1]))).rejects.toThrow(/authorized key rotation/);
+    const replica = await constructIdentityManager(configured(arns[1]));
+    expect(await replica.getKeyProvider().signingKey()).toMatchObject(published);
+
     expect(publication).toHaveBeenCalledTimes(2);
     expect(publication).toHaveBeenNthCalledWith(1, 'alice.example.com', { refresh: true });
     expect(publication).toHaveBeenNthCalledWith(2, 'alice.example.com', { refresh: true });
@@ -197,7 +197,7 @@ for (const size of [4096, 4097]) it(`AWS RAW size boundary: Given ${size} bytes,
   const provider = await AwsKmsKeyProvider.load(fixture.client, { activeKeyId: arns[0], algorithm: 'ED25519_SHA_512' });
   const payload = Buffer.alloc(size, 0x61);
   // The fake signs either size, so rejection must come before native Sign.
-  for (const action of [() => provider.sign(payload), () => provider.signKey(arns[0], payload)]) {
+  for (const action of [() => provider.sign(payload), () => provider.signKey(thumb, payload)]) {
     const before = fixture.calls.filter(call => call === 'sign').length;
     const result = await action().then(signature => ({ signature, error: undefined }), error => ({ signature: undefined, error }));
     const nativeCalls = fixture.calls.filter(call => call === 'sign').length - before;
@@ -245,10 +245,10 @@ for (const referenceMode of ['omitted-KeyId', 'alias-name', 'alias-ARN'] as cons
     };
     const provider = await AwsKmsKeyProvider.load(new AwsSdkKmsFacade(client), { activeKeyId: requested, algorithm: 'ED25519_SHA_512' });
     const key = await provider.signingKey();
-    expect(key).toMatchObject({ kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', kid: canonical, x });
+    expect(key).toMatchObject({ kty: 'OKP', crv: 'Ed25519', alg: 'EdDSA', kid: thumb, x });
     expect(key).not.toHaveProperty('d'); expect(thumbprint(key.x!)).toBe(thumb);
-    expect(await provider.listKeyIds()).toEqual([canonical]);
-    expect(await provider.jwk(canonical)).toMatchObject({ kid: canonical, x });
+    expect(await provider.listKeyIds()).toEqual([thumb]);
+    expect(await provider.jwk(thumb)).toMatchObject({ kid: thumb, x });
     const payload = Buffer.from('COV-1 unchanged compatibility');
     expect(verify(null, payload, publicKey, await provider.sign(payload))).toBe(true);
     expect(calls).toEqual(['GetPublicKeyCommand', 'SignCommand']);

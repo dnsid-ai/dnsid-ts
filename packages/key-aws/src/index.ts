@@ -19,7 +19,7 @@ import {
   SignCommand,
 } from '@aws-sdk/client-kms';
 import type { DnsIdJWK, KeyProvider } from '@dnsid-ai/protocol';
-import { ArgumentError } from '@dnsid-ai/protocol';
+import { ArgumentError, jwkThumbprint } from '@dnsid-ai/protocol';
 
 /** Deployment-file settings use ambient AWS credentials; raw credentials are not accepted. */
 export function validateAwsKmsSettings(settings: Record<string, unknown> = {}): void {
@@ -226,7 +226,8 @@ export class AwsKmsKeyProvider implements KeyProvider {
 
   /**
    * Explicitly creates a native KMS signing key, locally pending until activate(kid).
-   * Returns its canonical immutable reference; never writes state or imports private keys.
+   * Returns the public thumbprint as kid and the canonical KMS reference as keyRef.
+   * Never writes state or imports private keys.
    * The caller owns the client and recovery of remote keys after ambiguous failures.
    * Normal load/configuration opening never creates keys.
    */
@@ -239,35 +240,39 @@ export class AwsKmsKeyProvider implements KeyProvider {
     }
     const provider = new AwsKmsKeyProvider(client, config, true);
     const kid = await provider.generateKey();
-    return { provider, kid, keyRef: kid };
+    return { provider, kid, keyRef: provider.keyIdFor(kid) };
   }
 
   static async load(client: AwsKmsFacade, config: AwsKmsConfig): Promise<AwsKmsKeyProvider> {
     const provider = new AwsKmsKeyProvider(client, config);
-    provider.state.activeKeyId = (await provider.publicJwk(provider.state.activeKeyId)).kid;
+    provider.state.activeKeyId = await provider.loadKey(provider.state.activeKeyId);
     provider.state.retainedKeyIds = await Promise.all(
-      provider.state.retainedKeyIds.map(async kid => (await provider.publicJwk(kid)).kid),
+      provider.state.retainedKeyIds.map(id => provider.loadKey(id)),
     );
     provider.state.pendingKeyIds = await Promise.all(
-      provider.state.pendingKeyIds.map(async kid => (await provider.publicJwk(kid)).kid),
+      provider.state.pendingKeyIds.map(id => provider.loadKey(id)),
     );
     return provider;
   }
 
   async signingKey(): Promise<DnsIdJWK> {
     if (!this.state.activeKeyId) throw new ArgumentError('AWS KMS has no active key');
-    return this.jwk(this.state.activeKeyId);
+    return { ...this.jwkCache.get(this.state.activeKeyId)! };
   }
 
   async jwk(kid: string): Promise<DnsIdJWK> {
-    if (kid !== this.state.activeKeyId && !this.state.retainedKeyIds.includes(kid) && !this.state.pendingKeyIds.includes(kid)) {
-      throw new ArgumentError(`key not found: ${kid}`);
+    return { ...this.jwkCache.get(this.keyIdFor(kid))! };
+  }
+
+  private keyIdFor(kid: string): string {
+    for (const [keyId, jwk] of this.jwkCache) {
+      if (jwk.kid === kid) return keyId;
     }
-    return this.publicJwk(kid);
+    throw new ArgumentError(`key not found: ${kid}`);
   }
 
   async listKeyIds(): Promise<string[]> {
-    return [this.state.activeKeyId, ...this.state.retainedKeyIds].filter(Boolean);
+    return [this.state.activeKeyId, ...this.state.retainedKeyIds].filter(Boolean).map(id => this.jwkCache.get(id)!.kid);
   }
 
   stateSnapshot(): AwsKmsKeyState {
@@ -280,25 +285,25 @@ export class AwsKmsKeyProvider implements KeyProvider {
 
   async sign(payload: Uint8Array): Promise<Uint8Array> {
     if (!this.state.activeKeyId) throw new ArgumentError('AWS KMS has no active key');
-    return this.signKey(this.state.activeKeyId, payload);
+    return this.signKey(this.jwkCache.get(this.state.activeKeyId)!.kid, payload);
   }
 
   async signKey(kid: string, payload: Uint8Array): Promise<Uint8Array> {
     if (this.activating) throw new ArgumentError('key activation is in progress');
-    const operation = this.signWithKey(kid, payload);
+    const operation = this.signWithKey(this.keyIdFor(kid), payload);
     this.signing.add(operation);
     try { return await operation; }
     finally { this.signing.delete(operation); }
   }
 
-  private async signWithKey(kid: string, payload: Uint8Array): Promise<Uint8Array> {
-    if (kid !== this.state.activeKeyId && !this.state.pendingKeyIds.includes(kid)) throw new ArgumentError(`key is not active or pending for signing: ${kid}`);
+  private async signWithKey(keyId: string, payload: Uint8Array): Promise<Uint8Array> {
+    if (keyId !== this.state.activeKeyId && !this.state.pendingKeyIds.includes(keyId)) throw new ArgumentError(`key is not active or pending for signing: ${keyId}`);
     const useDigest = payload.byteLength > AWS_KMS_RAW_SIGN_LIMIT_BYTES && this.config.algorithm === 'ECDSA_SHA_256';
     if (payload.byteLength > AWS_KMS_RAW_SIGN_LIMIT_BYTES && !useDigest) {
       throw new ArgumentError(`AWS KMS RAW signing payload exceeds ${AWS_KMS_RAW_SIGN_LIMIT_BYTES} bytes`);
     }
     const result = await this.client.sign({
-      keyId: kid,
+      keyId,
       message: useDigest ? new Uint8Array(await crypto.subtle.digest('SHA-256', toArrayBuffer(payload))) : payload,
       signingAlgorithm: this.config.algorithm,
       messageType: useDigest ? 'DIGEST' : 'RAW',
@@ -309,10 +314,10 @@ export class AwsKmsKeyProvider implements KeyProvider {
         `AWS KMS signing algorithm mismatch: expected ${this.config.algorithm}, got ${result.signingAlgorithm}`,
       );
     }
-    if (result.keyId && result.keyId !== kid) {
-      const signedKid = (await this.publicJwk(result.keyId)).kid;
-      if (signedKid !== kid) {
-        throw new ArgumentError(`AWS KMS signed with unexpected key: expected ${kid}, got ${result.keyId}`);
+    if (result.keyId && result.keyId !== keyId) {
+      const signed = await this.fetchKey(result.keyId);
+      if (signed.keyId !== keyId || signed.jwk.kid !== this.jwkCache.get(keyId)!.kid) {
+        throw new ArgumentError(`AWS KMS signed with unexpected key: expected ${keyId}, got ${result.keyId}`);
       }
     }
     return signatureBytesForJose(this.config.algorithm, result.signature);
@@ -336,9 +341,9 @@ export class AwsKmsKeyProvider implements KeyProvider {
       throw new ArgumentError(`AWS KMS create key response requires an immutable key reference${result.keyId ? `: ${result.keyId}` : ''}`);
     }
     try {
-      const kid = (await this.publicJwk(result.keyId, true)).kid;
-      this.state.pendingKeyIds.push(kid);
-      return kid;
+      const keyId = await this.loadKey(result.keyId, true);
+      this.state.pendingKeyIds.push(keyId);
+      return this.jwkCache.get(keyId)!.kid;
     } catch (e) {
       const error = new ArgumentError(`created AWS KMS key ${result.keyId} but failed to load its public key: ${(e as Error).message}`);
       error.cause = e;
@@ -351,20 +356,21 @@ export class AwsKmsKeyProvider implements KeyProvider {
     this.activating = true;
     try {
       await Promise.allSettled(this.signing);
-      const canonicalKid = (await this.publicJwk(kid)).kid;
-      const idx = this.state.pendingKeyIds.indexOf(canonicalKid);
+      const keyId = this.keyIdFor(kid);
+      const idx = this.state.pendingKeyIds.indexOf(keyId);
       if (idx === -1) throw new ArgumentError(`no pending key with kid "${kid}"`);
       this.state.pendingKeyIds.splice(idx, 1);
       if (this.state.activeKeyId) this.state.retainedKeyIds.push(this.state.activeKeyId);
-      this.state.activeKeyId = canonicalKid;
+      this.state.activeKeyId = keyId;
     } finally { this.activating = false; }
   }
 
   async supersede(kid: string): Promise<void> {
-    if (this.state.activeKeyId === kid) {
+    const keyId = this.keyIdFor(kid);
+    if (this.state.activeKeyId === keyId) {
       throw new ArgumentError('cannot supersede the active key; activate a replacement first');
     }
-    const idx = this.state.retainedKeyIds.indexOf(kid);
+    const idx = this.state.retainedKeyIds.indexOf(keyId);
     if (idx === -1) throw new ArgumentError(`no retained key with kid "${kid}"`);
 
     if (this.config.scheduleKeyDeletionOnPurge) {
@@ -372,13 +378,13 @@ export class AwsKmsKeyProvider implements KeyProvider {
         throw new ArgumentError('scheduleKeyDeletionOnPurge requires an AWS KMS facade with scheduleKeyDeletion');
       }
       await this.client.scheduleKeyDeletion({
-        keyId: kid,
+        keyId,
         pendingWindowInDays: this.config.deletionWindowInDays,
       });
     }
 
     this.state.retainedKeyIds.splice(idx, 1);
-    this.jwkCache.delete(kid);
+    this.jwkCache.delete(keyId);
   }
 
   /** @deprecated Use supersede(). */
@@ -386,33 +392,34 @@ export class AwsKmsKeyProvider implements KeyProvider {
     await this.supersede(kid);
   }
 
-  private async publicJwk(kid: string, exact = false): Promise<DnsIdJWK> {
-    const cached = this.jwkCache.get(kid);
-    if (cached) return cached;
+  private async loadKey(ref: string, exact = false): Promise<string> {
+    const { keyId, jwk } = await this.fetchKey(ref, exact);
+    this.jwkCache.set(keyId, jwk);
+    return keyId;
+  }
 
-    const result = await this.client.getPublicKey({ keyId: kid });
-    if (!result.publicKey) throw new ArgumentError(`AWS KMS public key response did not include PublicKey for ${kid}`);
-    if (result.keyUsage !== 'SIGN_VERIFY') throw new ArgumentError(`AWS KMS key ${kid} is not a SIGN_VERIFY key`);
+  private async fetchKey(ref: string, exact = false) {
+    const result = await this.client.getPublicKey({ keyId: ref });
+    if (!result.publicKey) throw new ArgumentError(`AWS KMS public key response did not include PublicKey for ${ref}`);
+    if (result.keyUsage !== 'SIGN_VERIFY') throw new ArgumentError(`AWS KMS key ${ref} is not a SIGN_VERIFY key`);
     if (result.keySpec !== this.config.keySpec) {
-      throw new ArgumentError(`AWS KMS key ${kid} spec mismatch: expected ${this.config.keySpec}, got ${result.keySpec ?? 'unknown'}`);
+      throw new ArgumentError(`AWS KMS key ${ref} spec mismatch: expected ${this.config.keySpec}, got ${result.keySpec ?? 'unknown'}`);
     }
     if (!result.signingAlgorithms?.includes(this.config.algorithm)) {
-      throw new ArgumentError(`AWS KMS key ${kid} does not support ${this.config.algorithm}`);
+      throw new ArgumentError(`AWS KMS key ${ref} does not support ${this.config.algorithm}`);
     }
 
-    const canonicalKid = result.keyId ?? kid;
+    const keyId = result.keyId ?? ref;
     if (exact) {
       const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       const arnKeyId = result.keyId?.match(/^arn:[a-z0-9-]+:kms:[a-z0-9-]+:[0-9]{12}:key\/([0-9a-f-]+)$/)?.[1];
-      if (!result.keyId || (result.keyId !== kid && !(uuid.test(kid) && arnKeyId === kid))) {
+      if (!result.keyId || (result.keyId !== ref && !(uuid.test(ref) && arnKeyId === ref))) {
         throw new ArgumentError('AWS KMS public key reference mismatch');
       }
     }
-    validateKid(canonicalKid);
-    const jwk = await spkiToJwk(result.publicKey, this.config.algorithm, canonicalKid);
-    this.jwkCache.set(kid, jwk);
-    this.jwkCache.set(canonicalKid, jwk);
-    return jwk;
+    validateKid(keyId);
+    const jwk = await spkiToJwk(result.publicKey, this.config.algorithm, keyId);
+    return { keyId, jwk };
   }
 }
 
@@ -464,7 +471,12 @@ async function spkiToJwk(spki: Uint8Array, algorithm: AwsKmsSigningAlgorithm, ki
       ['verify'],
     );
     const raw = await crypto.subtle.exportKey('jwk', cryptoKey);
-    return { ...raw, kid, alg: joseAlgForAws(algorithm), use: 'sig' } as DnsIdJWK;
+    const jwk = {
+      kty: raw.kty, crv: raw.crv, x: raw.x, ...(raw.y && { y: raw.y }),
+      alg: joseAlgForAws(algorithm), use: 'sig',
+    } as DnsIdJWK;
+    jwk.kid = await jwkThumbprint(jwk);
+    return jwk;
   } catch (e) {
     throw new ArgumentError(`failed to import AWS KMS public key for ${kid}: ${(e as Error).message}`);
   }

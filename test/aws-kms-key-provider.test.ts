@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { verifyWithKey } from '@dnsid-ai/protocol';
+import { jwkThumbprint, verifyWithKey, type DnsIdJWK } from '@dnsid-ai/protocol';
 import { AwsKmsKeyProvider, AwsSdkKmsFacade, validateAwsKmsSettings } from '@dnsid-ai/key-aws';
 import type {
   AwsKmsCreateSigningKeyInput,
@@ -37,6 +37,10 @@ class FakeAwsKms implements AwsKmsFacade {
   async addEd25519Key(keyId: string): Promise<void> {
     this.keys.set(keyId, await generateEd25519KeyPair());
     this.algorithms.set(keyId, 'ED25519_SHA_512');
+  }
+
+  async thumbprint(keyId: string): Promise<string> {
+    return jwkThumbprint(await crypto.subtle.exportKey('jwk', this.key(keyId).publicKey) as DnsIdJWK);
   }
 
   addAlias(alias: string, keyId: string): void {
@@ -155,16 +159,18 @@ describe('AwsKmsKeyProvider', () => {
       algorithm: 'ECDSA_SHA_256',
     });
 
-    await expect(provider.listKeyIds()).resolves.toEqual(['active-key', 'retained-key']);
+    const active = await kms.thumbprint('active-key');
+    const retained = await kms.thumbprint('retained-key');
+    await expect(provider.listKeyIds()).resolves.toEqual([active, retained]);
     await expect(provider.signingKey()).resolves.toMatchObject({
-      kid: 'active-key',
+      kid: active,
       kty: 'EC',
       crv: 'P-256',
       alg: 'ES256',
       use: 'sig',
     });
-    await expect(provider.jwk('retained-key')).resolves.toMatchObject({
-      kid: 'retained-key',
+    await expect(provider.jwk(retained)).resolves.toMatchObject({
+      kid: retained,
       kty: 'EC',
       crv: 'P-256',
       alg: 'ES256',
@@ -187,12 +193,25 @@ describe('AwsKmsKeyProvider', () => {
 
     expect(state.activeKeyId).toBe('canonical-key');
     expect(state.pendingKeyIds).toEqual(['pending-key']);
-    expect(await provider.listKeyIds()).toEqual(['canonical-key']);
-    expect(await provider.signingKey()).toMatchObject({ kid: 'canonical-key' });
+    const active = await kms.thumbprint('canonical-key');
+    const pending = await kms.thumbprint('pending-key');
+    expect(await provider.listKeyIds()).toEqual([active]);
+    expect(await provider.signingKey()).toMatchObject({ kid: active });
     await provider.sign(new TextEncoder().encode('payload'));
     expect(kms.signInputs[0]!.keyId).toBe('canonical-key');
-    await provider.activate('pending-key');
-    expect(await provider.listKeyIds()).toEqual(['pending-key', 'canonical-key']);
+    const reopened = await AwsKmsKeyProvider.load(kms, {
+      state: provider.stateSnapshot(), algorithm: 'ECDSA_SHA_256',
+    });
+    await expect(reopened.activate('pending-key')).rejects.toThrow('key not found');
+    await reopened.signKey(pending, new Uint8Array([1]));
+    expect(kms.signInputs[1]!.keyId).toBe('pending-key');
+    await reopened.activate(pending);
+    expect(await reopened.listKeyIds()).toEqual([pending, active]);
+    await reopened.purge(active);
+    expect(reopened.stateSnapshot()).toEqual({
+      activeKeyId: 'pending-key', retainedKeyIds: [], pendingKeyIds: [],
+    });
+    await expect(reopened.jwk(active)).rejects.toThrow('key not found');
   });
 
   it('signs with the active KMS key and converts AWS DER ECDSA signatures to JOSE raw signatures', async () => {
@@ -205,8 +224,8 @@ describe('AwsKmsKeyProvider', () => {
 
     const payload = new TextEncoder().encode('payload to sign');
     const signature = await provider.sign(payload);
-    const explicitSignature = await provider.signKey('active-key', payload);
     const signingKey = await provider.signingKey();
+    const explicitSignature = await provider.signKey(signingKey.kid, payload);
 
     expect(signature).toHaveLength(64);
     expect(explicitSignature).toHaveLength(64);
@@ -265,7 +284,7 @@ describe('AwsKmsKeyProvider', () => {
     });
     expect(await verifyWithKey(payload, signature, signingKey, 'EdDSA')).toBe(true);
     expect(kms.signInputs[0]).toMatchObject({
-      keyId: generatedKid,
+      keyId: provider.stateSnapshot().activeKeyId,
       signingAlgorithm: 'ED25519_SHA_512',
       messageType: 'RAW',
     });
@@ -282,10 +301,13 @@ describe('AwsKmsKeyProvider', () => {
       tags: { service: 'dnsid' },
     });
 
+    const active = await kms.thumbprint('active-key');
     const newKid = await provider.generateKey();
-    expect(await provider.listKeyIds()).toEqual(['active-key']);
+    const keyRef = 'arn:aws:kms:us-east-1:111122223333:key/generated-1';
+    expect(newKid).toBe(await kms.thumbprint(keyRef));
+    expect(await provider.listKeyIds()).toEqual([active]);
     await expect(provider.jwk(newKid)).resolves.toMatchObject({ kid: newKid });
-    expect(state.pendingKeyIds).toEqual([newKid]);
+    expect(state.pendingKeyIds).toEqual([keyRef]);
     expect(kms.createInputs[0]).toEqual({
       keySpec: 'ECC_NIST_P256',
       description: 'DNSid signing key',
@@ -293,8 +315,8 @@ describe('AwsKmsKeyProvider', () => {
     });
 
     await provider.activate(newKid);
-    expect(await provider.listKeyIds()).toEqual([newKid, 'active-key']);
-    expect(state.activeKeyId).toBe(newKid);
+    expect(await provider.listKeyIds()).toEqual([newKid, active]);
+    expect(state.activeKeyId).toBe(keyRef);
     expect(state.retainedKeyIds).toEqual(['active-key']);
     expect(state.pendingKeyIds).toEqual([]);
     expect(provider.stateSnapshot()).toEqual(state);
@@ -312,13 +334,16 @@ describe('AwsKmsKeyProvider', () => {
       deletionWindowInDays: 7,
     });
 
-    await expect(provider.supersede('active-key')).rejects.toThrow('cannot supersede the active key');
-    await provider.supersede('old-key');
-    expect(await provider.listKeyIds()).toEqual(['active-key']);
+    const active = await kms.thumbprint('active-key');
+    const old = await kms.thumbprint('old-key');
+    await expect(provider.supersede(active)).rejects.toThrow('cannot supersede the active key');
+    await provider.supersede(old);
+    await expect(provider.jwk(old)).rejects.toThrow('key not found');
+    expect(await provider.listKeyIds()).toEqual([active]);
     expect(kms.deletedKeyIds).toEqual(['old-key']);
   });
 
-  it('rejects active key IDs that cannot be used as DNSid kids', async () => {
+  it('rejects active KMS key IDs containing #', async () => {
     const kms = new FakeAwsKms();
     await expect(AwsKmsKeyProvider.load(kms, {
       activeKeyId: 'bad#kid',

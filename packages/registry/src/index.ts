@@ -495,6 +495,9 @@ export class RegistryClient {
     const { name } = input;
     const publicKey = { ...input.publicKeyJwk };
     assertManagedLivePublicJwk(publicKey);
+    if (publicKey.kid !== await jwkThumbprint(publicKey)) {
+      throw new ArgumentError('managed Live publicKeyJwk kid must match its RFC 7638 thumbprint');
+    }
     const resp = await this.post('/api/v1/agent', {
       name,
       public_key: publicKey,
@@ -523,7 +526,7 @@ export class RegistryClient {
     if (convergence) {
       if (!name || raw.name !== name) throw new Error(`invalid ${label}: expected matching Live name`);
       const returnedKey = liveResponseKey(raw.public_key);
-      if (await jwkThumbprint(returnedKey) !== await jwkThumbprint(publicKey)) throw new Error(`invalid ${label}: public_key mismatch`);
+      if (await jwkThumbprint(returnedKey) !== publicKey.kid) throw new Error(`invalid ${label}: public_key mismatch`);
     }
     return {
       ...(echo !== null && idempotencyKey !== undefined ? { requestId: idempotencyKey } : {}),

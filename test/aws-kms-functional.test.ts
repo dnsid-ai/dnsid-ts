@@ -7,7 +7,7 @@ import { GetPublicKeyCommand, KMSClient, SignCommand } from '@aws-sdk/client-kms
 import { HttpSignaturesProfile } from '@dnsid-ai/sdk';
 import { constructIdentityManager, loadFile } from '@dnsid-ai/sdk/node';
 import { it, vi } from 'vitest';
-import { DNSSECState, DnsIdTxtRecord, type DNSResolver, type DnsIdJWK } from '@dnsid-ai/protocol';
+import { DNSSECState, DnsIdTxtRecord, jwkThumbprint, type DNSResolver, type DnsIdJWK } from '@dnsid-ai/protocol';
 import {
   canonicalBytes, checkpointPath, createC2spTlogVerificationRegistry,
   encodeEntryBundle, entryBundlePath, merkleRootFromEntries, requiredC2spResourceFetchGuarantees,
@@ -102,7 +102,7 @@ it.each(['existing A', 'selected B', 'read denied'] as const)('AWS config-open: 
   try {
     // Expected publication is independent of the selected provider and its reads.
     const raw = createPublicKey(keys.get(a)!).export({ format: 'jwk' });
-    const published = { kty: 'OKP', crv: 'Ed25519', x: raw.x!, alg: 'EdDSA', use: 'sig', kid: a };
+    const published = { kty: 'OKP', crv: 'Ed25519', x: raw.x!, alg: 'EdDSA', use: 'sig', kid: await jwkThumbprint(raw as DnsIdJWK) };
     const fixture = await publicationFixture('agent.example.com', published);
     const selected = mode === 'selected B' ? b : a;
     const denied = Object.assign(new Error('fixture AWS public read denied'), { name: 'AccessDeniedException' });
