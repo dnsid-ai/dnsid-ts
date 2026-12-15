@@ -523,6 +523,24 @@ describe('Known Foundry create', () => {
     });
   });
 
+  it('reopens a legacy profile binding only with the same single pinned profile', async () => {
+    await withTemp(async root => {
+      const f = await foundryFixture(root);
+      const open = (...profiles: typeof TRUST_PROFILE[]) => create('agent', {
+        ...f.options, logRegistry: undefined, config: { ...f.options.config, logTrust: { profiles } },
+      });
+      await open(TRUST_PROFILE);
+      await f.options.store!.withLock(key, new Deadline(5000), async tx => {
+        await tx.save({ ...(await tx.load())!, logTrust: { profile: TRUST_PROFILE } });
+      });
+      const other = { ...TRUST_PROFILE, log_prefix: 'https://other.example',
+        tlog_policy: TRUST_PROFILE.tlog_policy.replace('log.example+3db4ee08', 'other.example+e72986c2') };
+      await expect(open(TRUST_PROFILE)).resolves.toMatchObject({ domain: DOMAIN });
+      await expect(open(other)).rejects.toThrow('saved log trust does not match configuration');
+      await expect(open(TRUST_PROFILE, other)).rejects.toThrow('saved log trust does not match configuration');
+    });
+  });
+
   it('encodes Node Buffer policyDocument as unpadded base64url and matches Uint8Array on reopen', async () => {
     await withTemp(async root => {
       const f = await foundryFixture(root);

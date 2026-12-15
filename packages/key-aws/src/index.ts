@@ -29,12 +29,12 @@ export function validateAwsKmsSettings(settings: Record<string, unknown> = {}): 
   if (settings.algorithm !== undefined && !['EdDSA', 'ES256'].includes(settings.algorithm as string)) throw new ArgumentError('AWS KMS algorithm must be EdDSA or ES256');
 }
 
-/** Opens an existing KMS key, without generation or private-key import. */
-export async function createAwsKmsKeyProvider(keyRef: string, settings: Record<string, unknown> = {}): Promise<AwsKmsKeyProvider> {
+/** Opens an existing KMS key. A saved lifecycle snapshot takes precedence over the initial keyRef. */
+export async function createAwsKmsKeyProvider(keyRef: string, settings: Record<string, unknown> = {}, state?: AwsKmsKeyState): Promise<AwsKmsKeyProvider> {
   validateAwsKmsSettings(settings);
   if (!keyRef?.trim()) throw new ArgumentError('AWS KMS requires a stable existing keyRef');
   return AwsKmsKeyProvider.load(new AwsSdkKmsFacade(new KMSClient({ region: settings.region as string | undefined })), {
-    activeKeyId: keyRef, algorithm: settings.algorithm === 'ES256' ? 'ECDSA_SHA_256' : 'ED25519_SHA_512',
+    state, activeKeyId: keyRef, algorithm: settings.algorithm === 'ES256' ? 'ECDSA_SHA_256' : 'ED25519_SHA_512',
   });
 }
 
