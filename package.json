@@ -24,17 +24,17 @@
     "typecheck:packages": "for p in packages/*; do npx tsc -p \"$p/tsconfig.json\" --noEmit || exit 1; done"
   },
   "dependencies": {
-    "undici": "^8.12.3"
+    "undici": "^8.14.1"
   },
   "devDependencies": {
     "@aws-sdk/client-kms": "^3.1190.0",
     "@types/dns-packet": "^5.6.5",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.11",
     "jose": "^6.2.12",
     "tsup": "^9.0.0",
     "typedoc": "^0.28.20",
-    "typedoc-plugin-markdown": "^4.13.0",
-    "typescript": "^6.0.3",
+    "typedoc-plugin-markdown": "^4.14.1",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   },
   "overrides": {

@@ -41,7 +41,7 @@
   },
   "dependencies": {
     "@dnsid-ai/protocol": "^0.40.2",
-    "@google-cloud/kms": "^6.3.0"
+    "@google-cloud/kms": "^6.5.0"
   },
   "license": "Apache-2.0",
   "publishConfig": {
