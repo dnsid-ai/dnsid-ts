@@ -60,6 +60,9 @@ immediately rather than being retried until the deadline.
 The pause/drain guard covers this handle and its manager, not other handles or
 processes. Quiesce other signers before rotation and reopen them after confirmation.
 Preserve the provider's key state as well as the Foundry recovery store.
+If you supplied a non-secret `providerReference`, pass the same value on
+reopen, even with a configured provider. Foundry checks the configured AWS
+key reference and settings separately from this application reference.
 For configured AWS KMS, Foundry saves the active, pending and retained KMS
 references with the rotation. Reopen with the original configuration and keep
 all referenced keys accessible. An injected provider must persist and restore

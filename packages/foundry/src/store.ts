@@ -120,6 +120,7 @@ export function parseFoundryOperation(bytes: Uint8Array): FoundryOperation {
   normalizeFQDN(raw.governanceId as string);
   object(raw.keySource, 'keySource');
   rejectPrivateMaterial(raw.keySource);
+  if (raw.awsSource !== undefined) rejectPrivateMaterial(object(raw.awsSource, 'awsSource'));
   if (raw.currentKeySource !== undefined) rejectPrivateMaterial(object(raw.currentKeySource, 'currentKeySource'));
   const initial = publicKey(raw.initialPublicKey);
   if (initial.kty !== 'OKP' || initial.crv !== 'Ed25519' || initial.alg !== 'EdDSA') throw new TypeError('Live creation requires Ed25519');

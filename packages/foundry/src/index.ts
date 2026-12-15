@@ -39,7 +39,7 @@ export interface FoundryDependencies extends Pick<IdentityManagerDependencies, '
   store?: FoundryStore;
   /** Registry-only secret. Never included in loaded configuration or recovery data. */
   credential?: string;
-  /** Stable non-secret reference when the provider is supplied by application code. */
+  /** Stable non-secret reference for a configured or injected provider. Reuse it on reopen. */
   providerReference?: Record<string, unknown>;
 }
 export interface FoundryCallOptions {
@@ -64,6 +64,7 @@ interface Context {
   store: FoundryStore;
   provider: KeyProvider;
   awsSnapshot?: () => unknown;
+  awsSource?: LoadedConfig['keySource'];
   providerReference: Record<string, unknown>;
   logRegistry: LogRegistry;
   dnsResolver: NonNullable<IdentityManagerDependencies['dnsResolver']>;
@@ -98,6 +99,7 @@ export async function create(name: string, options: CreateOptions = {}): Promise
           schemaVersion: 1, phase: 'creation-pending', registryUrl: context.registryUrl, registryApi: 'v1',
           organizationId: account.organizationId, governanceId: account.governanceId!, name,
           keySource: context.providerReference, initialPublicKey: key,
+          ...(context.awsSource ? { awsSource: context.awsSource } : {}),
           creationInput: { name, tier: 'live', managed: true, environment: 'production', public_key: key },
           ...(context.config.logTrust ? { logTrust: portable(context.config.logTrust) } : {}),
         };
@@ -189,6 +191,8 @@ export class FoundryIdentity {
         if (!context.registry.prepareKeyRotation) throw failure('unsupported-contract', operation, 'registry does not support key rotation');
         let rotation = operation.rotation as Record<string, unknown> | undefined;
         if (!rotation) await assertKey(operation.currentPublicKey ?? operation.initialPublicKey, await signingKey(context), operation);
+        // Older operations saved only the caller's providerReference in keySource.
+        if (context.awsSource) operation.awsSource = context.awsSource;
         operation.signingPaused = true;
         await deadline.call(() => this.signer.pauseAndDrain());
         await transaction.save(operation);
@@ -565,9 +569,6 @@ async function openProvider(setup: Setup, operation?: FoundryOperation): Promise
   // Open configured AWS under the store lock, using the saved active key rather than the original keyRef.
   let state: Parameters<typeof operationalKeyProvider>[2];
   if (operation && raw !== undefined) {
-    if (canonicalJson(operation.keySource) !== canonicalJson(setup.providerReference)) {
-      throw failure('binding', operation, 'AWS key source differs from the saved operation');
-    }
     const { activeKeyId, retainedKeyIds, pendingKeyIds } = (raw ?? {}) as Record<string, unknown>;
     const valid = (id: unknown): id is string => typeof id === 'string' && !!id.trim();
     if (!valid(activeKeyId) || !Array.isArray(retainedKeyIds) || !Array.isArray(pendingKeyIds)
@@ -638,7 +639,8 @@ async function compose(config: LoadedConfig, deps: FoundryDependencies, deadline
   return {
     config: effectiveConfig, registryUrl, registry, provider, logRegistry,
     store: deps.store ?? new FileFoundryStore(),
-    providerReference: (deps.keyProvider && deps.providerReference) ?? portable(deps.keyProvider ? { provider: 'injected' } : effectiveConfig.keySource ?? { provider: 'file' }) as Record<string, unknown>,
+    awsSource: deferredAws ? portable(effectiveConfig.keySource) as LoadedConfig['keySource'] : undefined,
+    providerReference: deps.providerReference ?? portable(deps.keyProvider ? { provider: 'injected' } : effectiveConfig.keySource ?? { provider: 'file' }) as Record<string, unknown>,
     dnsResolver: deps.dnsResolver ?? createDefaultDnsResolver(transport),
     fetchJson: deps.fetchJson ?? ((url, options) => fetchJson(url, { ...options, ...transport })),
     deadline,
@@ -699,6 +701,13 @@ async function onboarding(context: Setup) {
 function assertBindings(context: Setup, operation: FoundryOperation, organizationId: string, governanceId: string): void {
   assertRegistryBinding(operation, context.registry);
   if (operation.registryUrl !== context.registryUrl || operation.organizationId !== organizationId || normalizeFQDN(operation.governanceId) !== governanceId) throw failure('binding', operation, 'saved account bindings do not match onboarding');
+  const savedSource = operation.awsSource === undefined && operation.providerState !== undefined ? operation.keySource : operation.awsSource;
+  if (savedSource !== undefined && (!context.awsSource || canonicalJson(savedSource) !== canonicalJson(context.awsSource))) {
+    throw failure('binding', operation, 'AWS key source differs from the saved operation');
+  }
+  if (context.awsSource && canonicalJson(operation.keySource) !== canonicalJson(context.providerReference)) {
+    throw failure('binding', operation, 'AWS provider reference differs from the saved operation');
+  }
   const { logTrust } = context.config;
   if (logTrust === undefined) return;
   const saved = operation.logTrust === undefined ? undefined : canonicalJson(operation.logTrust);
