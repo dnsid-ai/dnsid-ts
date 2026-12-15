@@ -434,7 +434,7 @@ Optional Known Foundry account expectations, not identity selectors or acceptanc
 ##### governanceId?
 
 ```ts
-optional governanceId?: string;
+governanceId?: string;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L71)
@@ -444,7 +444,7 @@ Defined in: [packages/sdk/src/config-loading.ts:71](https://github.com/dnsid-ai/
 ##### organizationId?
 
 ```ts
-optional organizationId?: string;
+organizationId?: string;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L70)
@@ -464,7 +464,7 @@ Defined in: [packages/sdk/src/config-loading.ts:53](https://github.com/dnsid-ai/
 ##### cliDirectory?
 
 ```ts
-optional cliDirectory?: string;
+cliDirectory?: string;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L61)
@@ -476,7 +476,7 @@ DNSid CLI identity directory; key files are located under the effective identity
 ##### entityKeyPath?
 
 ```ts
-optional entityKeyPath?: string;
+entityKeyPath?: string;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L63)
@@ -488,7 +488,7 @@ Accountable-entity private JWK file.
 ##### generation?
 
 ```ts
-optional generation?: object;
+generation?: object;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:58](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L58)
@@ -512,7 +512,7 @@ locator: string;
 ##### keyRef?
 
 ```ts
-optional keyRef?: string;
+keyRef?: string;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:56](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L56)
@@ -524,7 +524,7 @@ Existing stable key reference; never combined with generation.
 ##### keyStorePath?
 
 ```ts
-optional keyStorePath?: string;
+keyStorePath?: string;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L65)
@@ -536,7 +536,7 @@ Defined in: [packages/sdk/src/config-loading.ts:65](https://github.com/dnsid-ai/
 ##### provider?
 
 ```ts
-optional provider?: "file" | "aws-kms" | "google-kms" | "azure-key-vault";
+provider?: "file" | "aws-kms" | "google-kms" | "azure-key-vault";
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:54](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L54)
@@ -546,7 +546,7 @@ Defined in: [packages/sdk/src/config-loading.ts:54](https://github.com/dnsid-ai/
 ##### settings?
 
 ```ts
-optional settings?: Record<string, unknown>;
+settings?: Record<string, unknown>;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L59)
@@ -568,7 +568,7 @@ Partial configuration from one source. Every field is present only when sourced.
 ##### dnsid?
 
 ```ts
-optional dnsid?: LoadedDnsidConfig;
+dnsid?: LoadedDnsidConfig;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L92)
@@ -578,7 +578,7 @@ Defined in: [packages/sdk/src/config-loading.ts:92](https://github.com/dnsid-ai/
 ##### foundry?
 
 ```ts
-optional foundry?: FoundryConfig;
+foundry?: FoundryConfig;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L95)
@@ -588,7 +588,7 @@ Defined in: [packages/sdk/src/config-loading.ts:95](https://github.com/dnsid-ai/
 ##### keySource?
 
 ```ts
-optional keySource?: KeySource;
+keySource?: KeySource;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L98)
@@ -598,7 +598,7 @@ Defined in: [packages/sdk/src/config-loading.ts:98](https://github.com/dnsid-ai/
 ##### logTrust?
 
 ```ts
-optional logTrust?: LogTrust;
+logTrust?: LogTrust;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L93)
@@ -608,7 +608,7 @@ Defined in: [packages/sdk/src/config-loading.ts:93](https://github.com/dnsid-ai/
 ##### registration?
 
 ```ts
-optional registration?: Partial<ManagedRegistrationConfig>;
+registration?: Partial<ManagedRegistrationConfig>;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:97](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L97)
@@ -620,7 +620,7 @@ Setup expectations only; never identity or counterparty acceptance defaults.
 ##### registry?
 
 ```ts
-optional registry?: LoadedRegistryConfig;
+registry?: LoadedRegistryConfig;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L94)
@@ -646,7 +646,7 @@ Defined in: [packages/sdk/src/config-loading.ts:86](https://github.com/dnsid-ai/
 ##### identity?
 
 ```ts
-optional identity?: Partial<IdentityConfig>;
+identity?: Partial<IdentityConfig>;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L87)
@@ -656,7 +656,7 @@ Defined in: [packages/sdk/src/config-loading.ts:87](https://github.com/dnsid-ai/
 ##### transport?
 
 ```ts
-optional transport?: TransportConfig;
+transport?: TransportConfig;
 ```
 
 Defined in: [packages/protocol/src/types.ts:128](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L128)
@@ -670,7 +670,7 @@ Defined in: [packages/protocol/src/types.ts:128](https://github.com/dnsid-ai/dns
 ##### verification?
 
 ```ts
-optional verification?: VerificationConfig;
+verification?: VerificationConfig;
 ```
 
 Defined in: [packages/protocol/src/types.ts:127](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L127)
@@ -694,7 +694,7 @@ Defined in: [packages/sdk/src/config-loading.ts:80](https://github.com/dnsid-ai/
 ##### api?
 
 ```ts
-optional api?: RegistryApi;
+api?: RegistryApi;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L82)
@@ -704,7 +704,7 @@ Defined in: [packages/sdk/src/config-loading.ts:82](https://github.com/dnsid-ai/
 ##### registryUrl?
 
 ```ts
-optional registryUrl?: string;
+registryUrl?: string;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L81)
@@ -726,7 +726,7 @@ Log trust for `deps.logRegistry`; exactly one variant is required at constructio
 ##### discovery?
 
 ```ts
-optional discovery?: boolean;
+discovery?: boolean;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:44](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L44)
@@ -738,7 +738,7 @@ Trust the advertised HTTPS log's current keys. Exclusive with all other variants
 ##### managed?
 
 ```ts
-optional managed?: boolean;
+managed?: boolean;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:42](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L42)
@@ -750,7 +750,7 @@ Defined in: [packages/sdk/src/config-loading.ts:42](https://github.com/dnsid-ai/
 ##### policyDocument?
 
 ```ts
-optional policyDocument?: Uint8Array<ArrayBufferLike>;
+policyDocument?: Uint8Array<ArrayBufferLike>;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:48](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L48)
@@ -762,7 +762,7 @@ Trusted C2SP `tlog-policy` bytes.
 ##### policyUrl?
 
 ```ts
-optional policyUrl?: string;
+policyUrl?: string;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:50](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L50)
@@ -774,7 +774,7 @@ Trusted C2SP `tlog-policy` HTTPS URL.
 ##### profiles?
 
 ```ts
-optional profiles?: Record<string, unknown>[];
+profiles?: Record<string, unknown>[];
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:46](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L46)
@@ -806,7 +806,7 @@ Defined in: [packages/sdk/src/config-loading.ts:77](https://github.com/dnsid-ai/
 ##### governanceId?
 
 ```ts
-optional governanceId?: string;
+governanceId?: string;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L76)
@@ -816,7 +816,7 @@ Defined in: [packages/sdk/src/config-loading.ts:76](https://github.com/dnsid-ai/
 ##### organizationId?
 
 ```ts
-optional organizationId?: string;
+organizationId?: string;
 ```
 
 Defined in: [packages/sdk/src/config-loading.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L75)
@@ -838,7 +838,7 @@ Options for [createResponseSigningMiddleware](#createresponsesigningmiddleware).
 ##### origin?
 
 ```ts
-optional origin?: string;
+origin?: string;
 ```
 
 Defined in: [packages/sdk/src/node-response-signing.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/node-response-signing.ts#L14)

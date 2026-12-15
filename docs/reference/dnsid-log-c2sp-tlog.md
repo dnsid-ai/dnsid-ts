@@ -357,14 +357,14 @@ Exact external specifications implemented by this c2sp-tlog package.
 
 ```ts
 const C2SP_TLOG_SPECIFICATIONS: Readonly<{
-  signed-note: "https://c2sp.org/signed-note@v1.0.0";
-  tlog-checkpoint: "https://c2sp.org/tlog-checkpoint@v1.0.0";
-  tlog-cosignature: "https://c2sp.org/tlog-cosignature@v1.0.1";
-  tlog-mirror: "d0fe789122c75b903bfc1680b0b8b8dc570f0db3";
-  tlog-policy: "1896a5aea5559b3203d275d0206d872f59348cf5";
-  tlog-proof: "ab17a74116563005f908b9167e6421cc929a5c2b";
-  tlog-tiles: "https://c2sp.org/tlog-tiles@v0.1.0";
-  tlog-witness: "https://c2sp.org/tlog-witness@v1.0.0";
+  "signed-note": "https://c2sp.org/signed-note@v1.0.0";
+  "tlog-checkpoint": "https://c2sp.org/tlog-checkpoint@v1.0.0";
+  "tlog-cosignature": "https://c2sp.org/tlog-cosignature@v1.0.1";
+  "tlog-mirror": "d0fe789122c75b903bfc1680b0b8b8dc570f0db3";
+  "tlog-policy": "1896a5aea5559b3203d275d0206d872f59348cf5";
+  "tlog-proof": "ab17a74116563005f908b9167e6421cc929a5c2b";
+  "tlog-tiles": "https://c2sp.org/tlog-tiles@v0.1.0";
+  "tlog-witness": "https://c2sp.org/tlog-witness@v1.0.0";
 }>;
 ```
 

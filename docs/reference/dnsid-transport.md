@@ -159,7 +159,7 @@ Options controlling [fetchJson](#fetchjson).
 ##### allowedHost?
 
 ```ts
-optional allowedHost?: string;
+allowedHost?: string;
 ```
 
 Defined in: [transport/src/index.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L51)
@@ -171,7 +171,7 @@ If set, the URL host (and every redirect host) must match this host exactly.
 ##### caBundlePath?
 
 ```ts
-optional caBundlePath?: string;
+caBundlePath?: string;
 ```
 
 Defined in: [transport/src/index.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L57)
@@ -183,7 +183,7 @@ Path to a PEM CA bundle appended to the system root certificates.
 ##### dnsServer?
 
 ```ts
-optional dnsServer?: string;
+dnsServer?: string;
 ```
 
 Defined in: [transport/src/index.ts:59](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L59)
@@ -195,7 +195,7 @@ Custom DNS server (`host`, `host:port`, or `[ipv6]:port`) used to resolve the ta
 ##### domainBoundary?
 
 ```ts
-optional domainBoundary?: boolean;
+domainBoundary?: boolean;
 ```
 
 Defined in: [transport/src/index.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L53)
@@ -207,7 +207,7 @@ With `allowedHost`, also accept subdomains of the allowed host (`*.allowedHost`)
 ##### maxResponseBytes?
 
 ```ts
-optional maxResponseBytes?: number;
+maxResponseBytes?: number;
 ```
 
 Defined in: [transport/src/index.ts:61](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L61)
@@ -219,7 +219,7 @@ Maximum accepted response body size in bytes. Defaults to 1 MiB.
 ##### privateAddressHosts?
 
 ```ts
-optional privateAddressHosts?: readonly string[];
+privateAddressHosts?: readonly string[];
 ```
 
 Defined in: [transport/src/index.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L63)
@@ -231,7 +231,7 @@ Same as `TransportConfig.privateAddressHosts`: hostnames or `.suffix` entries th
 ##### resourceType?
 
 ```ts
-optional resourceType?: "jwks" | "status";
+resourceType?: "jwks" | "status";
 ```
 
 Defined in: [transport/src/index.ts:45](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L45)
@@ -243,7 +243,7 @@ Endpoint context for transport failures. Defaults to `jwks`; use `status` for st
 ##### revalidate?
 
 ```ts
-optional revalidate?: boolean;
+revalidate?: boolean;
 ```
 
 Defined in: [transport/src/index.ts:47](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L47)
@@ -255,7 +255,7 @@ Bypass local caches and revalidate upstream evidence.
 ##### signal?
 
 ```ts
-optional signal?: AbortSignal;
+signal?: AbortSignal;
 ```
 
 Defined in: [transport/src/index.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L49)
@@ -267,7 +267,7 @@ Shared verification deadline/cancellation, including redirects.
 ##### timeoutMs?
 
 ```ts
-optional timeoutMs?: number;
+timeoutMs?: number;
 ```
 
 Defined in: [transport/src/index.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L55)
@@ -291,7 +291,7 @@ Explicit exceptions for trusted test/private deployments using [createSsrfSafeFe
 ##### decompress?
 
 ```ts
-optional decompress?: boolean;
+decompress?: boolean;
 ```
 
 Defined in: [transport/src/index.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L92)
@@ -303,7 +303,7 @@ Set false to preserve encoded response bytes and Content-Encoding, for signed-di
 ##### privateAddressHosts?
 
 ```ts
-optional privateAddressHosts?: readonly string[];
+privateAddressHosts?: readonly string[];
 ```
 
 Defined in: [transport/src/index.ts:99](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/transport/src/index.ts#L99)
@@ -330,7 +330,7 @@ SDK-managed DNS and HTTPS deployment settings (`DnsidConfig.transport`). Never a
 ##### caBundlePath?
 
 ```ts
-optional caBundlePath?: string;
+caBundlePath?: string;
 ```
 
 Defined in: [protocol/src/types.ts:109](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L109)
@@ -342,7 +342,7 @@ Path to a PEM CA bundle appended to the system root certificates for TLS verific
 ##### dnsServer?
 
 ```ts
-optional dnsServer?: string;
+dnsServer?: string;
 ```
 
 Defined in: [protocol/src/types.ts:107](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L107)
@@ -354,7 +354,7 @@ Custom DNS server (`host`, `host:port`, or `[ipv6]:port`). Omit to use the syste
 ##### privateAddressHosts?
 
 ```ts
-optional privateAddressHosts?: readonly string[];
+privateAddressHosts?: readonly string[];
 ```
 
 Defined in: [protocol/src/types.ts:121](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/types.ts#L121)

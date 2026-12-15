@@ -7,6 +7,8 @@ const root = new URL('./', import.meta.url).pathname;
 const result = await build({
   absWorkingDir: root, entryPoints: ['src/main.ts'], bundle: true, write: false,
   platform: 'browser', format: 'esm', target: 'es2022', tsconfig: '../../tsconfig.json',
+  // Strip dependency comments without renaming the globals checked below.
+  minifyWhitespace: true, legalComments: 'none',
 });
 const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 // The point of the example: the browser bundle carries no Node transport or Node built-ins.

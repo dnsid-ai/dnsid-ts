@@ -589,7 +589,7 @@ Defined in: [index.ts:27](https://github.com/dnsid-ai/dnsid-ts/blob/main/package
 ##### createCryptoKeyVersion()?
 
 ```ts
-optional createCryptoKeyVersion(request): Promise<readonly unknown[]>;
+createCryptoKeyVersion?(request): Promise<readonly unknown[]>;
 ```
 
 Defined in: [index.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-gcp/src/index.ts#L25)
@@ -621,7 +621,7 @@ Defined in: [index.ts:25](https://github.com/dnsid-ai/dnsid-ts/blob/main/package
 ##### getCryptoKey()?
 
 ```ts
-optional getCryptoKey(request): Promise<readonly unknown[]>;
+getCryptoKey?(request): Promise<readonly unknown[]>;
 ```
 
 Defined in: [index.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-gcp/src/index.ts#L22)
@@ -645,7 +645,7 @@ Required only for initial creation; reads the existing signing parent/template.
 ##### getCryptoKeyVersion()?
 
 ```ts
-optional getCryptoKeyVersion(request): Promise<readonly unknown[]>;
+getCryptoKeyVersion?(request): Promise<readonly unknown[]>;
 ```
 
 Defined in: [index.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-gcp/src/index.ts#L24)
@@ -725,7 +725,7 @@ Must be EC_SIGN_ED25519.
 ##### pendingKeyVersion?
 
 ```ts
-optional pendingKeyVersion?: string;
+pendingKeyVersion?: string;
 ```
 
 Defined in: [index.ts:12](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-gcp/src/index.ts#L12)
@@ -737,7 +737,7 @@ Application-saved immutable pending version; never discovered or activated by lo
 ##### retainedKeyVersions?
 
 ```ts
-optional retainedKeyVersions?: string[];
+retainedKeyVersions?: string[];
 ```
 
 Defined in: [index.ts:14](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/key-gcp/src/index.ts#L14)

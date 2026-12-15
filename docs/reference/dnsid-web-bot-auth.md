@@ -320,7 +320,7 @@ Defined in: [web-bot-auth/src/index.ts:41](https://github.com/dnsid-ai/dnsid-ts/
 ##### uri?
 
 ```ts
-optional uri?: string;
+uri?: string;
 ```
 
 Defined in: [web-bot-auth/src/index.ts:43](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L43)
@@ -344,7 +344,7 @@ Profile-level Web Bot Auth configuration. All members are optional; defaults are
 ##### clockSkew?
 
 ```ts
-optional clockSkew?: number;
+clockSkew?: number;
 ```
 
 Defined in: [web-bot-auth/src/index.ts:57](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L57)
@@ -356,7 +356,7 @@ Allowed verification clock skew in seconds. Default: 5. Never permits future dir
 ##### directorySignatureTTL?
 
 ```ts
-optional directorySignatureTTL?: number;
+directorySignatureTTL?: number;
 ```
 
 Defined in: [web-bot-auth/src/index.ts:55](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L55)
@@ -368,7 +368,7 @@ Directory-signature lifetime in seconds, including up to five seconds of backdat
 ##### ~~directoryURL?~~
 
 ```ts
-optional directoryURL?: string;
+directoryURL?: string;
 ```
 
 Defined in: [web-bot-auth/src/index.ts:51](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L51)
@@ -382,7 +382,7 @@ Use `signatureAgent.uri`. Also a direct HTTPS directory endpoint.
 ##### signatureAgent?
 
 ```ts
-optional signatureAgent?: SignatureAgentConfig;
+signatureAgent?: SignatureAgentConfig;
 ```
 
 Defined in: [web-bot-auth/src/index.ts:49](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L49)
@@ -394,7 +394,7 @@ Signature-Agent URI. Defaults to the well-known directory URL at the local domai
 ##### signatureTTL?
 
 ```ts
-optional signatureTTL?: number;
+signatureTTL?: number;
 ```
 
 Defined in: [web-bot-auth/src/index.ts:53](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L53)
@@ -418,7 +418,7 @@ Constructor options for [WebBotAuthProfile](#webbotauthprofile).
 ##### discoveryFetch?
 
 ```ts
-optional discoveryFetch?: WebBotAuthDiscoveryFetch;
+discoveryFetch?: WebBotAuthDiscoveryFetch;
 ```
 
 Defined in: [web-bot-auth/src/index.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L69)
@@ -430,7 +430,7 @@ Required for verification. Must enforce Web PKI and public-address connection pi
 ##### domain?
 
 ```ts
-optional domain?: string;
+domain?: string;
 ```
 
 Defined in: [web-bot-auth/src/index.ts:63](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L63)
@@ -442,7 +442,7 @@ Agent FQDN the profile signs for (e.g. `agent.example`). Required for signing; n
 ##### identityResolver?
 
 ```ts
-optional identityResolver?: RefreshingIdentityResolver;
+identityResolver?: RefreshingIdentityResolver;
 ```
 
 Defined in: [web-bot-auth/src/index.ts:67](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L67)
@@ -454,7 +454,7 @@ Required for DNSid WBA verification; acceptance is enforced on every invocation.
 ##### keyProvider?
 
 ```ts
-optional keyProvider?: KeyProvider;
+keyProvider?: KeyProvider;
 ```
 
 Defined in: [web-bot-auth/src/index.ts:65](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L65)
@@ -466,7 +466,7 @@ Key provider holding the agent's Ed25519 operational key. Required for signing.
 ##### webBotAuth?
 
 ```ts
-optional webBotAuth?: WebBotAuthConfig;
+webBotAuth?: WebBotAuthConfig;
 ```
 
 Defined in: [web-bot-auth/src/index.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L71)
@@ -490,7 +490,7 @@ Per-request overrides for [WebBotAuthProfile.createWebBotAuthSignedRequest](#cre
 ##### additionalComponents?
 
 ```ts
-optional additionalComponents?: ComponentIdentifier[];
+additionalComponents?: ComponentIdentifier[];
 ```
 
 Defined in: [web-bot-auth/src/index.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L77)
@@ -502,7 +502,7 @@ Extra covered components appended to `@authority`, keyed `signature-agent`, and 
 ##### ttl?
 
 ```ts
-optional ttl?: number;
+ttl?: number;
 ```
 
 Defined in: [web-bot-auth/src/index.ts:79](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/index.ts#L79)
@@ -528,7 +528,7 @@ Defined in: [web-bot-auth/src/verify.ts:16](https://github.com/dnsid-ai/dnsid-ts
 ##### allowSignatureAgentDomain?
 
 ```ts
-optional allowSignatureAgentDomain?: boolean;
+allowSignatureAgentDomain?: boolean;
 ```
 
 Defined in: [web-bot-auth/src/verify.ts:20](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/verify.ts#L20)
@@ -540,7 +540,7 @@ Explicit permission to use the signed Signature-Agent host as signer identity. D
 ##### consumeNonce?
 
 ```ts
-optional consumeNonce?: (entry, signal) => Promise<boolean>;
+consumeNonce?: (entry, signal) => Promise<boolean>;
 ```
 
 Defined in: [web-bot-auth/src/verify.ts:30](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/verify.ts#L30)
@@ -581,7 +581,7 @@ errors fail closed. Without this policy, valid requests can be replayed.
 ##### discovery?
 
 ```ts
-optional discovery?: object;
+discovery?: object;
 ```
 
 Defined in: [web-bot-auth/src/verify.ts:22](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/verify.ts#L22)
@@ -599,7 +599,7 @@ uri: string;
 ##### peerCert?
 
 ```ts
-optional peerCert?: TLSCertificate;
+peerCert?: TLSCertificate;
 ```
 
 Defined in: [web-bot-auth/src/verify.ts:26](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/verify.ts#L26)
@@ -611,7 +611,7 @@ Current application peer, never the directory endpoint certificate.
 ##### requiredComponents?
 
 ```ts
-optional requiredComponents?: ComponentIdentifier[];
+requiredComponents?: ComponentIdentifier[];
 ```
 
 Defined in: [web-bot-auth/src/verify.ts:24](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/verify.ts#L24)
@@ -623,7 +623,7 @@ Extra request coverage required by application policy, including exact component
 ##### signal?
 
 ```ts
-optional signal?: AbortSignal;
+signal?: AbortSignal;
 ```
 
 Defined in: [protocol/src/verification-budget.ts:6](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verification-budget.ts#L6)
@@ -637,7 +637,7 @@ Defined in: [protocol/src/verification-budget.ts:6](https://github.com/dnsid-ai/
 ##### signerDomain?
 
 ```ts
-optional signerDomain?: string;
+signerDomain?: string;
 ```
 
 Defined in: [web-bot-auth/src/verify.ts:18](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/web-bot-auth/src/verify.ts#L18)
@@ -649,7 +649,7 @@ Trusted expected signer. Discovery cannot delegate to another host.
 ##### timeoutMs?
 
 ```ts
-optional timeoutMs?: number;
+timeoutMs?: number;
 ```
 
 Defined in: [protocol/src/verification-budget.ts:5](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/verification-budget.ts#L5)
