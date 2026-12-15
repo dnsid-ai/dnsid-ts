@@ -1,6 +1,9 @@
 version: 2
 updates:
   - package-ecosystem: npm
+    groups:
+      npm-updates:
+        patterns: ["*"]
     directory: /
     schedule:
       interval: weekly
@@ -9,6 +12,9 @@ updates:
       default-days: 7
   # Keep pinned action SHAs from aging silently
   - package-ecosystem: github-actions
+    groups:
+      github-actions-updates:
+        patterns: ["*"]
     directory: /
     schedule:
       interval: weekly
