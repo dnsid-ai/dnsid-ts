@@ -14,6 +14,8 @@ import {
   validateExactOIDCIssuer,
 } from '@dnsid-ai/oidc';
 import { ArgumentError, VerificationError, fromBase64Url, jwkThumbprint, toArrayBuffer, toBase64Url } from '@dnsid-ai/protocol';
+import { verifyDPoPProof } from '@dnsid-ai/jose';
+import { LocalKeyProvider } from '@dnsid-ai/sdk/node';
 import type { DnsIdJWK, KeyProvider, VerifiedDomain } from '@dnsid-ai/protocol';
 
 let privateKey: CryptoKey;
@@ -502,6 +504,30 @@ describe('OIDCProfile', () => {
       tokenEndpoint: 'https://issuer.example.com/token',
       audience: 'rp.example.com',
     })).rejects.toThrow('OIDC token endpoint redirects are not allowed');
+  });
+
+  it('binds the token exchange to the proof key and requires the requested token type', async () => {
+    const response = json({ access_token: 'token', token_type: 'DPoP' });
+    response.headers.set('DPoP-Nonce', 'next');
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(response)
+      .mockResolvedValueOnce(json({ access_token: 'token', token_type: 'Bearer' }))
+      .mockResolvedValueOnce(json({ access_token: 'token', token_type: 'DPoP' }));
+    const opts = {
+      domain: 'agent.example.com', audience: 'rp.example.com', keyProvider: keyProvider(),
+      issuer: discovery.issuer, tokenEndpoint: discovery.token_endpoint, fetch,
+    };
+    const proofKey = await LocalKeyProvider.generate('ES256');
+    const dpop = { keyProvider: proofKey, nonce: 'issued' };
+    const token = await mintOIDCToken({ ...opts, dpop });
+    const proof = await verifyDPoPProof({
+      purpose: 'token-endpoint', method: 'POST', uri: opts.tokenEndpoint,
+      headers: new Headers(fetch.mock.calls[0]![1].headers), expectedNonce: 'issued', checkAndRecord: () => true,
+    });
+    expect(proof.jkt).toBe(await jwkThumbprint(await proofKey.signingKey()));
+    expect(token).toMatchObject({ tokenType: 'DPoP', dpopJkt: proof.jkt, dpopNonce: 'next' });
+    await expect(mintOIDCToken({ ...opts, dpop })).rejects.toThrow('token_type must be DPoP');
+    await expect(mintOIDCToken(opts)).rejects.toThrow('token_type must be Bearer');
   });
 
   it('passes requested scopes and omits empty scope values', async () => {

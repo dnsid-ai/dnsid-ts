@@ -24,6 +24,8 @@ const joseProfile = createJoseProfile({
 
 ## DPoP (RFC 9449)
 
+Proof creation and verification require an absolute HTTPS URI, including for loopback requests.
+
 ```ts
 import { createDPoPProof, verifyDPoPProof } from '@dnsid-ai/jose';
 

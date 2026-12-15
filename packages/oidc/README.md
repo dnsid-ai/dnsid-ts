@@ -61,7 +61,8 @@ Configure either:
 ## DPoP-bound tokens
 
 Pass `dpop` to `mintOIDCToken`, `mintToken`, `exchangeOIDCToken`, or `getOIDCToken`.
-The issuer must return a DPoP token. Without this option, only Bearer tokens are accepted.
+With `dpop`, the token endpoint must use HTTPS even when `allowHttpLoopbackIssuer` is enabled.
+The issuer must return a DPoP token. Without `dpop`, only Bearer tokens are accepted.
 
 ```ts
 import { attachDPoPProof, readDPoPResourceResponse } from '@dnsid-ai/jose';
