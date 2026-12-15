@@ -103,6 +103,15 @@ For source checkouts, Foundry defaults to managed trust when neither a trust
 selection nor a log registry is supplied. Keep the original explicit trust
 or injected registry. Reopen with the same account, exact name, key source
 and store. Old `proof-pending` operations continue without a nonce exchange.
+
+If you passed `providerReference` to `create()`, pass the same non-secret
+object values when reopening, even if you configured the provider without
+injecting `keyProvider`. If you omitted it, continue to omit it. An interrupted
+rotation uses the original reference. Do not replace it with a key thumbprint
+or the new KMS key ID. For configured AWS, keep the original `keySource.keyRef`
+and settings too. Foundry checks the AWS configuration separately and uses
+saved lifecycle state to select the active and pending keys.
+
 If a saved profile or key binding fails to reopen, keep the previous checkout
 and original state. Do not edit the recovery document. Before using `rotate()`,
 stop other signers and ensure the provider can restore pending and retained
