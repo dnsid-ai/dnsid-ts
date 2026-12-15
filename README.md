@@ -1,5 +1,7 @@
 # DNSid TypeScript SDK
 
+**[Upgrade to 0.41.0](UPGRADING-0.41.0.md)** — Check AWS key IDs and finish pending rotations before upgrading.
+
 Cryptographically verifiable identity for agents, anchored in DNS. DNSid binds an agent's identity to a domain the operator controls — a DNS TXT record plus JWKS documents — so any peer can verify who an agent is with nothing but DNS and HTTPS.
 
 Node-specific packages, subpaths, tooling, and the CLI require Node.js 22.23.4+ (22.x),
