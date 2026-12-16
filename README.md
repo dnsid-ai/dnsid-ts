@@ -157,7 +157,7 @@ import { createNodeIdentityManagerFromEnvironment } from '@dnsid-ai/sdk/node';
 const idm = await createNodeIdentityManagerFromEnvironment();
 ```
 
-Configuration follows one rule: **loaders parse; constructors default.** `loadEnvironment()`, `loadFile(path)`, and `loadCliDirectory(dir)` each return only the fields present in their source as a `LoadedConfig` (`dnsid`, `logTrust`, `registry`, `keySource`); `mergeLoadedConfig(base, overlay)` combines sources field-wise (presence wins, lists replace, `logTrust` atomic); `constructIdentityManager(loaded, deps)` fills `deps.logRegistry` from `logTrust` and key providers from `keySource` only when you did not supply them, then calls the ordinary constructor, which applies every default and validation. The one-call constructors are exactly `Load → Merge → Construct`:
+Configuration follows one rule: **loaders parse; constructors default.** `loadEnvironment()`, `loadFile(path)`, `loadDocument(document, sourceLabel?)`, and `loadCliDirectory(dir)` each return only the fields present in their source as a `LoadedConfig` (`dnsid`, `logTrust`, `registry`, `keySource`); `mergeLoadedConfig(base, overlay)` combines sources field-wise (presence wins, lists replace, `logTrust` atomic); `constructIdentityManager(loaded, deps)` fills `deps.logRegistry` from `logTrust` and key providers from `keySource` only when you did not supply them, then calls the ordinary constructor, which applies every default and validation. The one-call constructors are exactly `Load → Merge → Construct`:
 
 ```ts
 import { constructIdentityManager, loadEnvironment, loadFile, mergeLoadedConfig } from '@dnsid-ai/sdk/node';

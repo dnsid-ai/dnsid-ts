@@ -161,46 +161,55 @@ export async function loadEnvironment(env: EnvironmentSource = process.env): Pro
  * values, and duplicate members are rejected; semantic `dnsid` validation stays with the constructor.
  */
 export async function loadFile(filePath: string): Promise<LoadedConfig> {
-  const root = jsonObject(await fs.readFile(filePath), filePath);
-  rejectUnknown(root, filePath, ['dnsid', 'logTrust', 'registry', 'foundry', 'registration', 'keySource']);
+  return loadDocument(jsonObject(await fs.readFile(filePath), filePath), filePath);
+}
+
+/**
+ * Validates a decoded JSON deployment object using the same rules as {@link loadFile}.
+ * The source label is for diagnostics only. Callers must check for duplicate members
+ * when decoding JSON, before repeated names are lost.
+ */
+export function loadDocument(document: unknown, sourceLabel = 'deployment'): LoadedConfig {
+  const root = object(document, sourceLabel);
+  rejectUnknown(root, sourceLabel, ['dnsid', 'logTrust', 'registry', 'foundry', 'registration', 'keySource']);
   const loaded: LoadedConfig = {};
-  if (root.dnsid !== undefined) loaded.dnsid = validateLoadedDnsidConfig(root.dnsid, `${filePath}: dnsid`);
+  if (root.dnsid !== undefined) loaded.dnsid = validateLoadedDnsidConfig(root.dnsid, `${sourceLabel}: dnsid`);
   if (root.logTrust !== undefined) {
-    const trust = object(root.logTrust, `${filePath}: logTrust`);
-    rejectUnknown(trust, `${filePath}: logTrust`, ['managed', 'profiles', 'discovery', 'policyUrl']);
+    const trust = object(root.logTrust, `${sourceLabel}: logTrust`);
+    rejectUnknown(trust, `${sourceLabel}: logTrust`, ['managed', 'profiles', 'discovery', 'policyUrl']);
     if (trust.profiles !== undefined && !Array.isArray(trust.profiles)) throw new ArgumentError('logTrust.profiles must be an array');
     loaded.logTrust = definedEntries({
-      managed: optional(trust, 'managed', 'boolean', `${filePath}: logTrust`),
-      discovery: optional(trust, 'discovery', 'boolean', `${filePath}: logTrust`),
-      profiles: trust.profiles?.map(profile => object(profile, `${filePath}: logTrust.profiles`)),
-      policyUrl: optional(trust, 'policyUrl', 'string', `${filePath}: logTrust`),
+      managed: optional(trust, 'managed', 'boolean', `${sourceLabel}: logTrust`),
+      discovery: optional(trust, 'discovery', 'boolean', `${sourceLabel}: logTrust`),
+      profiles: trust.profiles?.map(profile => object(profile, `${sourceLabel}: logTrust.profiles`)),
+      policyUrl: optional(trust, 'policyUrl', 'string', `${sourceLabel}: logTrust`),
     });
   }
   if (root.registry !== undefined) {
-    const registry = object(root.registry, `${filePath}: registry`);
-    rejectUnknown(registry, `${filePath}: registry`, ['registryUrl', 'api']);
-    loaded.registry = compact({ registryUrl: optional(registry, 'registryUrl', 'string', `${filePath}: registry`),
+    const registry = object(root.registry, `${sourceLabel}: registry`);
+    rejectUnknown(registry, `${sourceLabel}: registry`, ['registryUrl', 'api']);
+    loaded.registry = compact({ registryUrl: optional(registry, 'registryUrl', 'string', `${sourceLabel}: registry`),
       api: registry.api === undefined ? undefined : validateRegistryApi(registry.api) });
   }
   if (root.foundry !== undefined) {
-    const foundry = object(root.foundry, `${filePath}: foundry`);
-    rejectUnknown(foundry, `${filePath}: foundry`, ['organizationId', 'governanceId']);
+    const foundry = object(root.foundry, `${sourceLabel}: foundry`);
+    rejectUnknown(foundry, `${sourceLabel}: foundry`, ['organizationId', 'governanceId']);
     loaded.foundry = compact(Object.fromEntries(['organizationId', 'governanceId'].map(key => {
-      const value = optional(foundry, key, 'string', `${filePath}: foundry`);
+      const value = optional(foundry, key, 'string', `${sourceLabel}: foundry`);
       return [key, value?.trim() ? value : undefined];
     })));
   }
   if (root.registration !== undefined) {
-    const registration = object(root.registration, `${filePath}: registration`);
-    rejectUnknown(registration, `${filePath}: registration`, ['organizationId', 'governanceId', 'entityKeyUrl']);
+    const registration = object(root.registration, `${sourceLabel}: registration`);
+    rejectUnknown(registration, `${sourceLabel}: registration`, ['organizationId', 'governanceId', 'entityKeyUrl']);
     loaded.registration = compact({
-      organizationId: optional(registration, 'organizationId', 'string', `${filePath}: registration`),
-      governanceId: optional(registration, 'governanceId', 'string', `${filePath}: registration`),
-      entityKeyUrl: optional(registration, 'entityKeyUrl', 'string', `${filePath}: registration`),
+      organizationId: optional(registration, 'organizationId', 'string', `${sourceLabel}: registration`),
+      governanceId: optional(registration, 'governanceId', 'string', `${sourceLabel}: registration`),
+      entityKeyUrl: optional(registration, 'entityKeyUrl', 'string', `${sourceLabel}: registration`),
     });
   }
   if (root.keySource !== undefined) {
-    const source = object(root.keySource, `${filePath}: keySource`);
+    const source = { ...object(root.keySource, `${sourceLabel}: keySource`) };
     rejectUnknown(source, 'keySource', ['provider', 'keyRef', 'generation', 'settings', 'cliDirectory', 'keyStorePath', 'entityKeyPath']);
     for (const field of ['provider', 'keyRef', 'cliDirectory', 'keyStorePath', 'entityKeyPath']) {
       const value = optional(source, field, 'string', 'keySource');

@@ -7,7 +7,7 @@ The root `@dnsid-ai/sdk` entrypoint is runtime-neutral: callers inject DNS resol
 ## Package layout
 
 - **Root export (`@dnsid-ai/sdk`)** — runtime-neutral. No Node built-ins, `Buffer`, filesystem, or `undici` imports; you inject `dnsResolver`, `fetchJson`, and key providers. Safe to bundle for browsers and other non-Node runtimes. Its managed C2SP workflows use the portable writer-only binding entrypoint.
-- **`@dnsid-ai/sdk/node` subpath** — Node conveniences: `LocalKeyProvider`, configuration loaders (`loadEnvironment`, `loadFile`, `loadCliDirectory`, `mergeLoadedConfig`, `constructIdentityManager`), `createNodeIdentityManager`, and the one-call `createNodeIdentityManagerFromEnvironment` / `FromDnsid` / `FromFile`. Loads the optional `@dnsid-ai/transport` peer when HTTPS defaults are needed.
+- **`@dnsid-ai/sdk/node` subpath** — Node conveniences: `LocalKeyProvider`, configuration loaders (`loadEnvironment`, `loadFile`, `loadDocument`, `loadCliDirectory`, `mergeLoadedConfig`, `constructIdentityManager`), `createNodeIdentityManager`, and the one-call `createNodeIdentityManagerFromEnvironment` / `FromDnsid` / `FromFile`. Loads the optional `@dnsid-ai/transport` peer when HTTPS defaults are needed.
 - **OIDC lives in `@dnsid-ai/oidc`** — deliberately not re-exported from the root because its default transport is Node-bound, and private-key token minting belongs server-side. Import it directly.
 
 ## Install
@@ -169,6 +169,10 @@ const idm = await createNodeIdentityManagerFromEnvironment();
 shape over `loadCliDirectory` and `loadFile`. Compose sources yourself with `mergeLoadedConfig`
 (field-wise, presence wins, lists replace, `logTrust` atomic). Supplied `deps` always win over loaded
 `logTrust` and `keySource`. The environment schema is in the repository README.
+
+If you already decoded the deployment JSON, call `loadDocument(document, sourceLabel?)`
+from `@dnsid-ai/sdk/node`. It validates the object synchronously without reading a file.
+The label identifies the source in errors. Check for duplicate members during decoding.
 
 ```ts
 import { createNodeIdentityManager, LocalKeyProvider } from '@dnsid-ai/sdk/node';

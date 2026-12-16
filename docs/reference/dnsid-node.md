@@ -8,7 +8,7 @@ description: "Node.js conveniences: local file-backed keys, env config, Node ide
 Node.js conveniences for DNSid — the `@dnsid-ai/sdk/node` subpath.
 
 Provides `LocalKeyProvider` (filesystem-backed key storage), the configuration loaders
-(`loadEnvironment`, `loadFile`, `loadCliDirectory` → `mergeLoadedConfig` → `constructIdentityManager`),
+(`loadEnvironment`, `loadFile`, `loadDocument`, `loadCliDirectory` → `mergeLoadedConfig` → `constructIdentityManager`),
 the one-call [createNodeIdentityManagerFromEnvironment](#createnodeidentitymanagerfromenvironment) / [createNodeIdentityManagerFromDnsid](#createnodeidentitymanagerfromdnsid) /
 [createNodeIdentityManagerFromFile](#createnodeidentitymanagerfromfile) constructors, and [createNodeIdentityManager](#createnodeidentitymanager), which
 defaults DNS resolution and HTTPS JSON fetching to the optional `@dnsid-ai/transport` peer.
@@ -912,7 +912,7 @@ Connect-style middleware, usable with Express, Connect, or a plain `node:http` h
 function constructIdentityManager(loaded, deps?): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:373](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L373)
+Defined in: [packages/sdk/src/config-loading.ts:382](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L382)
 
 Fills `deps.logRegistry` from `logTrust` and key providers from `keySource` only when the caller
 did not supply them, then calls [createNodeIdentityManager](#createnodeidentitymanager). Adds no configuration values.
@@ -991,7 +991,7 @@ function createNodeIdentityManagerFromDnsid(
 ): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:584](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L584)
+Defined in: [packages/sdk/src/config-loading.ts:593](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L593)
 
 #### Parameters
 
@@ -1025,7 +1025,7 @@ function createNodeIdentityManagerFromEnvironment(
 ): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:580](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L580)
+Defined in: [packages/sdk/src/config-loading.ts:589](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L589)
 
 #### Parameters
 
@@ -1059,7 +1059,7 @@ function createNodeIdentityManagerFromFile(
 ): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:588](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L588)
+Defined in: [packages/sdk/src/config-loading.ts:597](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L597)
 
 #### Parameters
 
@@ -1117,7 +1117,7 @@ Creates a verification-only IdentityManager with Node.js DNS and HTTPS defaults 
 function createRegistryClientFromEnvironment(env?, options?): Promise<RegistryClient>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:593](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L593)
+Defined in: [packages/sdk/src/config-loading.ts:602](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L602)
 
 `RegistryClient` from `DNSID_REGISTRY_URL`, `DNSID_REGISTRY_API` and `DNSID_API_KEY`; explicit options win, including transport overrides. v1 defaults to the local registry; v2 requires an explicit URL.
 
@@ -1181,7 +1181,7 @@ sent directly and are not signed.
 function loadCliDirectory(dnsidDir?): Promise<LoadedConfig>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:290](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L290)
+Defined in: [packages/sdk/src/config-loading.ts:299](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L299)
 
 Reads a DNSid CLI directory (`~/.dnsid` by default): `config.json`, following a root `domain`
 pointer to `<domain>/config.json` when that file exists. Maps the snake_case publication fields
@@ -1197,6 +1197,36 @@ Never consults `DNSID_CONFIG_DIR`.
 #### Returns
 
 `Promise`\<[`LoadedConfig`](#loadedconfig)\>
+
+***
+
+<a id="loaddocument"></a>
+
+### loadDocument()
+
+```ts
+function loadDocument(document, sourceLabel?): LoadedConfig;
+```
+
+Defined in: [packages/sdk/src/config-loading.ts:172](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L172)
+
+Validates a decoded JSON deployment object using the same rules as [loadFile](#loadfile).
+The source label is for diagnostics only. Callers must check for duplicate members
+when decoding JSON, before repeated names are lost.
+
+#### Parameters
+
+##### document
+
+`unknown`
+
+##### sourceLabel?
+
+`string` = `'deployment'`
+
+#### Returns
+
+[`LoadedConfig`](#loadedconfig)
 
 ***
 
@@ -1257,7 +1287,7 @@ values, and duplicate members are rejected; semantic `dnsid` validation stays wi
 function logRegistryFromTrust(trust, transport): Promise<LogRegistry>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:472](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L472)
+Defined in: [packages/sdk/src/config-loading.ts:481](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L481)
 
 Builds a [LogRegistry](https://docs.dnsid.ai/reference/ts/dnsid-classes/#logregistry) from a validated [LogTrust](#logtrust-1) selection and transport configuration.
 
@@ -1286,7 +1316,7 @@ Builds a [LogRegistry](https://docs.dnsid.ai/reference/ts/dnsid-classes/#logregi
 function mergeLoadedConfig(base, overlay): LoadedConfig;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:330](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L330)
+Defined in: [packages/sdk/src/config-loading.ts:339](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L339)
 
 Field-wise merge; presence wins, not truthiness. Lists replace. `logTrust` is replaced as a
 whole section when `overlay` sets any variant. Operational key-source fields replace together;
@@ -1322,7 +1352,7 @@ function operationalKeyProvider(
 | undefined>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:497](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L497)
+Defined in: [packages/sdk/src/config-loading.ts:506](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L506)
 
 `cliDirectory` wins over `keyStorePath`; neither leaves `deps.keyProvider` absent for the constructor to reject.
 
@@ -1366,7 +1396,7 @@ Defined in: [packages/sdk/src/config-loading.ts:497](https://github.com/dnsid-ai
 function validateKeySource(source?): Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:522](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L522)
+Defined in: [packages/sdk/src/config-loading.ts:531](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L531)
 
 Validate selected-only availability before discovery or mutation; injected providers bypass this.
 
@@ -1390,7 +1420,7 @@ Validate selected-only availability before discovery or mutation; injected provi
 function validateLogTrust(trust): void;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:417](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L417)
+Defined in: [packages/sdk/src/config-loading.ts:426](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L426)
 
 Validates a configured [LogTrust](#logtrust-1) selection and rejects empty, unknown, or disallowed variants with `ArgumentError`.
 
