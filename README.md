@@ -13,10 +13,10 @@ entrypoint is also safe to bundle for browsers.
 
 | Area | Supported/tested baseline | Notes |
 | --- | --- | --- |
-| Node.js | Node.js 22.23.4 in CI; Node-bound package metadata requires `^22.23.4 \|\| ^24.22.1 \|\| >=26.12.1`. | `@dnsid-ai/transport`, `@dnsid-ai/oidc`, `@dnsid-ai/foundry`, `@dnsid-ai/key-aws`, `@dnsid-ai/key-gcp`, the `@dnsid-ai/sdk/node` subpath, examples, and development tooling are Node-oriented. |
+| Node.js | Node.js 22.23.4 in CI; Node-bound package metadata requires `^22.23.4 \|\| ^24.22.1 \|\| >=26.12.1`. | `@dnsid-ai/transport`, `@dnsid-ai/oidc`, `@dnsid-ai/key-aws`, `@dnsid-ai/key-gcp`, the `@dnsid-ai/sdk/node` subpath, examples, and development tooling are Node-oriented. |
 | Browser and non-Node runtimes | Root `@dnsid-ai/sdk` entrypoint and runtime-neutral packages can be bundled when callers inject DNS, JSON fetch, cache, log, and key-provider implementations. | The SDK ships `createDohResolver`, `createBrowserJsonFetcher`, and `createBrowserC2spResourceFetcher` for browsers, but no defaults: callers must inject them and choose the DoH endpoint. DNSSEC state comes from the DoH resolver's AD bit; the SDK does not validate DNSSEC itself. There is no browser key custody. Do not put private signing keys in browser/client code. |
 | TypeScript | `typescript` 6.0.3 from `package-lock.json`; `tsconfig.json` targets ES2022 with `module: ESNext`, `moduleResolution: bundler`, `strict: true`, and `lib: ["ES2022", "dom"]`. | Published packages include declaration files from `tsup --dts`. |
-| Registry management | Identity Digital v1 (`/api/v1`, default); Open DNSid Server v2 (`/v2`, contract 0.3.0). | Select `RegistryClient({ api: 'v2', baseUrl })` or `DNSID_REGISTRY_API=v2`; v2 requires an explicit URL. Foundry requires v1. |
+| Registry management | Identity Digital v1 (`/api/v1`, default); Open DNSid Server v2 (`/v2`, contract 0.3.0). | Select `RegistryClient({ api: 'v2', baseUrl })` or `DNSID_REGISTRY_API=v2`; v2 requires an explicit URL. |
 | Module formats | ESM and CommonJS package exports. | Packages use `type: "module"` and expose both `import` (`dist/*.js`) and `require` (`dist/*.cjs`) entries. |
 | Runtime dependencies | Locked by npm lockfile v3 and installed in CI with `npm ci`. Current key versions: `@noble/curves` 2.4.0, `@noble/hashes` 2.4.0, `jose` 6.2.4, `structured-headers` 2.0.3, `undici` 8.12.3, `uuid` 14.0.1. | Published packages declare semver ranges; applications should use their own lockfile and upgrade through normal dependency review. |
 | Package manager | npm with the committed `package-lock.json`. | CI uses `npm ci`; other package managers are not part of the tested baseline. |
@@ -92,7 +92,6 @@ A runnable version lives in [`examples/validate-domain`](examples/validate-domai
 | `@dnsid-ai/http-signatures` | DNSid RFC 9421 HTTP Message Signatures profile helpers. |
 | `@dnsid-ai/web-bot-auth` | DNSid Web Bot Auth request signing/verification and signed key directories. |
 | `@dnsid-ai/registry` | Registry client and TXT publishing helpers. |
-| `@dnsid-ai/foundry` | Private, unreleased Node.js Known Foundry creation and durable recovery. Server acceptance gates remain open; see the [package README](packages/foundry/README.md). |
 | `@dnsid-ai/log-c2sp-tlog` | Portable C2SP lifecycle reader/verifier with Node transport defaults and an injected browser transport; `/writer` and `/version` subpaths support lightweight consumers. |
 | `@dnsid-ai/key-aws` | AWS KMS-backed key provider. |
 
@@ -157,7 +156,7 @@ import { createNodeIdentityManagerFromEnvironment } from '@dnsid-ai/sdk/node';
 const idm = await createNodeIdentityManagerFromEnvironment();
 ```
 
-Configuration follows one rule: **loaders parse; constructors default.** `loadEnvironment()`, `loadFile(path)`, `loadDocument(document, sourceLabel?)`, and `loadCliDirectory(dir)` each return only the fields present in their source as a `LoadedConfig` (`dnsid`, `logTrust`, `registry`, `keySource`); `mergeLoadedConfig(base, overlay)` combines sources field-wise (presence wins, lists replace, `logTrust` atomic); `constructIdentityManager(loaded, deps)` fills `deps.logRegistry` from `logTrust` and key providers from `keySource` only when you did not supply them, then calls the ordinary constructor, which applies every default and validation. The one-call constructors are exactly `Load → Merge → Construct`:
+Configuration follows one rule: **loaders parse; constructors default.** `loadEnvironment()`, `loadFile(path)`, `loadDocument(document, sourceLabel?)`, and `loadCliDirectory(dir)` each return only the fields present in their source as a `LoadedConfig` (`dnsid`, `logTrust`, `registry`, `registration`, `keySource`); `mergeLoadedConfig(base, overlay)` combines sources field-wise (presence wins, lists replace, `logTrust` atomic); `constructIdentityManager(loaded, deps)` fills `deps.logRegistry` from `logTrust` and key providers from `keySource` only when you did not supply them, then calls the ordinary constructor, which applies every default and validation. The one-call constructors are exactly `Load → Merge → Construct`:
 
 ```ts
 import { constructIdentityManager, loadEnvironment, loadFile, mergeLoadedConfig } from '@dnsid-ai/sdk/node';
@@ -190,6 +189,23 @@ const idm = await createNodeIdentityManagerFromDnsid(); // ~/.dnsid; pass a dire
 The CLI loader maps the persisted publication fields as written. A `config.json` missing `status_url` or `log_ref` fails construction with `ArgumentError` unless the overlay supplies the field; nothing is derived from `server_url`.
 
 `@dnsid-ai/transport` is an optional peer of `@dnsid-ai/sdk`; it provides the Node DNS and HTTPS defaults. DNSSEC modes are: `auto` (default), which rejects `FAILED` and permits `VALID`, `UNSIGNED`, or `UNKNOWN`; `validated`, which permits `VALID` or `UNSIGNED`; and `required`, which permits only `VALID`.
+
+### Migrating mixed deployment files
+
+`@dnsid-ai/sdk/node` no longer exports `FoundryConfig` or includes `foundry` in
+`LoadedConfig`. Both `loadFile` and `loadDocument` reject a top-level `foundry`
+member, even if it is empty.
+
+For DNSid alone, remove that member. To keep the file unchanged, use a version
+of `@knownsystems/sdk` that provides these Node exports:
+
+```ts
+import { loadDocument, loadFile, mergeLoadedConfig } from '@knownsystems/sdk/node';
+import type { FoundryConfig, LoadedConfig } from '@knownsystems/sdk/node';
+```
+
+If you used the private Foundry workspace from a source checkout, import the
+workflows from `@knownsystems/sdk/foundry`.
 
 ### Registering an agent
 

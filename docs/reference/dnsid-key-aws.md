@@ -49,11 +49,10 @@ The provider resolves these inputs locally without additional AWS calls.
 snapshots need no migration.
 
 **Before upgrading**, check the signing JWK in verified publications and saved
-Foundry operations. If its `kid` is a KMS ID or ARN, the new thumbprint will
-not match, even for the same key. Use authorized key rotation to update the
-publication before switching. Foundry cannot reopen a saved operation with
-the old binding, even if creation completed. There is no automatic migration
-for these operations. Keep the previous SDK available for recovery.
+operations. If its `kid` is a KMS ID or ARN, the new thumbprint will not
+match, even for the same key. Use authorized key rotation to update the
+publication before switching. Keep the previous SDK available to recover
+operations bound to the old identifier.
 
 For an existing active provider, persist `provider.stateSnapshot()` after
 `generateKey()`, `activate()`, or `supersede()`. The package mutates the supplied

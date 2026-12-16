@@ -92,11 +92,10 @@ verification failures return an indeterminate result with the original `cause`.
 v2 appends a rotation before publishing the new key; activation still waits for
 both verified publication and continuity.
 
-Foundry requires v1 and rejects a v2 selection, including an injected client,
-before onboarding or key provisioning. `UnsupportedRegistry` is shared by
-Foundry, registry and SDK exports; it has `category: 'UnsupportedRegistry'` and
+The registry and SDK packages export the same `UnsupportedRegistry` error.
+It has `category: 'UnsupportedRegistry'` and
 `resumable: false`, `transient: false`, and the selected `api` and `operation`.
-It is not a subclass of `FoundryError`. Injected registry clients and wrappers must report their `registryUrl` and `api`.
+Injected registry clients and wrappers must report their `registryUrl` and `api`.
 
 ### Registry-managed C2SP key rotation
 
@@ -119,9 +118,7 @@ Preparation errors now distinguish permanent failures from temporary availabilit
 non-busy 4xx responses are permanent; 408, 425, 429, and 5xx remain transient.
 After acceptance, a verified `ku` still carrying the exact previous key is a
 transient publication observation, not a permanent binding mismatch. Unexpected
-keys or mismatched accepted-event bindings remain permanent errors. These
-classifications also apply to callers using the managed SDK functions directly,
-not just the Foundry handle.
+keys or mismatched accepted-event bindings remain permanent errors.
 
 Rotation requires `persistRotation`, `setApplicationSigningPaused`,
 `setApplicationSigner`, and `identityManager`. The verifier must return

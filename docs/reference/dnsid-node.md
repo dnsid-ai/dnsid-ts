@@ -419,38 +419,6 @@ Defined in: [packages/sdk/src/local-key-provider.ts:51](https://github.com/dnsid
 
 ## Interfaces
 
-<a id="foundryconfig"></a>
-
-### FoundryConfig
-
-Defined in: [packages/sdk/src/config-loading.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L69)
-
-Optional Known Foundry account expectations, not identity selectors or acceptance policy.
-
-#### Properties
-
-<a id="governanceid"></a>
-
-##### governanceId?
-
-```ts
-governanceId?: string;
-```
-
-Defined in: [packages/sdk/src/config-loading.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L71)
-
-<a id="organizationid"></a>
-
-##### organizationId?
-
-```ts
-organizationId?: string;
-```
-
-Defined in: [packages/sdk/src/config-loading.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L70)
-
-***
-
 <a id="keysource"></a>
 
 ### KeySource
@@ -557,7 +525,7 @@ Defined in: [packages/sdk/src/config-loading.ts:59](https://github.com/dnsid-ai/
 
 ### LoadedConfig
 
-Defined in: [packages/sdk/src/config-loading.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L91)
+Defined in: [packages/sdk/src/config-loading.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L85)
 
 Partial configuration from one source. Every field is present only when sourced.
 
@@ -571,17 +539,7 @@ Partial configuration from one source. Every field is present only when sourced.
 dnsid?: LoadedDnsidConfig;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L92)
-
-<a id="foundry"></a>
-
-##### foundry?
-
-```ts
-foundry?: FoundryConfig;
-```
-
-Defined in: [packages/sdk/src/config-loading.ts:95](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L95)
+Defined in: [packages/sdk/src/config-loading.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L86)
 
 <a id="keysource-1"></a>
 
@@ -591,7 +549,7 @@ Defined in: [packages/sdk/src/config-loading.ts:95](https://github.com/dnsid-ai/
 keySource?: KeySource;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L98)
+Defined in: [packages/sdk/src/config-loading.ts:91](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L91)
 
 <a id="logtrust"></a>
 
@@ -601,7 +559,7 @@ Defined in: [packages/sdk/src/config-loading.ts:98](https://github.com/dnsid-ai/
 logTrust?: LogTrust;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:93](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L93)
+Defined in: [packages/sdk/src/config-loading.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L87)
 
 <a id="registration"></a>
 
@@ -611,7 +569,7 @@ Defined in: [packages/sdk/src/config-loading.ts:93](https://github.com/dnsid-ai/
 registration?: Partial<ManagedRegistrationConfig>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:97](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L97)
+Defined in: [packages/sdk/src/config-loading.ts:90](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L90)
 
 Setup expectations only; never identity or counterparty acceptance defaults.
 
@@ -623,7 +581,7 @@ Setup expectations only; never identity or counterparty acceptance defaults.
 registry?: LoadedRegistryConfig;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L94)
+Defined in: [packages/sdk/src/config-loading.ts:88](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L88)
 
 ***
 
@@ -631,7 +589,7 @@ Defined in: [packages/sdk/src/config-loading.ts:94](https://github.com/dnsid-ai/
 
 ### LoadedDnsidConfig
 
-Defined in: [packages/sdk/src/config-loading.ts:86](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L86)
+Defined in: [packages/sdk/src/config-loading.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L80)
 
 `DnsidConfig` with a partial `identity`: sources may supply some publication fields and leave the rest to an overlay.
 
@@ -649,7 +607,7 @@ Defined in: [packages/sdk/src/config-loading.ts:86](https://github.com/dnsid-ai/
 identity?: Partial<IdentityConfig>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L87)
+Defined in: [packages/sdk/src/config-loading.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L81)
 
 <a id="transport"></a>
 
@@ -685,7 +643,7 @@ Defined in: [packages/protocol/src/types.ts:127](https://github.com/dnsid-ai/dns
 
 ### LoadedRegistryConfig
 
-Defined in: [packages/sdk/src/config-loading.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L80)
+Defined in: [packages/sdk/src/config-loading.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L74)
 
 #### Properties
 
@@ -697,7 +655,7 @@ Defined in: [packages/sdk/src/config-loading.ts:80](https://github.com/dnsid-ai/
 api?: RegistryApi;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:82](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L82)
+Defined in: [packages/sdk/src/config-loading.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L76)
 
 <a id="registryurl"></a>
 
@@ -707,7 +665,7 @@ Defined in: [packages/sdk/src/config-loading.ts:82](https://github.com/dnsid-ai/
 registryUrl?: string;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:81](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L81)
+Defined in: [packages/sdk/src/config-loading.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L75)
 
 ***
 
@@ -787,7 +745,7 @@ Exact log profiles, optionally in addition to managed roots.
 
 ### ManagedRegistrationConfig
 
-Defined in: [packages/sdk/src/config-loading.ts:74](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L74)
+Defined in: [packages/sdk/src/config-loading.ts:68](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L68)
 
 #### Properties
 
@@ -799,9 +757,9 @@ Defined in: [packages/sdk/src/config-loading.ts:74](https://github.com/dnsid-ai/
 entityKeyUrl: string;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L77)
+Defined in: [packages/sdk/src/config-loading.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L71)
 
-<a id="governanceid-1"></a>
+<a id="governanceid"></a>
 
 ##### governanceId?
 
@@ -809,9 +767,9 @@ Defined in: [packages/sdk/src/config-loading.ts:77](https://github.com/dnsid-ai/
 governanceId?: string;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:76](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L76)
+Defined in: [packages/sdk/src/config-loading.ts:70](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L70)
 
-<a id="organizationid-1"></a>
+<a id="organizationid"></a>
 
 ##### organizationId?
 
@@ -819,7 +777,7 @@ Defined in: [packages/sdk/src/config-loading.ts:76](https://github.com/dnsid-ai/
 organizationId?: string;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L75)
+Defined in: [packages/sdk/src/config-loading.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L69)
 
 ***
 
@@ -912,7 +870,7 @@ Connect-style middleware, usable with Express, Connect, or a plain `node:http` h
 function constructIdentityManager(loaded, deps?): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:382](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L382)
+Defined in: [packages/sdk/src/config-loading.ts:366](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L366)
 
 Fills `deps.logRegistry` from `logTrust` and key providers from `keySource` only when the caller
 did not supply them, then calls [createNodeIdentityManager](#createnodeidentitymanager). Adds no configuration values.
@@ -991,7 +949,7 @@ function createNodeIdentityManagerFromDnsid(
 ): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:593](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L593)
+Defined in: [packages/sdk/src/config-loading.ts:577](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L577)
 
 #### Parameters
 
@@ -1025,7 +983,7 @@ function createNodeIdentityManagerFromEnvironment(
 ): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:589](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L589)
+Defined in: [packages/sdk/src/config-loading.ts:573](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L573)
 
 #### Parameters
 
@@ -1059,7 +1017,7 @@ function createNodeIdentityManagerFromFile(
 ): Promise<IdentityManager>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:597](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L597)
+Defined in: [packages/sdk/src/config-loading.ts:581](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L581)
 
 #### Parameters
 
@@ -1117,7 +1075,7 @@ Creates a verification-only IdentityManager with Node.js DNS and HTTPS defaults 
 function createRegistryClientFromEnvironment(env?, options?): Promise<RegistryClient>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:602](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L602)
+Defined in: [packages/sdk/src/config-loading.ts:586](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L586)
 
 `RegistryClient` from `DNSID_REGISTRY_URL`, `DNSID_REGISTRY_API` and `DNSID_API_KEY`; explicit options win, including transport overrides. v1 defaults to the local registry; v2 requires an explicit URL.
 
@@ -1181,7 +1139,7 @@ sent directly and are not signed.
 function loadCliDirectory(dnsidDir?): Promise<LoadedConfig>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:299](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L299)
+Defined in: [packages/sdk/src/config-loading.ts:284](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L284)
 
 Reads a DNSid CLI directory (`~/.dnsid` by default): `config.json`, following a root `domain`
 pointer to `<domain>/config.json` when that file exists. Maps the snake_case publication fields
@@ -1208,7 +1166,7 @@ Never consults `DNSID_CONFIG_DIR`.
 function loadDocument(document, sourceLabel?): LoadedConfig;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:172](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L172)
+Defined in: [packages/sdk/src/config-loading.ts:165](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L165)
 
 Validates a decoded JSON deployment object using the same rules as [loadFile](#loadfile).
 The source label is for diagnostics only. Callers must check for duplicate members
@@ -1238,7 +1196,7 @@ when decoding JSON, before repeated names are lost.
 function loadEnvironment(env?): Promise<LoadedConfig>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:116](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L116)
+Defined in: [packages/sdk/src/config-loading.ts:109](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L109)
 
 Reads configuration from `DNSID_*`. Secrets such as `DNSID_API_KEY` stay out of `LoadedConfig`.
 
@@ -1262,9 +1220,9 @@ Reads configuration from `DNSID_*`. Secrets such as `DNSID_API_KEY` stay out of 
 function loadFile(filePath): Promise<LoadedConfig>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:163](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L163)
+Defined in: [packages/sdk/src/config-loading.ts:156](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L156)
 
-Reads a JSON deployment file: `{ dnsid?, logTrust?, registry?, foundry?, registration?, keySource? }`. Unknown members, mistyped
+Reads a JSON deployment file: `{ dnsid?, logTrust?, registry?, registration?, keySource? }`. Unknown members, mistyped
 values, and duplicate members are rejected; semantic `dnsid` validation stays with the constructor.
 
 #### Parameters
@@ -1287,7 +1245,7 @@ values, and duplicate members are rejected; semantic `dnsid` validation stays wi
 function logRegistryFromTrust(trust, transport): Promise<LogRegistry>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:481](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L481)
+Defined in: [packages/sdk/src/config-loading.ts:465](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L465)
 
 Builds a [LogRegistry](https://docs.dnsid.ai/reference/ts/dnsid-classes/#logregistry) from a validated [LogTrust](#logtrust-1) selection and transport configuration.
 
@@ -1316,7 +1274,7 @@ Builds a [LogRegistry](https://docs.dnsid.ai/reference/ts/dnsid-classes/#logregi
 function mergeLoadedConfig(base, overlay): LoadedConfig;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:339](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L339)
+Defined in: [packages/sdk/src/config-loading.ts:324](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L324)
 
 Field-wise merge; presence wins, not truthiness. Lists replace. `logTrust` is replaced as a
 whole section when `overlay` sets any variant. Operational key-source fields replace together;
@@ -1352,7 +1310,7 @@ function operationalKeyProvider(
 | undefined>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:506](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L506)
+Defined in: [packages/sdk/src/config-loading.ts:490](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L490)
 
 `cliDirectory` wins over `keyStorePath`; neither leaves `deps.keyProvider` absent for the constructor to reject.
 
@@ -1396,7 +1354,7 @@ Defined in: [packages/sdk/src/config-loading.ts:506](https://github.com/dnsid-ai
 function validateKeySource(source?): Promise<void>;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:531](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L531)
+Defined in: [packages/sdk/src/config-loading.ts:515](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L515)
 
 Validate selected-only availability before discovery or mutation; injected providers bypass this.
 
@@ -1420,7 +1378,7 @@ Validate selected-only availability before discovery or mutation; injected provi
 function validateLogTrust(trust): void;
 ```
 
-Defined in: [packages/sdk/src/config-loading.ts:426](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L426)
+Defined in: [packages/sdk/src/config-loading.ts:410](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/sdk/src/config-loading.ts#L410)
 
 Validates a configured [LogTrust](#logtrust-1) selection and rejects empty, unknown, or disallowed variants with `ArgumentError`.
 

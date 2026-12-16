@@ -95,35 +95,6 @@ HTTPS token endpoint and use a resource verifier that authenticates the
 access token, checks the proof against `cnf.jkt` and rejects replay.
 Do not strip `cnf` or accept a bound token as Bearer.
 
-### Foundry
-
-[Foundry](packages/foundry/README.md) is private and excluded from npm
-releases.
-For source checkouts, Foundry defaults to managed trust when neither a trust
-selection nor a log registry is supplied. Keep the original explicit trust
-or injected registry. Reopen with the same account, exact name, key source
-and store. Old `proof-pending` operations continue without a nonce exchange.
-
-If you passed `providerReference` to `create()`, pass the same non-secret
-object values when reopening, even if you configured the provider without
-injecting `keyProvider`. If you omitted it, continue to omit it. An interrupted
-rotation uses the original reference. Do not replace it with a key thumbprint
-or the new KMS key ID. For configured AWS, keep the original `keySource.keyRef`
-and settings too. Foundry checks the AWS configuration separately and uses
-saved lifecycle state to select the active and pending keys.
-
-If a saved profile or key binding fails to reopen, keep the previous checkout
-and original state. Do not edit the recovery document. Before using `rotate()`,
-stop other signers and ensure the provider can restore pending and retained
-keys after restart. After an interruption, reopen with `create()` using the original name and
-call `rotate()` again. Do not generate another pending key.
-
-For configured AWS, use a checkout that includes [the rotation recovery
-fix](https://github.com/dnsid-ai/dnsid-ts/pull/205). It saves KMS references
-for new rotations, but cannot reconstruct references already lost. Injected
-providers must persist their own state. Do not rely on a configured Google
-KMS version alone to recover a pending version after restart.
-
 ## Install and verify
 
 After release, update a staging build first:

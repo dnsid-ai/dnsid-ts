@@ -44,7 +44,7 @@ export function validateRegistryApi(value: unknown): RegistryApi {
   return value;
 }
 
-/** Non-transient unsupported contract or operation; shared with Foundry. */
+/** Non-transient unsupported contract or operation. */
 export class UnsupportedRegistry extends Error {
   readonly category = 'UnsupportedRegistry';
   readonly resumable = false;

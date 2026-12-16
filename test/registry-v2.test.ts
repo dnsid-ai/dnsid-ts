@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { ArgumentError, type DnsIdJWK } from '@dnsid-ai/protocol';
 import { RegistryClient, RegistrationError, UnsupportedRegistry, type SubmissionOptions } from '@dnsid-ai/registry';
-import { create as foundryCreate, UnsupportedRegistry as FoundryUnsupportedRegistry } from '@dnsid-ai/foundry';
 import { issueManagedIdentity, resumeManagedIssuance, type ManagedIssuanceState } from '@dnsid-ai/sdk';
 import { createRegistryClientFromEnvironment, loadEnvironment } from '@dnsid-ai/sdk/node';
 
@@ -99,8 +98,7 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it('has one shared unsupported error, before Foundry provisioning and unsupported I/O', async () => {
-    expect(FoundryUnsupportedRegistry).toBe(UnsupportedRegistry);
+  it('rejects unsupported operations before I/O', async () => {
     const { registry, fetcher } = client();
     for (const call of [() => registry.getOrganizationOnboarding(), () => registry.getIdentityRecordToSign(domain),
       () => registry.triggerVerification(domain), () => registry.verifyAgent(domain), () => registry.unregisterAgent(domain),
@@ -108,8 +106,6 @@ describe('Open DNSid Server 0.3.0 adapter', () => {
       () => registry.registerLiveAgent({ publicKeyJwk: key }, 'creation')]) {
       await expect(call()).rejects.toBeInstanceOf(UnsupportedRegistry);
     }
-    await expect(foundryCreate('agent', { config: { registry: { api: 'v2' } } })).rejects.toBeInstanceOf(UnsupportedRegistry);
-    await expect(foundryCreate('agent', { config: {}, registryClient: registry })).rejects.toBeInstanceOf(UnsupportedRegistry);
     expect(fetcher).not.toHaveBeenCalled();
   });
 
