@@ -2165,7 +2165,7 @@ https://v8.dev/docs/stack-trace-api#customizing-stack-traces
 
 Defined in: [packages/registry/src/index.ts:48](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/registry/src/index.ts#L48)
 
-Non-transient unsupported contract or operation; shared with Foundry.
+Non-transient unsupported contract or operation.
 
 #### Extends
 

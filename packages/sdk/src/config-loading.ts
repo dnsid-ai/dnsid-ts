@@ -65,12 +65,6 @@ export interface KeySource {
   keyStorePath?: string;
 }
 
-/** Optional Known Foundry account expectations, not identity selectors or acceptance policy. */
-export interface FoundryConfig {
-  organizationId?: string;
-  governanceId?: string;
-}
-
 export interface ManagedRegistrationConfig {
   organizationId?: string;
   governanceId?: string;
@@ -92,7 +86,6 @@ export interface LoadedConfig {
   dnsid?: LoadedDnsidConfig;
   logTrust?: LogTrust;
   registry?: LoadedRegistryConfig;
-  foundry?: FoundryConfig;
   /** Setup expectations only; never identity or counterparty acceptance defaults. */
   registration?: Partial<ManagedRegistrationConfig>;
   keySource?: KeySource;
@@ -157,7 +150,7 @@ export async function loadEnvironment(env: EnvironmentSource = process.env): Pro
 // Deployment file
 
 /**
- * Reads a JSON deployment file: `{ dnsid?, logTrust?, registry?, foundry?, registration?, keySource? }`. Unknown members, mistyped
+ * Reads a JSON deployment file: `{ dnsid?, logTrust?, registry?, registration?, keySource? }`. Unknown members, mistyped
  * values, and duplicate members are rejected; semantic `dnsid` validation stays with the constructor.
  */
 export async function loadFile(filePath: string): Promise<LoadedConfig> {
@@ -171,7 +164,7 @@ export async function loadFile(filePath: string): Promise<LoadedConfig> {
  */
 export function loadDocument(document: unknown, sourceLabel = 'deployment'): LoadedConfig {
   const root = object(document, sourceLabel);
-  rejectUnknown(root, sourceLabel, ['dnsid', 'logTrust', 'registry', 'foundry', 'registration', 'keySource']);
+  rejectUnknown(root, sourceLabel, ['dnsid', 'logTrust', 'registry', 'registration', 'keySource']);
   const loaded: LoadedConfig = {};
   if (root.dnsid !== undefined) loaded.dnsid = validateLoadedDnsidConfig(root.dnsid, `${sourceLabel}: dnsid`);
   if (root.logTrust !== undefined) {
@@ -190,14 +183,6 @@ export function loadDocument(document: unknown, sourceLabel = 'deployment'): Loa
     rejectUnknown(registry, `${sourceLabel}: registry`, ['registryUrl', 'api']);
     loaded.registry = compact({ registryUrl: optional(registry, 'registryUrl', 'string', `${sourceLabel}: registry`),
       api: registry.api === undefined ? undefined : validateRegistryApi(registry.api) });
-  }
-  if (root.foundry !== undefined) {
-    const foundry = object(root.foundry, `${sourceLabel}: foundry`);
-    rejectUnknown(foundry, `${sourceLabel}: foundry`, ['organizationId', 'governanceId']);
-    loaded.foundry = compact(Object.fromEntries(['organizationId', 'governanceId'].map(key => {
-      const value = optional(foundry, key, 'string', `${sourceLabel}: foundry`);
-      return [key, value?.trim() ? value : undefined];
-    })));
   }
   if (root.registration !== undefined) {
     const registration = object(root.registration, `${sourceLabel}: registration`);
@@ -341,7 +326,6 @@ export function mergeLoadedConfig(base: LoadedConfig, overlay: LoadedConfig): Lo
     dnsid: mergeDnsid(base.dnsid, overlay.dnsid),
     logTrust: overlay.logTrust ?? base.logTrust,
     registry: mergeSection(base.registry, overlay.registry),
-    foundry: mergeSection(base.foundry, overlay.foundry),
     registration: mergeSection(base.registration, overlay.registration),
     keySource: mergeKeySource(base.keySource, overlay.keySource),
   });

@@ -9,7 +9,7 @@ import { withTemp } from './helpers/cli-directory.ts';
 
 const run = promisify(execFile);
 
-describe('local operational key warning across application restarts (known-foundry#57)', () => {
+describe('local operational key warning across application restarts', () => {
   // Mode: fake-only for publication evidence; real-capable local filesystem/crypto.
   // No warning spy: each fresh Node process writes its native diagnostic to stderr.
   it.each([undefined, 'file'] as const)('warns on both startups with provider %s', provider => withTemp(async root => {

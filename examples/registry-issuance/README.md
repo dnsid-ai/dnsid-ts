@@ -104,8 +104,8 @@ does not transfer an identity between servers.
 
 v2 rejects v1 governance/root/zone/tier/environment selectors, metadata, and
 creation idempotency keys. It has no OIDC issuer, client-controlled signature
-publication, unregister, Live registration, onboarding, remote domain verification, or
-Foundry provisioning. Outside explicit loopback configurations, v2 requires a
+publication, unregister, Live registration, onboarding, or remote domain verification.
+Outside explicit loopback configurations, v2 requires a
 bearer token. See the [registry package](../../packages/registry/README.md#management-apis)
 for the full contract and recovery rules.
 

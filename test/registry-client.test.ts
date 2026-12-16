@@ -741,6 +741,21 @@ describe('RegistryClient', () => {
     }
   });
 
+  it.each([undefined, null, '', 'LIVE.EXAMPLE.'])('reads the optional replay domain: %s', async domain => {
+    const registry = new RegistryClient({ fetch: async () => Response.json({
+      request_id: 'key', agent_id: 'agent-1', status: 'VERIFIED', challenge: '', challenge_message: '', domain,
+    }, { status: 202, headers: { 'Idempotency-Key': 'key' } }) });
+    const response = await registry.registerLiveAgent({ publicKeyJwk: LIVE_JWK }, 'key');
+    expect(response.domain).toBe(domain ? 'live.example' : undefined);
+  });
+
+  it.each(['not a domain', 42, false, {}])('rejects an invalid present replay domain: %j', async domain => {
+    const registry = new RegistryClient({ fetch: async () => Response.json({
+      request_id: 'key', agent_id: 'agent-1', status: 'provider_deferred', challenge: '', challenge_message: '', domain,
+    }, { status: 202, headers: { 'Idempotency-Key': 'key' } }) });
+    await expect(registry.registerLiveAgent({ publicKeyJwk: LIVE_JWK }, 'key')).rejects.toThrow();
+  });
+
   const existing = { id: 'agent-1', name: 'agent', domain: 'Live.Example.', status: 'READY', public_key: LIVE_JWK };
   it.each([LIVE_JWK, { keys: [{ ...LIVE_JWK, kid: 'renamed' }] }])('matches named HTTP 200 by key thumbprint without claiming replay', async public_key => {
     const registry = new RegistryClient({ fetch: async () => Response.json({ ...existing, public_key }) });

@@ -260,7 +260,7 @@ describe('constructIdentityManager() and convenience constructors', () => {
   });
 
 
-  // Mode: fake-only (AWS discovery and publication evidence); Guards: known-foundry#57.
+  // Mode: fake-only (AWS discovery and publication evidence).
   it('binds configuration-selected cloud keys to verified publication and rejects alias changes', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const first = await LocalKeyProvider.generate();
