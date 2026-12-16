@@ -1,4 +1,15 @@
 
+## [0.42.0] - 2026-12-16
+
+### Documentation
+
+- docs: correct Google Cloud KMS support in the TypeScript SDK reference ([#208](https://github.com/dnsid-ai/dnsid-ts/pull/208))
+
+### Features
+
+- feat(sdk): expose loadDocument for decoded deployment configuration ([#210](https://github.com/dnsid-ai/dnsid-ts/pull/210))
+
+
 ## [0.41.0] - 2026-12-15
 
 **[Upgrade guide](https://github.com/dnsid-ai/dnsid-ts/blob/main/UPGRADING-0.41.0.md)** — Check AWS key IDs and finish pending rotations before upgrading.
