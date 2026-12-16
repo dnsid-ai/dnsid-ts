@@ -2191,7 +2191,7 @@ append-only consistency, and lifecycle signatures before returning success.
 canonical(event): Promise<Uint8Array<ArrayBufferLike>>;
 ```
 
-Defined in: [packages/protocol/src/log.ts:69](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L69)
+Defined in: [packages/protocol/src/log.ts:71](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L71)
 
 Returns the canonical byte representation of the event for this log method.
 Used to verify the signatures required by the log method on events read from the log.
@@ -2215,7 +2215,7 @@ MUST produce identical output to Log.canonical for the same supported event.
 keyTimestamp(domain, keyThumbprint): Promise<Date>;
 ```
 
-Defined in: [packages/protocol/src/log.ts:75](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L75)
+Defined in: [packages/protocol/src/log.ts:77](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L77)
 
 Returns the timestamp at which the given key thumbprint was bound to the domain
 (ISSUANCE or KEY_ROTATION event). Used for ka validation.
@@ -2242,7 +2242,7 @@ Returns the timestamp at which the given key thumbprint was bound to the domain
 readEvent(ref): Promise<LogEvent>;
 ```
 
-Defined in: [packages/protocol/src/log.ts:98](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L98)
+Defined in: [packages/protocol/src/log.ts:100](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L100)
 
 Reads a single event by its log reference.
 MUST verify inclusion proof and timestamp proof before returning.
@@ -2265,7 +2265,7 @@ MUST verify inclusion proof and timestamp proof before returning.
 rebuildHistory(domain): Promise<LogEvent[]>;
 ```
 
-Defined in: [packages/protocol/src/log.ts:108](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L108)
+Defined in: [packages/protocol/src/log.ts:110](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L110)
 
 Rebuilds the full event history for the domain in authoritative log order.
 MUST verify inclusion proofs, timestamp proofs, append-only consistency, and
@@ -2300,7 +2300,7 @@ verifyBilateralBinding(
 }>;
 ```
 
-Defined in: [packages/protocol/src/log.ts:78](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L78)
+Defined in: [packages/protocol/src/log.ts:80](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L80)
 
 Verifies draft-01 bilateral ISSUANCE binding for the current TXT record.
 
@@ -2334,7 +2334,7 @@ Verifies draft-01 bilateral ISSUANCE binding for the current TXT record.
 verifyNonRevocation(domain, at): Promise<LoggedStateEvidence>;
 ```
 
-Defined in: [packages/protocol/src/log.ts:92](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L92)
+Defined in: [packages/protocol/src/log.ts:94](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L94)
 
 Verifies that the domain is neither REVOKED nor RETIRED at the given timestamp.
 Raises on a terminal state or if complete, fresh evidence cannot be established.
@@ -2366,7 +2366,7 @@ verifyOperationalContinuity(
 ): Promise<void>;
 ```
 
-Defined in: [packages/protocol/src/log.ts:85](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L85)
+Defined in: [packages/protocol/src/log.ts:87](https://github.com/dnsid-ai/dnsid-ts/blob/main/packages/protocol/src/log.ts#L87)
 
 Verifies KEY_ROTATION continuity from ISSUANCE to the current operational key.
 
