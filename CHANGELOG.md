@@ -1,4 +1,15 @@
 
+## [0.43.0] - 2026-12-16
+
+### Features
+
+- feat(sdk)!: move Foundry workflows and deployment configuration to Known ([#211](https://github.com/dnsid-ai/dnsid-ts/pull/211))
+
+### Other
+
+- perf(protocol): fetch the C2SP bundle alongside runtime keys after signature verification ([#213](https://github.com/dnsid-ai/dnsid-ts/pull/213))
+
+
 ## [0.42.0] - 2026-12-16
 
 ### Documentation
