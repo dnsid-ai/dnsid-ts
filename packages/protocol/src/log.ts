@@ -55,6 +55,8 @@ export interface Log {
  * `canonical` only serializes an event; it does not verify log evidence.
  */
 export interface LogReader {
+  /** @internal Fetch evidence without verifying it or advancing checkpoints. */
+  preloadHistory?(domain: string, signal: AbortSignal): Promise<void>;
   /** @internal Manager-owned verification; publish first checkpoints only after acceptance. */
   beginLogVerification?(entity: DnsIdJWK, signal: AbortSignal): Promise<{
     reader: LogReader;

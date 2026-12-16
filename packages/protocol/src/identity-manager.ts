@@ -936,13 +936,16 @@ export class IdentityManager implements RefreshingIdentityResolver {
     // sg is authenticated: record-derived locations (ku, lr, su) may now be followed.
     // Runtime HTTP and transient identity failures must let authenticated status complete.
     const fanout = new AbortController();
+    const identityAbort = new AbortController();
+    const identitySignal = AbortSignal.any([fanout.signal, identityAbort.signal]);
     const onAbort = () => fanout.abort();
     signal.addEventListener('abort', onAbort, { once: true });
     let identity: PromiseSettledResult<IdentityEvidence>;
     let statusCheck: PromiseSettledResult<AgentStatus>;
     try {
       [identity, statusCheck] = await Promise.allSettled([
-        this.verifyIdentityEvidence(domain, record, recordSigningJwks, recordSigningTlsCert, signingKey, fanout.signal, revalidate, admission).catch((e: unknown) => {
+        this.verifyIdentityEvidence(domain, record, recordSigningJwks, recordSigningTlsCert, signingKey, identitySignal, revalidate, admission).catch((e: unknown) => {
+          identityAbort.abort();
           if (!statusMayReplaceIdentityError(e)) fanout.abort();
           throw e;
         }),
@@ -993,6 +996,42 @@ export class IdentityManager implements RefreshingIdentityResolver {
     return result;
   }
 
+  private async prepareLogReader(
+    domain: string, record: DnsIdTxtRecord, signingKey: DnsIdJWK,
+    signal: AbortSignal, revalidate: boolean, admission?: LogAdmission,
+  ) {
+    let logReader: LogReader;
+    try {
+      logReader = this.logRegistry
+        ? this.logRegistry.newReader(record.lr, { signal, revalidate })
+        : new NoopLogReader(record.lr.split(':')[0] ?? '');
+    } catch (e) {
+      throw new VerificationError(`malformed lr in _dnsid record: ${(e as Error).message}`, {
+        code: VerificationCode.RecordInvalid,
+      });
+    }
+
+    // Self-accounted identities have a structural agent-FQDN/gi relationship.
+    // Delegated cross-domain identities do not, so verified bilateral ISSUANCE
+    // evidence is the only acceptable governance relationship and must fail
+    // closed when no implementation for the advertised log method is present.
+    if (!record.hasStructuralGovernanceRelationship() && logReader instanceof NoopLogReader) {
+      throw new VerificationError(
+        'delegated governance relationship requires verified ISSUANCE evidence',
+        { code: VerificationCode.LogError, transient: false },
+      );
+    }
+
+    const retained = logReader;
+    if (logReader.beginLogVerification) {
+      if (!admission) throw new RequiresIsolatedVerification();
+      admission.session = await logReader.beginLogVerification(signingKey, signal);
+      logReader = admission.session.reader;
+    }
+    await logReader.preloadHistory?.(domain, signal);
+    return { retained, logReader };
+  }
+
   /** Post-sg identity branch: runtime JWKS, two-key separation, lifecycle binding, key age. */
   private async verifyIdentityEvidence(
     domain: string,
@@ -1004,6 +1043,8 @@ export class IdentityManager implements RefreshingIdentityResolver {
     revalidate: boolean,
     admission?: LogAdmission,
   ): Promise<IdentityEvidence> {
+    // Observe early failures immediately, but give runtime key errors precedence.
+    const prepared = Promise.allSettled([this.prepareLogReader(domain, record, signingKey, signal, revalidate, admission)]);
     let jwks = recordSigningJwks;
     let tlsCert = recordSigningTlsCert;
     if (record.runtimeKeyURI() !== record.signatureVerificationKeyURI()) {
@@ -1045,40 +1086,15 @@ export class IdentityManager implements RefreshingIdentityResolver {
       }
     }
 
-    let logReader: LogReader;
-    try {
-      logReader = this.logRegistry
-        ? this.logRegistry.newReader(record.lr, { signal, revalidate })
-        : new NoopLogReader(record.lr.split(':')[0] ?? '');
-    } catch (e) {
-      throw new VerificationError(`malformed lr in _dnsid record: ${(e as Error).message}`, {
-        code: VerificationCode.RecordInvalid,
-      });
-    }
-
-    // Self-accounted identities have a structural agent-FQDN/gi relationship.
-    // Delegated cross-domain identities do not, so verified bilateral ISSUANCE
-    // evidence is the only acceptable governance relationship and must fail
-    // closed when no implementation for the advertised log method is present.
-    if (!record.hasStructuralGovernanceRelationship() && logReader instanceof NoopLogReader) {
-      throw new VerificationError(
-        'delegated governance relationship requires verified ISSUANCE evidence',
-        { code: VerificationCode.LogError, transient: false },
-      );
-    }
-
     const operationalKey = jwks.currentOperationalSigningKey();
     const signingKeyThumbprint = await jwkThumbprint(signingKey);
     const operationalThumbprint = await jwkThumbprint(operationalKey);
     if (signingKeyThumbprint === operationalThumbprint) {
       throw new VerificationError('ek and ku keys must be distinct', { code: VerificationCode.RecordInvalid });
     }
-    const retained = logReader;
-    if (logReader.beginLogVerification) {
-      if (!admission) throw new RequiresIsolatedVerification();
-      admission.session = await logReader.beginLogVerification(signingKey, signal);
-      logReader = admission.session.reader;
-    }
+    const [result] = await waitForVerification(() => prepared, signal);
+    if (result.status === 'rejected') throw result.reason;
+    const { retained, logReader } = result.value;
     const binding = await waitForVerification(() => logReader.verifyBilateralBinding(record, signingKey, operationalKey), signal);
     await waitForVerification(() => logReader.verifyOperationalContinuity(domain, binding.initialOperationalThumbprint, operationalThumbprint), signal);
 
