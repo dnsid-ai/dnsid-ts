@@ -2,7 +2,7 @@
  * Node.js conveniences for DNSid — the `@dnsid-ai/sdk/node` subpath.
  *
  * Provides `LocalKeyProvider` (filesystem-backed key storage), the configuration loaders
- * (`loadEnvironment`, `loadFile`, `loadCliDirectory` → `mergeLoadedConfig` → `constructIdentityManager`),
+ * (`loadEnvironment`, `loadFile`, `loadDocument`, `loadCliDirectory` → `mergeLoadedConfig` → `constructIdentityManager`),
  * the one-call {@link createNodeIdentityManagerFromEnvironment} / {@link createNodeIdentityManagerFromDnsid} /
  * {@link createNodeIdentityManagerFromFile} constructors, and {@link createNodeIdentityManager}, which
  * defaults DNS resolution and HTTPS JSON fetching to the optional `@dnsid-ai/transport` peer.
@@ -21,6 +21,7 @@ export { createNodeIdentityManager, createNodeIdentityVerifier } from './node-id
 export {
   loadEnvironment,
   loadFile,
+  loadDocument,
   loadCliDirectory,
   mergeLoadedConfig,
   constructIdentityManager,
