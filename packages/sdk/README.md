@@ -216,16 +216,21 @@ or counterparty acceptance defaults. `RegistryClient.getOrganizationOnboarding()
 existing authenticated endpoint and exposes organization/GI proof and delegation readiness;
 it does not supply an entity-JWKS URL or establish trust.
 
-`keySource` selects file custody or an optional existing AWS KMS key using `provider`, `keyRef`,
-and non-secret `settings` (`region` and EdDSA/ES256 `algorithm`). Injected providers win, and
-only the selected factory is loaded. AWS authentication uses ambient credential chains, not
-secrets in deployment files. Unavailable factories or invalid settings fail without file fallback.
+`keySource` selects a local file or an existing AWS KMS or Google Cloud KMS key.
+For AWS KMS, set `provider` to `aws-kms` and `keyRef` to the key identifier. AWS `settings`
+support `region` and `algorithm` (`EdDSA` or `ES256`). For Google Cloud KMS, install
+`@dnsid-ai/key-gcp`, set `provider` to `google-kms`, and set `keyRef` to the full resource
+name of an existing Ed25519 `CryptoKeyVersion`. The only supported Google Cloud KMS setting
+is `algorithm: EdDSA`. Both cloud providers use ambient credentials.
+
+Injected providers take precedence. The SDK loads only the selected factory. If the factory
+is unavailable or the settings are invalid, the SDK fails without falling back to a file.
 Ordinary manager construction opens existing keys only; generation requires workflow coordination.
-Configuration-selected file and AWS keys must match the current operational key of the verified published
+Keys selected through `keySource` must match the current operational key of the verified published
 identity, including key ID, algorithm, and public material. Missing publication or unavailable
 verification fails construction. Initial setup supplies an injected provider and owns its binding
 checks. Selecting local files emits a production-safety warning.
-Google KMS and Azure factories are unavailable in this binding.
+The SDK does not implement the Azure Key Vault factory.
 
 This groundwork does not expose automatic managed registration or named recovery. Those require
 a separate SDK workflow and verified permanent server replay/name claims; the existing expiring
