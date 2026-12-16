@@ -135,6 +135,7 @@ export class C2spTlogReader implements LogReader {
   private readonly resourceFetcher?: C2spBoundedResourceFetcher;
   private trustedEntityKey?: DnsIdJWK;
   private cachedHistory?: CachedHistory;
+  private preloadedBundle?: { fqdn: string; bytes?: Uint8Array };
 
   constructor(readonly lr: string, private readonly options: C2spTlogReaderOptions) {
     this.parsed = parseC2spTlogLr(lr);
@@ -531,10 +532,14 @@ export class C2spTlogReader implements LogReader {
     };
   }
 
-  private async loadBundleHistory(domain: string, trustedEntityKey: DnsIdJWK, signal: AbortSignal, context: MigrationContext, cutoffIndex?: number): Promise<VerifiedHistory | undefined> {
+  async preloadHistory(domain: string, signal: AbortSignal): Promise<void> {
     const config = this.options.streamBundle;
-    if (!config) return undefined;
+    if (!config) return;
     const fqdn = normalizeFQDN(domain, true);
+    this.preloadedBundle = { fqdn, bytes: await this.fetchBundle(fqdn, config, signal) };
+  }
+
+  private async fetchBundle(fqdn: string, config: C2spStreamBundleReaderOptions, signal: AbortSignal): Promise<Uint8Array | undefined> {
     const endpoint = `${this.parsed.logPrefix}/streams/${encodeURIComponent(fqdn)}?format=bundle`;
     const maximum = config.maxBundleBytes ?? DEFAULT_C2SP_MAX_STREAM_BUNDLE_BYTES;
     let bytes: Uint8Array;
@@ -549,6 +554,17 @@ export class C2spTlogReader implements LogReader {
       if (!config.required && bundleFallbackAllowed(cause)) return undefined;
       throw c2spLogError('C2SP stream bundle is unavailable', cause, cause instanceof VerificationError ? cause.transient : true);
     }
+    return bytes;
+  }
+
+  private async loadBundleHistory(domain: string, trustedEntityKey: DnsIdJWK, signal: AbortSignal, context: MigrationContext, cutoffIndex?: number): Promise<VerifiedHistory | undefined> {
+    const config = this.options.streamBundle;
+    if (!config) return undefined;
+    const fqdn = normalizeFQDN(domain, true);
+    const preloaded = this.preloadedBundle;
+    this.preloadedBundle = undefined;
+    const bytes = preloaded?.fqdn === fqdn ? preloaded.bytes : await this.fetchBundle(fqdn, config, signal);
+    if (!bytes) return undefined;
     context.budget.bytes += bytes.length;
     enforceMigrationBudget(context);
     let migration: MigrationVerificationResult | undefined;
@@ -559,7 +575,7 @@ export class C2spTlogReader implements LogReader {
       policyBytes: config.policyDocument,
       bundleKeys: config.bundleKeys,
       entityKey: trustedEntityKey,
-      maxBundleBytes: maximum,
+      maxBundleBytes: config.maxBundleBytes ?? DEFAULT_C2SP_MAX_STREAM_BUNDLE_BYTES,
       maxEvents: config.maxEvents ?? DEFAULT_C2SP_MAX_STREAM_BUNDLE_EVENTS,
       maxBundleLifetimeMs: config.maxBundleLifetimeMs,
       checkpointFreshnessMs: config.checkpointFreshnessMs,
