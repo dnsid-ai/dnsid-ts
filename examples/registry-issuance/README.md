@@ -8,16 +8,14 @@ Start with [`src/index.ts`](src/index.ts). Only registration setup differs:
 
 ```ts
 const request: registry.AgentRegistrationInput = { domain, name: 'TypeScript issuance example', publicKeyJwk };
-let creationKey: string | undefined;
 let issuanceKey: string | undefined;
 
 if (api === 'v1') {
   request.managed = true;
-  creationKey = `create-${publicKeyJwk.kid}`;
   issuanceKey = `issuance-${publicKeyJwk.kid}`;
 }
 
-const registration = await registry.registerAgent(request, creationKey);
+const registration = await registry.registerAgent(request);
 ```
 
 The example validates and countersigns the returned `issuanceEntry`. On v1,
@@ -116,7 +114,7 @@ a permanent location, add `--state /path/to/new-directory`. Its parent must exis
 the directory itself must not. Existing directories are never reused.
 
 The directory contains `keys.json` (private key), `request.json` (original creation
-input and v1 keys), `registration.json` (including the registry target and
+input and v1 fallback issuance key), `registration.json` (including the registry target and
 publication configuration), the exact countersigned `issuance.json`, and, after
 acceptance, `submission.json`. The program saves signed bytes before submitting.
 Keep these files private, including after an error.

@@ -42,19 +42,17 @@ async function main() {
   const publicKeyJwk = await provider.signingKey();
 
   const request: registry.AgentRegistrationInput = { domain, name: 'TypeScript issuance example', publicKeyJwk };
-  let creationKey: string | undefined;
   let issuanceKey: string | undefined;
 
   // V2 is always registry-managed and uses no transport idempotency keys.
   if (api === 'v1') {
     request.managed = true;
-    creationKey = `create-${publicKeyJwk.kid}`;
     issuanceKey = `issuance-${publicKeyJwk.kid}`;
   }
 
-  await save(directory, 'request.json', JSON.stringify({ api, baseUrl, request, creationKey, issuanceKey }, null, 2));
+  await save(directory, 'request.json', JSON.stringify({ api, baseUrl, request, issuanceKey }, null, 2));
 
-  const registration = await registry.registerAgent(request, creationKey);
+  const registration = await registry.registerAgent(request);
   await save(directory, 'registration.json', JSON.stringify(registration, null, 2));
   console.log('agent:', registration.domain, 'stream ID:', registration.id);
 
