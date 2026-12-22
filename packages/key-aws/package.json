@@ -40,7 +40,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@aws-sdk/client-kms": "^3.1190.0",
+    "@aws-sdk/client-kms": "^3.1191.0",
     "@dnsid-ai/protocol": "^0.43.0"
   },
   "publishConfig": {
