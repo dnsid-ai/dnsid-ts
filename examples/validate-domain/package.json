@@ -9,9 +9,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@dnsid-ai/sdk": "^0.43.0",
-    "@dnsid-ai/log-c2sp-tlog": "^0.43.0",
-    "@dnsid-ai/transport": "^0.43.0"
+    "@dnsid-ai/sdk": "^0.43.1",
+    "@dnsid-ai/log-c2sp-tlog": "^0.43.1",
+    "@dnsid-ai/transport": "^0.43.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

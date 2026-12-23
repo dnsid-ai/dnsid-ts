@@ -1,4 +1,12 @@
 
+## [0.43.1] - 2026-12-23
+
+### Documentation
+
+- docs: use one unkeyed registration call for v1 and v2 in the issuance example ([#214](https://github.com/dnsid-ai/dnsid-ts/pull/214))
+- docs: share the v1 and v2 issuance flow in the registry example ([#217](https://github.com/dnsid-ai/dnsid-ts/pull/217))
+
+
 ## [0.43.0] - 2026-12-16
 
 ### Features
