@@ -16,12 +16,13 @@ if (api === 'v1') {
 }
 
 const registration = await registry.registerAgent(request);
+issuanceKey = registration.issuanceIdempotencyKey ?? issuanceKey;
 ```
 
-The example validates and countersigns the returned `issuanceEntry`. On v1,
-it uses the matching `issuanceIdempotencyKey` from `registration.json` or
-calls `prepareIssuance` with the saved fallback key if the pair is absent.
-On v2, it submits during `PROVISIONING`, before DNS publication.
+Both versions validate and countersign the returned `issuanceEntry`.
+If v1 omits the entry, the example calls `prepareIssuance` and uses the
+same key for preparation and submission. V2 always returns the entry and
+requires submission during `PROVISIONING`, before DNS publication.
 
 ## Setup
 
